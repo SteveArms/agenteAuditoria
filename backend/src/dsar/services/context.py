@@ -1,0 +1,95 @@
+"""Configuración y dependencias compartidas por los casos de uso (API, MCP y pruebas)."""
+
+from __future__ import annotations
+
+import json
+import os
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, field
+from datetime import date, datetime, timezone
+from functools import cached_property
+from pathlib import Path
+from typing import Any
+
+from dsar.assistant.llm import Provider, default_providers
+from dsar.core.policy import load_org_policy
+from dsar.core.profiles import load_profiles
+from dsar.paths import BACKEND_ROOT, FIXTURES_DIR, ORGANIZATION_PATH, PROFILES_PATH, REFERENCES_DIR
+from dsar.rag.retrieve import retrieve
+from dsar.storage.repository import CaseRepository
+from dsar.storage.sqlite import SqliteRepository
+
+
+def _env_path(name: str, default: Path) -> Path:
+    value = os.environ.get(name, "").strip()
+    return Path(value) if value else default
+
+
+@dataclass(frozen=True)
+class Settings:
+    db_path: Path
+    handoff_dir: Path
+    export_dir: Path
+    profiles_path: Path = PROFILES_PATH
+    org_policy_path: Path = ORGANIZATION_PATH
+    org_text_path: Path = REFERENCES_DIR / "organizacion-politica-interna.md"
+    org_history_dir: Path = ORGANIZATION_PATH.parent / "historial"
+    records_path: Path = FIXTURES_DIR / "subject-data.json"
+    environment: str = "development"
+    warmup: bool = True
+
+    @classmethod
+    def from_env(cls) -> Settings:
+        """Variables documentadas en .env.example; rutas relativas al backend por defecto."""
+        return cls(
+            db_path=_env_path("DSAR_DB_PATH", BACKEND_ROOT / "data" / "dsar.sqlite3"),
+            handoff_dir=_env_path("DSAR_HANDOFF_DIR", BACKEND_ROOT / "handoffs"),
+            export_dir=_env_path("DSAR_EXPORT_DIR", BACKEND_ROOT / "exports"),
+            environment=os.environ.get("DSAR_ENV", "development").strip() or "development",
+        )
+
+    @property
+    def is_development(self) -> bool:
+        return self.environment == "development"
+
+
+def utc_now() -> datetime:
+    return datetime.now(timezone.utc).replace(microsecond=0)
+
+
+@dataclass
+class ServiceContext:
+    """Todo lo que necesitan los casos de uso; las pruebas lo construyen con rutas temporales."""
+
+    settings: Settings
+    repository: CaseRepository
+    providers: Mapping[str, Provider] = field(default_factory=default_providers)
+    clock: Callable[[], datetime] = utc_now
+    rag_method: str = "auto"
+    semantic: bool = True
+
+    def now(self) -> datetime:
+        return self.clock()
+
+    def today(self) -> date:
+        return self.clock().date()
+
+    @cached_property
+    def profiles(self) -> dict[str, Any]:
+        return load_profiles(self.settings.profiles_path)
+
+    def organization(self) -> dict[str, Any] | None:
+        """Se lee en cada uso: una política guardada se aplica de inmediato."""
+        path = self.settings.org_policy_path
+        return load_org_policy(path, self.profiles) if path.is_file() else None
+
+    def records(self) -> list[dict[str, Any]]:
+        return json.loads(self.settings.records_path.read_text(encoding="utf-8"))
+
+    def retrieve(self, query: str, top_k: int = 3) -> dict[str, Any]:
+        return retrieve(query, top_k=top_k, method=self.rag_method)
+
+
+def build_context(settings: Settings | None = None) -> ServiceContext:
+    settings = settings or Settings.from_env()
+    return ServiceContext(settings=settings, repository=SqliteRepository(settings.db_path))

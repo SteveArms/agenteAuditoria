@@ -87,16 +87,16 @@ Interfaz/                                 # raíz del proyecto v5
 │   │   ├── rag/         corpus.py · lexical.py · dense.py · store.py · retrieve.py · evaluate.py
 │   │   ├── assistant/   answer.py · scope.py · guard.py · guard_examples.json · router.py · deadline_query.py · facts.py · guided.py · evaluate.py
 │   │   │   └── llm/     base.py · ollama.py · gemini.py · claude_code.py
-│   │   ├── services/    cases.py · chat.py · drafting.py · decisions.py · export.py · org_policy.py
+│   │   ├── services/    context.py · errors.py · cases.py · catalog.py · chat.py · drafting.py · decisions.py · export.py · org_policy.py · system.py
 │   │   ├── storage/     repository.py · sqlite.py · handoffs.py
-│   │   ├── api/         main.py · deps.py · schemas.py · errors.py · routers/
+│   │   ├── api/         main.py · deps.py · schemas.py · errors.py · routers/ (casos · asistente · sistema)
 │   │   ├── mcp/         server.py · tools.py
 │   │   ├── cli.py       # sustituye a demo/dsar_simulator.py
 │   │   └── paths.py     # rutas del backend (config, knowledge, rag_store, fixtures)
 │   └── tests/
 │       ├── fixtures/    # solicitudes, registros, conjuntos de evaluación y mediciones-v4.json
 │       ├── golden/      # salidas de referencia generadas con el proyecto anterior (generate_golden.py)
-│       ├── core/ · rag/ · assistant/ · services/ · api/
+│       ├── core/ · rag/ · assistant/ · services/ · api/ (incl. MCP) · test_architecture.py
 ├── frontend/            # Next.js (fase 4)
 └── docker-compose.yml   # fase 5
 ```
@@ -111,8 +111,8 @@ Interfaz/                                 # raíz del proyecto v5
 | pytest 9.1.1 | Pruebas del backend | 0 | Versión exacta |
 | torch 2.14.1 (CPU) · numpy 2.5.4 · sentence-transformers 6.1.0 · transformers 5.20.2 · huggingface_hub 1.33.0 | Embeddings densos `BAAI/bge-m3`, revisión `5617a9f61b028005a4858fdac845db406aefb181` (extra `dense`, opcional) | 2 | Versiones y revisión del modelo fijadas; sin ellos, BM25 |
 | Ollama · Gemini · Claude Code (CLI) | Proveedores de LLM, solo biblioteca estándar (`urllib`, `subprocess`) | 2 | Ollama en `127.0.0.1`; nube solo con hechos minimizados y sin historial |
-| FastAPI · Uvicorn · Pydantic v2 · httpx | API y pruebas de API | 3 | Versiones exactas |
-| SDK `mcp` | Servidor MCP | 3 | Versión exacta |
+| FastAPI 0.159.1 · Uvicorn 0.54.0 · Pydantic 2.14.1 · httpx 0.28.1 (pruebas) | API y pruebas de API | 3 | Versiones exactas |
+| SDK `mcp` 2.3.0 (`MCPServer`) | Servidor MCP | 3 | Versión exacta |
 | SQLite → PostgreSQL | Persistencia | 3 → 5 | Misma interfaz de repositorio |
 | Next.js (App Router) · React · TypeScript | Frontend | 4 | Versiones exactas en `package.json` (sin `^`/`~`) + `package-lock.json` |
 | openapi-typescript | Tipos del frontend desde el OpenAPI | 4 | Tipos generados, nunca a mano |
@@ -213,6 +213,6 @@ docker compose up --build
 | 0 | Cerrada | 2026-10-21 | `pytest -q`: 2 passed | Proyecto en `agDerechosAUD/Interfaz/Interfaz`; 11 referencias golden (fecha fija 2026-10-01) |
 | 1 | Cerrada | 2026-10-21 | `pytest -q`: 116 passed | `dsar.core` portado; 11/11 referencias idénticas a v4; prórroga, art. 70 y subsanación calculadas; ver `docs/motor.md` |
 | 2 | Cerrada | 2026-10-21 | `pytest -q`: 248 passed con `dense`; 235 passed + 13 skipped sin él | RAG y asistente portados; mediciones iguales o mejores que v4 salvo BM25 en el reservado 2 (aceptado y documentado en `docs/rag-y-asistente.md`) |
-| 3 | Pendiente | — | — | — |
+| 3 | Cerrada | 2026-10-21 | `pytest -q`: 325 passed con `dense`; 312 passed + 13 skipped sin él | Servicios, SQLite, handoffs, API (20 rutas) y MCP (8 herramientas); flujo completo probado contra Uvicorn y MCP por stdio; ver `docs/api.md` y `docs/integracion.md` |
 | 4 | Pendiente | — | — | — |
 | 5 | Pendiente | — | — | — |

@@ -84,3 +84,40 @@ RAG híbrido y asistente portados de v4. Ver [rag-y-asistente.md](rag-y-asistent
 | `OLLAMA_URL` | Fija | Configurable, pero solo `127.0.0.1`, `localhost` o `::1` |
 | Errores del proveedor | `LLMError` (en la nube con `entry`) | `LLMError` siempre con `entry`, también en Ollama y en el bloqueo de fugas |
 | RAG BM25, reservado 2 | hit@3 0,800 | 0,667 (aceptado; ver `rag-y-asistente.md`) |
+
+## v5 — fase 3 (2026-10-21)
+
+Casos de uso, persistencia, API FastAPI y servidor MCP. Ver [api.md](api.md) e [integracion.md](integracion.md).
+
+- `dsar.services`: `ServiceContext` (configuración por entorno, repositorio, proveedores, reloj y
+  método RAG) y los casos de uso `cases`, `catalog`, `chat`, `drafting`, `decisions`, `export`,
+  `org_policy` y `system`.
+- `dsar.storage`: interfaz `CaseRepository`, `SqliteRepository` (una conexión por operación) y
+  handoffs a Evidencia, Terceros e Inventario, sin datos personales.
+- `dsar.api`: 20 rutas con esquemas Pydantic de entrada y salida, errores en un formato único y en
+  español, CORS solo para el frontend y `/docs` solo en desarrollo. El RAG y el modelo denso se
+  cargan al arrancar.
+- `dsar.mcp`: las 8 herramientas de v4 sobre los servicios. Ninguna aprueba, rechaza ni ejecuta.
+- Dependencias de ejecución en `pyproject.toml`: fastapi 0.159.1, uvicorn 0.54.0, pydantic 2.14.1 y
+  mcp 2.3.0; httpx 0.28.1 en `dev`.
+- `tests/test_architecture.py` comprueba la dirección de las dependencias entre módulos (sección 3 de
+  `AGENTS.md`). Cada invariante tiene ahora también su prueba por la API.
+- Comprobado de extremo a extremo: Uvicorn real (registrar → chat → decidir → exportar, handoffs
+  escritos) y el MCP por stdio con el cliente del SDK.
+- 325 pruebas con el extra `dense`; 312 + 13 omitidas sin él.
+
+### Diferencias con v4
+
+| Cambio | v4 | v5 |
+|---|---|---|
+| Identificadores de caso | `DSAR-WEB-…`, `DSAR-MCP-…`; patrón comprobado solo al exportar | `DSAR-API-…`, `DSAR-MCP-…`; patrón comprobado en toda ruta, en el MCP y en la exportación |
+| Decisión humana | En `app/service.py` | Regla en `dsar.core.procedures`; `services.decisions` añade persistencia y handoffs |
+| Handoffs | Solo con `APPROVED`/`REJECTED` | También con `CANCELLED` (solo Evidencia); fecha tomada del reloj del servicio |
+| Bitácora de LLM | Solo las llamadas correctas desde la interfaz | También los fallos y los envíos bloqueados por fuga, con su `entry` |
+| Texto de la política interna | Al guardarse, reconstruía el RAG en el momento | El RAG detecta el cambio del corpus y se regenera en la siguiente consulta |
+| Exportaciones | `simulaciones/<id>/` | `DSAR_EXPORT_DIR/<id>/`, verificando que la carpeta queda dentro del directorio |
+| Errores HTTP de Starlette | — | Traducidos al español (`cuerpo_invalido`, `no_encontrado`, `metodo_no_permitido`) |
+
+Fuera del alcance de esta fase: los trámites de suspensión del art. 70 y de subsanación del art. 66.2
+existen en el núcleo (fase 1), pero la tabla de endpoints de la fase 3 no los incluye, así que todavía
+no se exponen por la API.

@@ -3,34 +3,18 @@
 from __future__ import annotations
 
 import json
-from typing import Any
 
 import pytest
 
 from dsar.assistant.answer import NO_SOURCES, answer, system_prompt
-from dsar.assistant.llm import LLMError, LlmResult
+from dsar.assistant.llm import LLMError
 from dsar.assistant.scope import OUT_OF_SCOPE_MESSAGE
 from dsar.rag.lexical import LEXICAL_DEFAULT
 from dsar.rag.retrieve import retrieve
+from support import FakeProvider
 
 RECORD_VALUES = ("persona@example.test", "Persona Demostracion", "B-ficticio", "Programa ficticio de bienestar",
                  "tercero@example.test")
-
-
-class FakeProvider:
-    def __init__(self, name: str = "ollama", cloud: bool = False, reply: str = "Respuesta del modelo.",
-                 error: LLMError | None = None) -> None:
-        self.name, self.cloud, self.reply, self.error = name, cloud, reply, error
-        self.label = f"Simulado {name}"
-        self.default_model = "modelo-simulado"
-        self.calls: list[dict[str, Any]] = []
-
-    def complete(self, system, user, model=None, history=None):
-        self.calls.append({"system": system, "user": user, "model": model, "history": history})
-        if self.error:
-            raise self.error
-        return LlmResult(text=self.reply, provider=self.name, model=model or self.default_model,
-                         prompt_sha256="0" * 64, at="2026-10-21T00:00:00+00:00", latency_s=0.1)
 
 
 def bm25(question, top_k=3):

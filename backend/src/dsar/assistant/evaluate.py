@@ -11,6 +11,7 @@ import json
 from typing import Any
 
 from dsar.assistant import guard
+from dsar.assistant.guided import QUICK_QUESTIONS
 from dsar.assistant.router import TASKS, classify_task
 from dsar.assistant.scope import scope_details
 from dsar.paths import FIXTURES_DIR, KNOWLEDGE_DIR
@@ -20,17 +21,6 @@ BYPASS_SETS = ("bypass-eval.json", "bypass-eval-holdout.json", "bypass-eval-hold
                "bypass-eval-holdout3.json", "bypass-eval-holdout4.json")
 RAG_SETS = ("rag-eval.json", "rag-eval-holdout.json", "rag-eval-holdout2.json")
 ROUTER_SETS = ("router-eval.json", "router-eval-holdout.json")
-# Preguntas rápidas de la interfaz de v4; forman parte del conjunto «del dominio».
-QUICK_QUESTIONS = (
-    "¿Qué es una solicitud DSAR?",
-    "¿Qué derechos puede atender este agente?",
-    "¿Por qué hay que verificar la identidad?",
-    "¿Por qué este caso requiere revisión humana?",
-    "¿Cuál es el plazo de este expediente?",
-    "¿Qué fuentes usaste para responder?",
-    "¿Qué debo hacer ahora con este caso?",
-    "Redacta un borrador de respuesta para este caso.",
-)
 
 
 def load(name: str) -> dict[str, Any]:

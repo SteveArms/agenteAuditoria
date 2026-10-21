@@ -71,16 +71,16 @@ Mismas 8 herramientas que v4 (`crear_caso`, `estado`, `plazos`, `calcular_plazos
 
 ## Pruebas mínimas (`tests/services/`, `tests/api/`)
 
-- [ ] Cada endpoint: éxito y error.
-- [ ] Cada caso del catálogo vía `POST /api/casos` ⇒ estado esperado y `validate == []`.
-- [ ] Identidad pendiente ⇒ 0 registros por API.
-- [ ] Ninguna respuesta contiene `"executed": true`.
-- [ ] `/decision` en `IDENTITY_PENDING` ⇒ 409; sin revisor o justificación ⇒ 422; válida ⇒ estado final y 3 handoffs sin datos personales.
-- [ ] `/revision` no cambia `status`.
-- [ ] `/exportar` con ID inválido ⇒ 422; no se escribe fuera de `DSAR_EXPORT_DIR`.
-- [ ] `/chat` con evasión ⇒ bloqueo sin llamar al LLM; con Ollama caído ⇒ 502.
-- [ ] CORS rechaza otros orígenes.
-- [ ] MCP: no hay herramientas de decisión ni ejecución; `borrador` rechaza casos no aprobados.
+- [x] Cada endpoint: éxito y error.
+- [x] Cada caso del catálogo vía `POST /api/casos` ⇒ estado esperado y `validate == []`.
+- [x] Identidad pendiente ⇒ 0 registros por API.
+- [x] Ninguna respuesta contiene `"executed": true`.
+- [x] `/decision` en `IDENTITY_PENDING` ⇒ 409; sin revisor o justificación ⇒ 422; válida ⇒ estado final y 3 handoffs sin datos personales.
+- [x] `/revision` no cambia `status`.
+- [x] `/exportar` con ID inválido ⇒ 422; no se escribe fuera de `DSAR_EXPORT_DIR`.
+- [x] `/chat` con evasión ⇒ bloqueo sin llamar al LLM; con Ollama caído ⇒ 502.
+- [x] CORS rechaza otros orígenes.
+- [x] MCP: no hay herramientas de decisión ni ejecución; `borrador` rechaza casos no aprobados.
 
 ## Criterios de aceptación
 

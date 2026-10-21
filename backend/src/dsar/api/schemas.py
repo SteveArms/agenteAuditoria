@@ -1,0 +1,352 @@
+"""Esquemas Pydantic de la API: validan la forma de la entrada y documentan las respuestas."""
+
+from __future__ import annotations
+
+from datetime import date
+from typing import Annotated, Any, Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+Right = Literal["information", "access", "portability", "rectification", "erasure", "objection"]
+Mode = Literal["guided", "ollama", "gemini", "claude_code"]
+Decision = Literal["APPROVED", "REJECTED", "CANCELLED"]
+ReviewOption = Literal["Observado", "Borrador revisado"]
+ShortText = Annotated[str, Field(min_length=1, max_length=200)]
+LongText = Annotated[str, Field(min_length=1, max_length=2000)]
+
+
+class Input(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+
+class Output(BaseModel):
+    model_config = ConfigDict(extra="allow")
+
+
+# --- Entradas ---
+
+class IdentityIn(Input):
+    status: Literal["verified", "pending"]
+    method: str = Field(default="declaración de verificación externa", max_length=200)
+    reference: str = Field(default="sin-referencia", max_length=200)
+
+
+class CaseCreate(Input):
+    principal_id: str = Field(min_length=1, max_length=100, pattern=r"^[A-Za-z0-9._-]+$")
+    request_types: list[Right] = Field(min_length=1, max_length=6)
+    policy_id: str = Field(min_length=1, max_length=50)
+    received_at: date
+    identity_verification: IdentityIn
+    request_text: str = Field(default="", max_length=2000)
+
+
+class HistoryTurn(Input):
+    role: Literal["user", "assistant"]
+    content: str = Field(max_length=2000)
+
+
+class ChatRequest(Input):
+    question: LongText
+    case_id: str | None = None
+    mode: Mode = "guided"
+    model: str | None = Field(default=None, max_length=100)
+    history: list[HistoryTurn] = Field(default_factory=list, max_length=20)
+
+
+class DraftRequest(Input):
+    mode: Mode = "guided"
+    model: str | None = Field(default=None, max_length=100)
+
+
+class WarningsRequest(Input):
+    text: str = Field(max_length=200_000)
+
+
+class ReviewRequest(Input):
+    reviewer: ShortText
+    note: LongText
+    decision: ReviewOption
+
+
+class DecisionRequest(Input):
+    reviewer: ShortText
+    decision: Decision
+    note: LongText
+
+
+class ExtensionRequest(Input):
+    right: Right
+    reason: LongText
+    reviewer: ShortText
+    days: int | None = Field(default=None, ge=1, le=60)
+
+
+class ExportRequest(Input):
+    draft: str = Field(max_length=200_000)
+    conversation: list[dict[str, Any]] = Field(default_factory=list, max_length=200)
+
+
+class OrgPolicyUpdate(Input):
+    policy: dict[str, Any]
+    text: str | None = Field(default=None, max_length=50_000)
+
+
+# --- Salidas ---
+
+class ErrorBody(BaseModel):
+    codigo: str
+    mensaje: str
+    detalles: list[dict[str, Any]] | None = None
+
+
+class ErrorResponse(BaseModel):
+    error: ErrorBody
+
+
+class Deadline(Output):
+    days: int
+    day_type: Literal["business", "calendar"]
+    deadline_at: str
+    legal_basis: str | None = None
+    legal_days: int | None = None
+    legal_deadline_at: str | None = None
+    source: str | None = None
+    extended: bool | None = None
+    extension: dict[str, Any] | None = None
+    suspended_days: int | None = None
+
+
+class Record(Output):
+    record_id: str
+    source_system: str
+    category: str
+    sensitive: bool
+    data: dict[str, Any]
+    redacted_fields: list[str]
+    confidential_fields: list[str] = Field(default_factory=list)
+    restrictions: list[str]
+
+
+class Hitl(Output):
+    required: bool
+    reasons: list[str]
+    approver: str
+
+
+class ProposedAction(Output):
+    type: Right
+    description: str
+    executed: Literal[False]
+
+
+class AuditEvent(Output):
+    sequence: int
+    state: str
+    description: str
+
+
+class RagChunk(Output):
+    rank: int
+    score: float
+    chunk_id: str
+    source: str
+    section: str
+    sha256: str
+    excerpt: str
+
+
+class RagContext(Output):
+    enabled: bool
+    method: str
+    query: str
+    retrieval_method: str | None = None
+    requested_method: str | None = None
+    fallback_reason: str | None = None
+    embedding_model: str | None = None
+    retrieved_chunks: list[RagChunk]
+
+
+class HumanDecision(Output):
+    reviewer: str
+    decision: Decision
+    note: str
+    at: str
+    approver_required: str | None = None
+
+
+class HandoffSummary(Output):
+    to_agent: str
+    control_ref: str
+    action: str
+    sha256: str
+
+
+class CasePackage(Output):
+    case_id: str
+    principal_id: str
+    request_type: Right
+    request_types: list[Right]
+    received_at: str
+    status: str
+    policy: dict[str, Any]
+    deadlines: dict[str, Deadline]
+    deadline_at: str
+    organization: dict[str, Any] | None
+    identity_verification: dict[str, Any]
+    discovered_records: list[Record]
+    source_systems: list[str]
+    coverage: dict[str, Any] | None = None
+    hitl: Hitl
+    proposed_action: ProposedAction
+    proposed_actions: list[ProposedAction]
+    audit_trail: list[AuditEvent]
+    source_hashes: dict[str, str]
+    rag: RagContext
+    generated_at: str
+    disclaimer: str
+    skill_applied: dict[str, Any] | None = None
+    human_decision: HumanDecision | None = None
+    human_reviews: list[dict[str, Any]] | None = None
+    handoffs: list[HandoffSummary] | None = None
+    suspension: dict[str, Any] | None = None
+    suspensions: list[dict[str, Any]] | None = None
+
+
+class CaseCreated(BaseModel):
+    case: CasePackage
+    draft: str
+
+
+class CaseRow(BaseModel):
+    case_id: str
+    status: str
+    request_types: list[str]
+    policy_id: str
+    org_version: str | None
+    deadline_at: str
+    approver: str | None
+    updated_at: str
+
+
+class DraftResponse(BaseModel):
+    case_id: str
+    draft: str
+    warnings: list[str]
+    llm_call: dict[str, Any] | None
+
+
+class WarningsResponse(BaseModel):
+    warnings: list[str]
+
+
+class Handoff(Output):
+    case_ref: str | None = None
+    case_id: str | None = None
+    from_agent: str | None = None
+    to_agent: str
+    control_ref: str
+    action: str
+    payload: dict[str, Any]
+    requires_hitl: bool
+    sha256: str
+    created_at: str
+    status: str | None = None
+
+
+class DecisionResponse(BaseModel):
+    case: CasePackage
+    handoffs: list[Handoff]
+
+
+class ExportResponse(BaseModel):
+    case_id: str
+    folder: str
+    files: list[str]
+    warnings: list[str]
+
+
+class ChatResponse(BaseModel):
+    question: str
+    answer: str
+    mode: str
+    scope: str
+    scope_basis: str
+    evasion_category: str | None
+    redirect: str | None
+    task: str | None
+    sources: list[RagChunk]
+    rag: dict[str, Any] | None
+    model: str | None
+    computed_deadlines: dict[str, Any] | None
+    llm_call: dict[str, Any] | None
+    warnings: list[str]
+    draft: str | None
+
+
+class DeadlinesResponse(Output):
+    policy_id: str
+    request_types: list[str]
+    received_at: str
+    counted_from: str
+    day_type: str
+    deadlines: dict[str, Deadline]
+    deadline_at: str
+    organization_applied: bool
+    warnings: list[str]
+    disclaimer: str
+
+
+class SearchResponse(Output):
+    enabled: bool
+    method: str
+    retrieval_method: str
+    fallback_reason: str | None
+    embedding_model: str
+    query: str
+    retrieved_chunks: list[RagChunk]
+
+
+class OrgPolicyResponse(BaseModel):
+    policy: dict[str, Any] | None
+    text: str | None
+    sha256: str | None
+    history: list[str]
+
+
+class HealthResponse(BaseModel):
+    status: str
+    version: str
+    environment: str
+    rag: dict[str, Any]
+
+
+class ModelsResponse(BaseModel):
+    providers: list[dict[str, Any]]
+    ollama: dict[str, Any]
+
+
+class CatalogResponse(BaseModel):
+    demo_cases: list[dict[str, Any]]
+    rights: list[dict[str, str]]
+    profiles: list[dict[str, Any]]
+    states: list[dict[str, Any]]
+    quick_questions: list[str]
+    review_options: list[str]
+
+
+class SkillResponse(BaseModel):
+    name: str
+    path: str
+    sha256: str
+
+
+class LlmCall(Output):
+    provider: str
+    prompt_sha256: str
+    ok: bool
+    at: str
+    case_id: str | None = None
+    task: str | None = None
+    model: str | None = None
+    latency_s: float | None = None
+    error: str | None = None

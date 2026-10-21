@@ -59,3 +59,39 @@ def build(profiles, records):
         return build_case(copy.deepcopy(request), records, profiles, generated_at=GENERATED_AT,
                           source_hashes=HASHES, organization=organization)
     return run
+
+
+@pytest.fixture
+def service_ctx(tmp_path):
+    """Contexto con BD, handoffs, exportaciones y política en directorios temporales; LLM simulados."""
+    import shutil
+    from datetime import datetime, timezone
+
+    from dsar.services.context import ServiceContext, Settings
+    from dsar.storage.sqlite import SqliteRepository
+    from support import FakeProvider
+
+    config = tmp_path / "config"
+    config.mkdir()
+    shutil.copyfile(CONFIG / "politica-organizacion.json", config / "politica-organizacion.json")
+    shutil.copyfile(CONFIG.parent / "knowledge" / "references" / "organizacion-politica-interna.md",
+                    config / "organizacion-politica-interna.md")
+    settings = Settings(
+        db_path=tmp_path / "data" / "dsar.sqlite3", handoff_dir=tmp_path / "handoffs", export_dir=tmp_path / "exports",
+        org_policy_path=config / "politica-organizacion.json", org_text_path=config / "organizacion-politica-interna.md",
+        org_history_dir=config / "historial", warmup=False,
+    )
+    providers = {"ollama": FakeProvider("ollama"), "gemini": FakeProvider("gemini", cloud=True)}
+    return ServiceContext(settings=settings, repository=SqliteRepository(settings.db_path), providers=providers,
+                          clock=lambda: datetime(2026, 10, 20, 15, 0, tzinfo=timezone.utc),
+                          rag_method="bm25-stem-syn-title", semantic=False)
+
+
+@pytest.fixture
+def client(service_ctx):
+    from fastapi.testclient import TestClient
+
+    from dsar.api.main import create_app
+
+    with TestClient(create_app(service_ctx)) as test_client:
+        yield test_client

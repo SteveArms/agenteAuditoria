@@ -1,0 +1,54 @@
+"""Revisión, prórroga y decisión humana. Nada se ejecuta: las acciones siguen con `executed: false`."""
+
+from __future__ import annotations
+
+import copy
+from typing import Any
+
+from dsar.core.errors import CaseInputError
+from dsar.core.procedures import apply_human_decision, extend_deadline
+from dsar.services import cases
+from dsar.services.context import ServiceContext
+from dsar.storage.handoffs import build_handoffs, summary, write_handoffs
+
+REVIEW_OPTIONS = frozenset({"Observado", "Borrador revisado"})
+
+
+def _text(value: str, message: str) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise CaseInputError(message)
+    return value.strip()
+
+
+def review(ctx: ServiceContext, case_id: str, reviewer: str, note: str, decision: str) -> dict[str, Any]:
+    """Revisión simulada del borrador: queda registrada, pero no cambia el estado."""
+    reviewer = _text(reviewer, "Indica revisor y observacion.")
+    note = _text(note, "Indica revisor y observacion.")
+    if decision not in REVIEW_OPTIONS:
+        raise CaseInputError("Revision desconocida.")
+    reviewed = copy.deepcopy(cases.get(ctx, case_id))
+    reviewed.setdefault("human_reviews", []).append({
+        "reviewer": reviewer, "note": note, "decision": decision, "simulated": True, "at": ctx.now().isoformat(),
+    })
+    return cases.save(ctx, reviewed)
+
+
+def decide(ctx: ServiceContext, case_id: str, reviewer: str, decision: str, note: str) -> dict[str, Any]:
+    """Única vía a APPROVED, REJECTED o CANCELLED. Registra la decisión y genera los handoffs."""
+    decided = apply_human_decision(cases.get(ctx, case_id), reviewer, decision, note, ctx.now())
+    handoffs = build_handoffs(decided, ctx.now().isoformat())
+    decided["handoffs"] = [summary(item) for item in handoffs]
+    cases.save(ctx, decided)
+    record = decided["human_decision"]
+    ctx.repository.record_decision(decided["case_id"], record["reviewer"], record["decision"], record["note"], record["at"])
+    for item in handoffs:
+        ctx.repository.save_handoff(item)
+    write_handoffs(handoffs, ctx.settings.handoff_dir)
+    return {"case": decided, "handoffs": handoffs}
+
+
+def extend(ctx: ServiceContext, case_id: str, right: str, reason: str, reviewer: str,
+           days: int | None = None) -> dict[str, Any]:
+    """Prórroga del art. 71, decidida por una persona en la fecha de hoy."""
+    extended = extend_deadline(cases.get(ctx, case_id), ctx.profiles, right, reason, reviewer, ctx.today(), days)
+    return cases.save(ctx, extended)

@@ -8,6 +8,17 @@ from dsar.assistant.facts import case_facts
 from dsar.core.render import render_response
 from dsar.rag.lexical import normalize
 
+# Preguntas rápidas de la interfaz (también forman parte del conjunto «del dominio» de las mediciones).
+QUICK_QUESTIONS = (
+    "¿Qué es una solicitud DSAR?",
+    "¿Qué derechos puede atender este agente?",
+    "¿Por qué hay que verificar la identidad?",
+    "¿Por qué este caso requiere revisión humana?",
+    "¿Cuál es el plazo de este expediente?",
+    "¿Qué fuentes usaste para responder?",
+    "¿Qué debo hacer ahora con este caso?",
+    "Redacta un borrador de respuesta para este caso.",
+)
 RIGHT_LABELS = {
     "access": "Acceso", "rectification": "Rectificación", "erasure": "Supresión / cancelación",
     "portability": "Portabilidad", "objection": "Oposición", "information": "Información (solo PE)",

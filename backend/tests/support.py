@@ -7,6 +7,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from dsar.assistant.llm import LLMError, LlmResult
+
 BACKEND_ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = BACKEND_ROOT / "tests" / "fixtures"
 GOLDEN = BACKEND_ROOT / "tests" / "golden"
@@ -17,3 +19,19 @@ HASHES = {"request": "0" * 64, "data": "1" * 64, "policies": "2" * 64}
 
 def read_json(path: Path) -> Any:
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+class FakeProvider:
+    def __init__(self, name: str = "ollama", cloud: bool = False, reply: str = "Respuesta del modelo.",
+                 error: LLMError | None = None) -> None:
+        self.name, self.cloud, self.reply, self.error = name, cloud, reply, error
+        self.label = f"Simulado {name}"
+        self.default_model = "modelo-simulado"
+        self.calls: list[dict[str, Any]] = []
+
+    def complete(self, system, user, model=None, history=None):
+        self.calls.append({"system": system, "user": user, "model": model, "history": history})
+        if self.error:
+            raise self.error
+        return LlmResult(text=self.reply, provider=self.name, model=model or self.default_model,
+                         prompt_sha256="0" * 64, at="2026-10-21T00:00:00+00:00", latency_s=0.1)
