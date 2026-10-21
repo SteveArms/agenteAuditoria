@@ -47,27 +47,27 @@ Cada figura: regla en el motor, regla en el validador, prueba, y actualización 
 
 ## Tareas
 
-1. [ ] Copiar fixtures sintéticas (`request-*.json`, `subject-data.json`) a `backend/tests/fixtures/`.
-2. [ ] Crear `config/perfiles-jurisdiccion.json` desde `tests/fixtures/policies.json` (v4) y `config/politica-organizacion.json`.
-3. [ ] Copiar `knowledge/references/workflow-and-states.md`, `case-schema.md`, perfiles e `iso-control-map.md`, y `knowledge/assets/response-template.md`.
-4. [ ] Portar módulo a módulo según la tabla, con sus pruebas en `tests/core/`.
-5. [ ] Pruebas de referencia: para cada archivo de `tests/golden/`, el motor nuevo produce el mismo expediente (ignorando solo campos de fecha y hora de generación).
-6. [ ] Una prueba por invariante (sección 6 de `contexto-agente-derechos.md`), tanto del motor (no la rompe) como del validador (la detecta si se fuerza).
-7. [ ] Implementar las tres mejoras legales con sus pruebas.
-8. [ ] `dsar.cli` con escenarios `access`, `pending`, `erasure`, `pe-combined` y salida a un directorio indicado.
-9. [ ] `docs/motor.md`: estados, plazos, HITL, validador y las figuras nuevas.
+1. [x] Copiar fixtures sintéticas (`request-*.json`, `subject-data.json`) a `backend/tests/fixtures/`.
+2. [x] Crear `config/perfiles-jurisdiccion.json` desde `tests/fixtures/policies.json` (v4) y `config/politica-organizacion.json`.
+3. [x] Copiar `knowledge/references/workflow-and-states.md`, `case-schema.md`, perfiles e `iso-control-map.md`, y `knowledge/assets/response-template.md`.
+4. [x] Portar módulo a módulo según la tabla, con sus pruebas en `tests/core/`.
+5. [x] Pruebas de referencia: para cada archivo de `tests/golden/`, el motor nuevo produce el mismo expediente (ignorando solo campos de fecha y hora de generación).
+6. [x] Una prueba por invariante (sección 6 de `contexto-agente-derechos.md`), tanto del motor (no la rompe) como del validador (la detecta si se fuerza).
+7. [x] Implementar las tres mejoras legales con sus pruebas.
+8. [x] `dsar.cli` con escenarios `access`, `pending`, `erasure`, `pe-combined` y salida a un directorio indicado.
+9. [x] `docs/motor.md`: estados, plazos, HITL, validador y las figuras nuevas.
 
 ## Pruebas mínimas
 
-- [ ] Identidad `pending` ⇒ `discovered_records == []` y `IDENTITY_PENDING`.
-- [ ] Ninguna acción con `executed: true` en ningún escenario.
-- [ ] `rectification`/`erasure`/`objection` ⇒ `hitl.required`.
-- [ ] Plazos de PE en días hábiles con feriados 2026; LAB en días naturales; desde el día siguiente.
-- [ ] Política con un plazo mayor que el legal ⇒ error de carga.
-- [ ] Campos de terceros fuera de `data` y presentes en `redacted_fields`.
-- [ ] `audit_trail` continuo desde 1.
-- [ ] Prórroga: correcta una vez; error la segunda; error en `information`.
-- [ ] Suspensión por art. 70: el plazo se desplaza los días suspendidos.
+- [x] Identidad `pending` ⇒ `discovered_records == []` y `IDENTITY_PENDING`.
+- [x] Ninguna acción con `executed: true` en ningún escenario.
+- [x] `rectification`/`erasure`/`objection` ⇒ `hitl.required`.
+- [x] Plazos de PE en días hábiles con feriados 2026; LAB en días naturales; desde el día siguiente.
+- [x] Política con un plazo mayor que el legal ⇒ error de carga.
+- [x] Campos de terceros fuera de `data` y presentes en `redacted_fields`.
+- [x] `audit_trail` continuo desde 1.
+- [x] Prórroga: correcta una vez; error la segunda; error en `information`.
+- [x] Suspensión por art. 70: el plazo se desplaza los días suspendidos.
 
 ## Criterios de aceptación
 

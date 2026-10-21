@@ -82,7 +82,7 @@ Interfaz/                                 # raíz del proyecto v5
 │   │   └── assets/response-template.md
 │   ├── rag_store/                        # chunks.json + vectors.npy (versionados)
 │   ├── src/dsar/
-│   │   ├── core/        engine.py · validator.py · profiles.py · policy.py · states.py · calendar.py · render.py · hashing.py
+│   │   ├── core/        engine.py · procedures.py · validator.py · profiles.py · policy.py · states.py · calendar.py · render.py · hashing.py · errors.py
 │   │   ├── rag/         corpus.py · lexical.py · dense.py · store.py · retrieve.py · evaluate.py
 │   │   ├── assistant/   scope.py · guard.py · guard_examples.json · router.py · deadline_query.py · facts.py · llm/
 │   │   ├── services/    cases.py · chat.py · drafting.py · decisions.py · export.py · org_policy.py
@@ -188,7 +188,7 @@ python -m venv .venv && .venv/Scripts/activate        # Linux/macOS: source .ven
 pip install -e ".[dev]"                               # fase 0; ".[dev,dense]" para el RAG denso
 pytest -q
 python tests/golden/generate_golden.py --v4 <ruta-a-PROYECTO>   # regenera las referencias (fase 0)
-python -m dsar.cli --scenario access                  # fase 1
+python -m dsar.cli --scenario access --output-dir salidas/access   # fase 1 (escenarios: access, pending, erasure, pe-combined)
 python -m dsar.rag.retrieve --query "identidad pendiente" --top-k 3   # fase 2
 python -m uvicorn dsar.api.main:app --host 127.0.0.1 --port 8000      # fase 3
 python -m dsar.mcp.server                             # fase 3
@@ -206,7 +206,7 @@ docker compose up --build
 | Fase | Estado | Fecha de cierre | Resultado de pruebas | Notas |
 |---|---|---|---|---|
 | 0 | Cerrada | 2026-10-21 | `pytest -q`: 2 passed | Proyecto en `agDerechosAUD/Interfaz/Interfaz`; 11 referencias golden (fecha fija 2026-10-01) |
-| 1 | Pendiente | — | — | — |
+| 1 | Cerrada | 2026-10-21 | `pytest -q`: 116 passed | `dsar.core` portado; 11/11 referencias idénticas a v4; prórroga, art. 70 y subsanación calculadas; ver `docs/motor.md` |
 | 2 | Pendiente | — | — | — |
 | 3 | Pendiente | — | — | — |
 | 4 | Pendiente | — | — | — |

@@ -11,3 +11,4 @@ backend/config/historial/
 frontend/node_modules/
 frontend/.next/
 .claude/
+backend/salidas/

@@ -1,0 +1,233 @@
+"""Prórroga (art. 71), requerimiento (art. 70), subsanación (art. 66.2) y decisión humana."""
+
+from __future__ import annotations
+
+from datetime import date, datetime, timezone
+
+import pytest
+
+from dsar.core.errors import CaseInputError, TransitionError
+from dsar.core.procedures import (
+    CANCELLATION_REASON,
+    apply_human_decision,
+    extend_deadline,
+    observe_request,
+    propose_cancellation,
+    request_additional_information,
+    resume_case,
+)
+from dsar.core.render import render_response
+from dsar.core.validator import validate
+
+DECIDED_AT = datetime(2026, 10, 20, 15, 0, tzinfo=timezone.utc)
+REVIEWER = "Revisora Demo"
+
+
+@pytest.fixture
+def pe_case(build, request_fixture):
+    # rectification vence 2026-10-16 y access 2026-10-30 (días hábiles).
+    return build(request_fixture("pe-combined"))
+
+
+@pytest.fixture
+def lab_case(build, request_fixture):
+    return build(request_fixture("access"))
+
+
+# Prórroga (art. 71)
+
+def test_extension_once_by_equal_term(pe_case, profiles):
+    extended = extend_deadline(pe_case, profiles, "access", "Volumen de sistemas", REVIEWER, date(2026, 10, 20))
+    access = extended["deadlines"]["access"]
+    assert access["deadline_at"] == "2026-11-27"
+    assert access["extended"] is True
+    assert access["extension"]["original_deadline_at"] == "2026-10-30"
+    assert access["extension"]["decided_by"] == REVIEWER
+    assert extended["deadline_at"] == "2026-10-16"
+    assert extended["status"] == pe_case["status"]
+    assert validate(extended) == []
+    assert "prorrogado 20 dias habiles; vencia 2026-10-30" in render_response(extended)
+    assert pe_case["deadlines"]["access"]["deadline_at"] == "2026-10-30"
+
+
+def test_extension_fails_the_second_time(pe_case, profiles):
+    once = extend_deadline(pe_case, profiles, "access", "Motivo", REVIEWER, date(2026, 10, 20))
+    with pytest.raises(CaseInputError, match="ya fue prorrogado"):
+        extend_deadline(once, profiles, "access", "Otra vez", REVIEWER, date(2026, 10, 21))
+
+
+def test_extension_not_allowed_for_information(build, peru_request, profiles):
+    package = build(peru_request(["information", "access"]))
+    with pytest.raises(CaseInputError, match="information"):
+        extend_deadline(package, profiles, "information", "Motivo", REVIEWER, date(2026, 10, 5))
+
+
+def test_extension_must_be_decided_within_original_term(pe_case, profiles):
+    with pytest.raises(CaseInputError, match="dentro del plazo original"):
+        extend_deadline(pe_case, profiles, "rectification", "Motivo", REVIEWER, date(2026, 10, 19))
+
+
+def test_extension_cannot_exceed_original_term(pe_case, profiles):
+    with pytest.raises(CaseInputError):
+        extend_deadline(pe_case, profiles, "rectification", "Motivo", REVIEWER, date(2026, 10, 5), days=11)
+    shorter = extend_deadline(pe_case, profiles, "rectification", "Motivo", REVIEWER, date(2026, 10, 5), days=5)
+    assert shorter["deadlines"]["rectification"]["deadline_at"] == "2026-10-23"
+    assert shorter["deadline_at"] == "2026-10-23"
+
+
+def test_extension_requires_human_and_profile(pe_case, lab_case, profiles):
+    with pytest.raises(CaseInputError):
+        extend_deadline(pe_case, profiles, "access", "Motivo", "  ", date(2026, 10, 5))
+    with pytest.raises(CaseInputError, match="no admite prorroga"):
+        extend_deadline(lab_case, profiles, "access", "Motivo", REVIEWER, date(2026, 10, 5))
+
+
+def test_extension_keeps_legal_deadline_in_sync(build, peru_request, org, profiles):
+    package = build(peru_request(["access"]), org)
+    extended = extend_deadline(package, profiles, "access", "Motivo", REVIEWER, date(2026, 10, 20))
+    access = extended["deadlines"]["access"]
+    assert (access["deadline_at"], access["legal_deadline_at"]) == ("2026-11-13", "2026-11-20")
+    assert validate(extended) == []
+
+
+def test_validator_detects_forged_extension(pe_case):
+    forged = {**pe_case, "deadlines": {**pe_case["deadlines"]}}
+    forged["deadlines"]["access"] = {**pe_case["deadlines"]["access"], "extended": True}
+    assert "La prorroga de access no registra decision humana" in validate(forged)
+
+
+# Requerimiento de información adicional (art. 70)
+
+def test_additional_information_suspends_and_shifts_deadlines(pe_case, profiles):
+    held = request_additional_information(pe_case, profiles, date(2026, 10, 5), "Falta el correo a corregir", REVIEWER)
+    assert held["status"] == "ON_HOLD"
+    assert held["suspension"]["suspended_from"] == "2026-10-05"
+    assert held["suspension"]["due_at"] == "2026-10-20"
+    assert validate(held) == []
+    assert "## Tramite suspendido" in render_response(held)
+
+    resumed = resume_case(held, profiles, date(2026, 10, 9), REVIEWER, "El titular respondio")
+    assert resumed["status"] == pe_case["status"]
+    assert "suspension" not in resumed
+    closed = resumed["suspensions"][0]
+    assert (closed["suspended_until"], closed["days_suspended"]) == ("2026-10-09", 3)
+    assert resumed["deadlines"]["rectification"]["deadline_at"] == "2026-10-21"
+    assert resumed["deadlines"]["access"]["deadline_at"] == "2026-11-04"
+    assert resumed["deadline_at"] == "2026-10-21"
+    assert validate(resumed) == []
+
+
+def test_suspension_ends_when_principal_term_expires(pe_case, profiles):
+    held = request_additional_information(pe_case, profiles, date(2026, 10, 5), "Dato faltante", REVIEWER)
+    resumed = resume_case(held, profiles, date(2026, 10, 25), REVIEWER, "Sin respuesta del titular")
+    assert resumed["suspensions"][0]["suspended_until"] == "2026-10-20"
+    assert resumed["suspensions"][0]["days_suspended"] == 10
+    assert resumed["deadlines"]["rectification"]["deadline_at"] == "2026-10-30"
+
+
+def test_additional_information_window_and_single_use(pe_case, profiles):
+    with pytest.raises(CaseInputError, match="entre 2026-10-01 y 2026-10-13"):
+        request_additional_information(pe_case, profiles, date(2026, 10, 14), "Tarde", REVIEWER)
+    held = request_additional_information(pe_case, profiles, date(2026, 10, 2), "Dato", REVIEWER)
+    resumed = resume_case(held, profiles, date(2026, 10, 6), REVIEWER, "Respondio")
+    with pytest.raises(CaseInputError, match="una vez"):
+        request_additional_information(resumed, profiles, date(2026, 10, 7), "Otro dato", REVIEWER)
+
+
+def test_additional_information_not_in_lab_profiles(lab_case, profiles):
+    with pytest.raises(CaseInputError, match="no admite"):
+        request_additional_information(lab_case, profiles, date(2026, 10, 2), "Dato", REVIEWER)
+
+
+def test_cannot_decide_while_on_hold(pe_case, profiles):
+    held = request_additional_information(pe_case, profiles, date(2026, 10, 5), "Dato", REVIEWER)
+    with pytest.raises(TransitionError):
+        apply_human_decision(held, REVIEWER, "APPROVED", "Aprobado", DECIDED_AT)
+
+
+def test_validator_detects_on_hold_without_suspension(pe_case):
+    forged = {**pe_case, "status": "ON_HOLD",
+              "audit_trail": [*pe_case["audit_trail"][:-1], {**pe_case["audit_trail"][-1], "state": "ON_HOLD"}]}
+    assert "Un caso ON_HOLD necesita una suspension activa" in validate(forged)
+
+
+# Subsanación (art. 66.2)
+
+def test_unremedied_request_is_proposed_cancelled_and_needs_human(build, request_fixture, profiles):
+    pending = build(request_fixture("identity-pending", policy_id="PE-LEY29733"))
+    observed = observe_request(pending, profiles, date(2026, 10, 2), "Falta documento de representacion", REVIEWER)
+    assert observed["suspension"]["due_at"] == "2026-10-12"
+    with pytest.raises(CaseInputError, match="vence el 2026-10-12"):
+        propose_cancellation(observed, date(2026, 10, 12))
+    proposed = propose_cancellation(observed, date(2026, 10, 13))
+    assert proposed["status"] == "ON_HOLD"
+    assert CANCELLATION_REASON in proposed["hitl"]["reasons"]
+    assert validate(proposed) == []
+    with pytest.raises(CaseInputError, match="vencio"):
+        resume_case(proposed, profiles, date(2026, 10, 13), REVIEWER, "Tarde")
+
+    cancelled = apply_human_decision(proposed, REVIEWER, "CANCELLED", "No subsano en plazo", DECIDED_AT)
+    assert cancelled["status"] == "CANCELLED"
+    assert cancelled["human_decision"]["decision"] == "CANCELLED"
+    assert "suspension" not in cancelled
+    assert validate(cancelled) == []
+
+
+def test_cured_request_resumes(build, request_fixture, profiles):
+    package = build(request_fixture("pe-combined"))
+    observed = observe_request(package, profiles, date(2026, 10, 9), "Falta indicar el dato a corregir", REVIEWER)
+    resumed = resume_case(observed, profiles, date(2026, 10, 12), REVIEWER, "Subsanada")
+    assert resumed["status"] == package["status"]
+    assert resumed["suspensions"][0]["days_suspended"] == 1
+
+
+def test_observation_window(pe_case, profiles):
+    with pytest.raises(CaseInputError, match="entre 2026-10-01 y 2026-10-09"):
+        observe_request(pe_case, profiles, date(2026, 10, 12), "Tarde", REVIEWER)
+
+
+def test_cancellation_requires_proposal(pe_case, profiles):
+    observed = observe_request(pe_case, profiles, date(2026, 10, 2), "Dato", REVIEWER)
+    with pytest.raises(TransitionError):
+        apply_human_decision(observed, REVIEWER, "CANCELLED", "Sin proponer", DECIDED_AT)
+    with pytest.raises(TransitionError):
+        apply_human_decision(pe_case, REVIEWER, "CANCELLED", "Sin suspension", DECIDED_AT)
+
+
+# Decisión humana
+
+@pytest.mark.parametrize("decision", ["APPROVED", "REJECTED"])
+def test_human_decision_is_the_only_way_to_final_states(pe_case, decision):
+    decided = apply_human_decision(pe_case, REVIEWER, decision, "Revisado con evidencia", DECIDED_AT)
+    assert decided["status"] == decision
+    assert decided["human_decision"]["reviewer"] == REVIEWER
+    assert decided["human_decision"]["at"] == "2026-10-20T15:00:00+00:00"
+    assert decided["audit_trail"][-1]["state"] == decision
+    assert all(action["executed"] is False for action in decided["proposed_actions"])
+    assert validate(decided) == []
+    assert pe_case["status"] == "APPROVAL_REQUIRED"
+
+
+def test_decision_requires_reviewer_and_note(pe_case):
+    with pytest.raises(CaseInputError):
+        apply_human_decision(pe_case, "", "APPROVED", "Nota", DECIDED_AT)
+    with pytest.raises(CaseInputError):
+        apply_human_decision(pe_case, REVIEWER, "APPROVED", " ", DECIDED_AT)
+    with pytest.raises(CaseInputError):
+        apply_human_decision(pe_case, REVIEWER, "FULFILLED", "Nota", DECIDED_AT)
+
+
+def test_identity_pending_cannot_be_decided(build, request_fixture):
+    pending = build(request_fixture("identity-pending"))
+    with pytest.raises(TransitionError):
+        apply_human_decision(pending, REVIEWER, "APPROVED", "Nota", DECIDED_AT)
+
+
+def test_decided_case_is_closed_to_new_procedures(pe_case, profiles):
+    decided = apply_human_decision(pe_case, REVIEWER, "APPROVED", "Nota", DECIDED_AT)
+    with pytest.raises(TransitionError):
+        apply_human_decision(decided, REVIEWER, "REJECTED", "Cambio", DECIDED_AT)
+    with pytest.raises(TransitionError):
+        extend_deadline(decided, profiles, "access", "Motivo", REVIEWER, date(2026, 10, 20))
+    with pytest.raises(TransitionError):
+        request_additional_information(decided, profiles, date(2026, 10, 5), "Dato", REVIEWER)
