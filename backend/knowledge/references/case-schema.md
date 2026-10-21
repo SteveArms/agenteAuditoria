@@ -32,9 +32,7 @@ Campos obligatorios:
     "supported_rights": ["information", "access", "portability", "rectification", "erasure", "objection"],
     "response_days_by_right": {"information": 8, "access": 20, "rectification": 10},
     "legal_basis": {"access": "D.S. 016-2024-JUS, art. 69.2"},
-    "extension": {"allowed": true, "max_times": 1, "excluded_rights": ["information"]},
-    "additional_information": {"request_within_days": 7, "principal_response_days": 10},
-    "request_correction": {"observe_within_days": 5, "cure_days": 5},
+    "extension": {"allowed": true, "max_times": 1},
     "holidays": {"2026": ["2026-10-08"]},
     "legal_review_required": false,
     "disclaimer": "Plazos del D.S. 016-2024-JUS para demostracion academica."
@@ -50,7 +48,6 @@ Campos obligatorios:
 ```
 
 - `day_type`: `business` (excluye sabados, domingos y `holidays`) o `calendar`.
-- `holidays` agrupa los feriados por anio. Un plazo en dias habiles que llega a un anio sin feriados declarados es un error: hay que anadir ese anio al perfil.
 - `response_days_by_right` tiene prioridad sobre `response_days`.
 - Sin `supported_rights`, el perfil admite los cinco derechos clasicos (sin `information`).
 
@@ -73,8 +70,7 @@ Campos obligatorios:
 El expediente incluye como minimo:
 
 - `case_id`, `request_type` (primer derecho), `request_types`, `status` y `deadline_at` (plazo mas cercano);
-- `deadlines`: por derecho, `days`, `day_type`, `deadline_at` y `legal_basis`; con politica de la organizacion, `legal_days`, `legal_deadline_at` y `source`; tras una prorroga, `extended` y `extension`; tras una suspension, `suspended_days`;
-- `suspension` (solo en `ON_HOLD`) y `suspensions` (historial), y `human_decision` en `APPROVED`, `REJECTED` o `CANCELLED`;
+- `deadlines`: por derecho, `days`, `day_type`, `deadline_at` y `legal_basis`;
 - `policy` con `jurisdiction`, `day_type` y `extension`;
 - resumen de verificacion de identidad, sin documento identificatorio;
 - `discovered_records` con procedencia;

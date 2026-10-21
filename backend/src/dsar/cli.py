@@ -20,12 +20,8 @@ from dsar.core.policy import load_org_policy
 from dsar.core.profiles import load_profiles
 from dsar.core.render import render_response
 from dsar.core.validator import validate
+from dsar.paths import FIXTURES_DIR, ORGANIZATION_PATH, PROFILES_PATH
 
-BACKEND_ROOT = Path(__file__).resolve().parents[2]
-CONFIG_DIR = BACKEND_ROOT / "config"
-FIXTURES_DIR = BACKEND_ROOT / "tests" / "fixtures"
-PROFILES_PATH = CONFIG_DIR / "perfiles-jurisdiccion.json"
-ORGANIZATION_PATH = CONFIG_DIR / "politica-organizacion.json"
 RECORDS_PATH = FIXTURES_DIR / "subject-data.json"
 SCENARIOS = {
     "access": "request-access.json",

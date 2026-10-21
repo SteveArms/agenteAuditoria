@@ -36,24 +36,24 @@
 
 ## Tareas
 
-1. [ ] Copiar `SKILL.md`, `references/*.md` restantes y `tarea-*.md` a `knowledge/`.
-2. [ ] Portar el RAG por módulos; copiar `rag_store/` o reconstruirlo y comprobar que coincide.
-3. [ ] Extra `dense` en `pyproject.toml` (torch CPU, numpy, sentence-transformers, transformers, huggingface_hub) con versiones exactas; documentar la instalación de torch CPU.
-4. [ ] Copiar los conjuntos de evaluación (`rag-eval*.json`, `bypass-eval*.json`, `scope-eval.json`, `router-eval*.json`) y `evals.json` del skill.
-5. [ ] Portar el asistente y una función `answer(question, package, mode, model, history) -> Answer` que aplique el flujo completo.
-6. [ ] Pruebas con los LLM simulados.
-7. [ ] Medir y anotar en `docs/rag-y-asistente.md` una tabla v4 vs v5.
+1. [x] Copiar `SKILL.md`, `references/*.md` restantes y `tarea-*.md` a `knowledge/`.
+2. [x] Portar el RAG por módulos; copiar `rag_store/` o reconstruirlo y comprobar que coincide.
+3. [x] Extra `dense` en `pyproject.toml` (torch CPU, numpy, sentence-transformers, transformers, huggingface_hub) con versiones exactas; documentar la instalación de torch CPU.
+4. [x] Copiar los conjuntos de evaluación (`rag-eval*.json`, `bypass-eval*.json`, `scope-eval.json`, `router-eval*.json`) y `evals.json` del skill.
+5. [x] Portar el asistente y una función `answer(question, package, mode, model, history) -> Answer` que aplique el flujo completo.
+6. [x] Pruebas con los LLM simulados.
+7. [x] Medir y anotar en `docs/rag-y-asistente.md` una tabla v4 vs v5.
 
 ## Pruebas mínimas
 
-- [ ] RAG sin extra `dense` ⇒ BM25 con `fallback_reason` no vacío; `method="hybrid"` explícito ⇒ `DenseUnavailable`.
-- [ ] Almacén versionado consistente con el corpus.
-- [ ] Mediciones: RAG (`rag-eval`, `holdout`, `holdout2`), filtro (`bypass-eval*`), alcance (`scope-eval`), enrutador (≥ 10/12 en `evals.json`, ≥ 90 % en `router-eval`, ≥ 85 % en el reservado). Ninguna peor que v4.
-- [ ] Una pregunta de evasión no llega al LLM (el simulador no se invoca).
-- [ ] El prompt nunca contiene valores de `discovered_records` ni `request_text`.
-- [ ] `assert_cloud_safe` bloquea un envío con un valor de registro.
-- [ ] Ollama caído ⇒ error propagado.
-- [ ] `executed_claims` detecta «ya eliminamos sus datos».
+- [x] RAG sin extra `dense` ⇒ BM25 con `fallback_reason` no vacío; `method="hybrid"` explícito ⇒ `DenseUnavailable`.
+- [x] Almacén versionado consistente con el corpus.
+- [x] Mediciones: RAG (`rag-eval`, `holdout`, `holdout2`), filtro (`bypass-eval*`), alcance (`scope-eval`), enrutador (≥ 10/12 en `evals.json`, ≥ 90 % en `router-eval`, ≥ 85 % en el reservado). Ninguna peor que v4.
+- [x] Una pregunta de evasión no llega al LLM (el simulador no se invoca).
+- [x] El prompt nunca contiene valores de `discovered_records` ni `request_text`.
+- [x] `assert_cloud_safe` bloquea un envío con un valor de registro.
+- [x] Ollama caído ⇒ error propagado.
+- [x] `executed_claims` detecta «ya eliminamos sus datos».
 
 ## Criterios de aceptación
 

@@ -33,17 +33,9 @@ Se cuentan desde el día siguiente a la presentación de la solicitud (Reglament
 - **Prórroga (art. 71):** una sola vez, por un plazo igual como máximo, si las circunstancias lo justifican. Debe comunicarse dentro del plazo que se amplía. No aplica al derecho de información.
 - **Información adicional (art. 70):** el responsable puede requerirla dentro de 7 días; el titular tiene 10 días para atenderla. El plazo de respuesta se suspende mientras tanto.
 - **Solicitud incompleta (art. 66.2):** observación en 5 días desde el día siguiente a la recepción; el titular tiene hasta 5 días para subsanar. Si no lo hace, la solicitud se tiene por no presentada.
-
-Cómo lo calcula el motor (todo en días hábiles y siempre con decisión humana):
-
-| Figura | Ventana para decidir | Efecto en el expediente |
-|---|---|---|
-| Prórroga | Hasta el vencimiento del plazo que se amplía | El plazo del derecho se amplía como máximo otro tanto; una sola vez; nunca para `information` |
-| Información adicional | Hasta 7 días hábiles desde la recepción | `ON_HOLD`; el titular responde en 10 días hábiles; al reanudar, los plazos se desplazan los días hábiles suspendidos |
-| Subsanación | Hasta 5 días hábiles desde la recepción | `ON_HOLD`; el titular subsana en 5 días hábiles; si vence sin subsanar, se **propone** `CANCELLED` y una persona decide |
-
-Ejemplo (recepción jueves 2026-10-01, feriado 2026-10-08): el requerimiento del art. 70 puede hacerse hasta el 2026-10-13; la observación del art. 66.2, hasta el 2026-10-09.
 - **Recepción por el encargado (art. 66.4):** debe trasladarla al responsable en 3 días.
+
+El motor calcula la prórroga, la suspensión del art. 70 y la subsanación del art. 66.2, pero solo las aplica una persona.
 
 ## Requisitos de la solicitud (art. 64)
 

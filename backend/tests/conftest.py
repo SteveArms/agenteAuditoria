@@ -11,6 +11,16 @@ from support import CONFIG, FIXTURES, GENERATED_AT, HASHES, read_json
 
 
 @pytest.fixture(scope="session")
+def dense_ready() -> None:
+    """Omite la prueba si el modelo denso no está en la caché local (nunca se descarga)."""
+    from dsar.rag import dense
+
+    reason = dense.available()
+    if reason:
+        pytest.skip(f"RAG denso no disponible: {reason}")
+
+
+@pytest.fixture(scope="session")
 def profiles() -> dict[str, Any]:
     return load_profiles(CONFIG / "perfiles-jurisdiccion.json")
 

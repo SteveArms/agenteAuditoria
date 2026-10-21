@@ -11,11 +11,21 @@ dependencies = []
 
 [project.optional-dependencies]
 dev = ["pytest==9.1.1"]
-# Se completa en la fase 2 (numpy, sentence-transformers, torch CPU).
-dense = []
+# RAG denso (opcional). Instala antes torch solo CPU para no descargar CUDA:
+#   pip install torch==2.14.1 --index-url https://download.pytorch.org/whl/cpu
+dense = [
+    "torch==2.14.1",
+    "numpy==2.5.4",
+    "sentence-transformers==6.1.0",
+    "transformers==5.20.2",
+    "huggingface_hub==1.33.0",
+]
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+"dsar.assistant" = ["guard_examples.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
