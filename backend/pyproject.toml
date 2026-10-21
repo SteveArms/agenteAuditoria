@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools==84.2.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dsar"
+version = "5.0.0.dev0"
+description = "Agente de Derechos DSAR v5 (ISO/IEC 27701, Ley 29733)"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest==9.1.1"]
+# Se completa en la fase 2 (numpy, sentence-transformers, torch CPU).
+dense = []
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

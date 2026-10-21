@@ -1,0 +1,164 @@
+{
+  "case_id": "DSAR-DEMO-004",
+  "principal_id": "person-001",
+  "request_type": "access",
+  "request_types": [
+    "access",
+    "rectification"
+  ],
+  "received_at": "2026-10-01",
+  "policy": {
+    "policy_id": "PE-LEY29733",
+    "label": "Peru - Ley 29733 y Reglamento D.S. 016-2024-JUS",
+    "jurisdiction": "PE",
+    "day_type": "business",
+    "response_days": 20,
+    "extension": {
+      "allowed": true,
+      "max_times": 1,
+      "max_days": "igual al plazo original",
+      "excluded_rights": [
+        "information"
+      ],
+      "basis": "D.S. 016-2024-JUS, art. 71; la ampliacion se comunica dentro del plazo original y requiere HITL"
+    },
+    "disclaimer": "Plazos del D.S. 016-2024-JUS (arts. 69 y 71) en dias habiles para una demostracion academica; feriados nacionales 2026. No sustituye asesoria legal."
+  },
+  "deadlines": {
+    "access": {
+      "days": 20,
+      "day_type": "business",
+      "deadline_at": "2026-10-30",
+      "legal_basis": "D.S. 016-2024-JUS, art. 69.2"
+    },
+    "rectification": {
+      "days": 10,
+      "day_type": "business",
+      "deadline_at": "2026-10-16",
+      "legal_basis": "D.S. 016-2024-JUS, arts. 69.3 y 80"
+    }
+  },
+  "deadline_at": "2026-10-16",
+  "organization": null,
+  "identity_verification": {
+    "status": "verified",
+    "method": "portal-demo",
+    "reference": "verification-demo-004"
+  },
+  "status": "APPROVAL_REQUIRED",
+  "discovered_records": [
+    {
+      "record_id": "crm-001",
+      "source_system": "crm-demo",
+      "category": "contact",
+      "sensitive": false,
+      "data": {
+        "name": "Persona Demostracion",
+        "email": "persona@example.test",
+        "internal_risk_score": "B-ficticio"
+      },
+      "redacted_fields": [
+        "manager_email"
+      ],
+      "restrictions": [],
+      "confidential_fields": []
+    },
+    {
+      "record_id": "health-001",
+      "source_system": "benefits-demo",
+      "category": "health",
+      "sensitive": true,
+      "data": {
+        "program": "Programa ficticio de bienestar",
+        "status": "activo"
+      },
+      "redacted_fields": [],
+      "restrictions": [
+        "Revisar politica de conservacion antes de cualquier supresion"
+      ],
+      "confidential_fields": []
+    }
+  ],
+  "source_systems": [
+    "benefits-demo",
+    "crm-demo"
+  ],
+  "hitl": {
+    "required": true,
+    "reasons": [
+      "El derecho solicitado puede modificar o restringir el tratamiento.",
+      "Solicitud combinada: confirmar el orden de atencion y cada plazo.",
+      "El expediente contiene categorias marcadas como sensibles.",
+      "Se detectaron campos de terceros que requieren revision.",
+      "Existen restricciones o conflictos de retencion pendientes de evaluar."
+    ],
+    "approver": "Responsable de privacidad (DPO)"
+  },
+  "proposed_action": {
+    "type": "access",
+    "description": "Preparar una copia revisada de la PII localizada.",
+    "executed": false
+  },
+  "proposed_actions": [
+    {
+      "type": "access",
+      "description": "Preparar una copia revisada de la PII localizada.",
+      "executed": false
+    },
+    {
+      "type": "rectification",
+      "description": "Proponer correcciones; no actualizar sistemas sin aprobacion y evidencia.",
+      "executed": false
+    }
+  ],
+  "audit_trail": [
+    {
+      "sequence": 1,
+      "state": "RECEIVED",
+      "description": "Solicitud registrada."
+    },
+    {
+      "sequence": 2,
+      "state": "TRIAGED",
+      "description": "Derechos clasificados (access, rectification) con la politica PE-LEY29733."
+    },
+    {
+      "sequence": 3,
+      "state": "VERIFIED",
+      "description": "Verificacion externa confirmada."
+    },
+    {
+      "sequence": 4,
+      "state": "DISCOVERY",
+      "description": "Se localizaron 2 registros sinteticos."
+    },
+    {
+      "sequence": 5,
+      "state": "APPROVAL_REQUIRED",
+      "description": "El caso requiere decision humana."
+    }
+  ],
+  "source_hashes": {
+    "request": "3763b7f82279b6c919a1e682731b1c415a8753ae0b4916ec81858e8a8d11cc12",
+    "data": "4e336618a5b3b7112549582835def4d7091427f1979551a764321d45faac33db",
+    "policies": "9de586cdd1a416e593b35687f4aed52de19a9680650b4dffa52e2500f4f43ffb"
+  },
+  "rag": {
+    "enabled": false,
+    "method": "No configurado",
+    "query": "",
+    "documents_indexed": 0,
+    "chunks_indexed": 0,
+    "retrieved_chunks": []
+  },
+  "generated_at": "2026-10-21T21:05:42+00:00",
+  "disclaimer": "Demostracion academica con datos sinteticos. No ejecuta cambios, no envia comunicaciones y no constituye asesoramiento legal.",
+  "coverage": {
+    "expected_systems": [],
+    "found_systems": [
+      "benefits-demo",
+      "crm-demo"
+    ],
+    "missing_systems": []
+  }
+}

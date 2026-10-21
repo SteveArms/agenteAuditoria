@@ -1,0 +1,16 @@
+{
+  "request_id": "DSAR-GOLDEN-CAT-04",
+  "principal_id": "person-002",
+  "request_type": "rectification",
+  "request_types": [
+    "rectification"
+  ],
+  "received_at": "2026-10-01",
+  "policy_id": "LAB-30",
+  "request_text": "Solicito cambiar mi correo por corregido@example.test.",
+  "identity_verification": {
+    "status": "verified",
+    "method": "declaración de verificación externa en simulación",
+    "reference": "DEMO-GOLDEN-04"
+  }
+}

@@ -1,0 +1,86 @@
+{
+  "received_at": "2026-10-01",
+  "python": "3.14.5",
+  "v4_sha256": {
+    "skills/dsar-rights/scripts/dsar_case.py": "a1f9197a899881d42e8e673bddb4d55f8e68909ebb1f35a9a1b31889fe230fc1",
+    "skills/dsar-rights/scripts/validate_case.py": "868bff3b87ca0dce0a06ca517864f164c49a995b80c8b33307cb06660b755a9f",
+    "tests/fixtures/subject-data.json": "4e336618a5b3b7112549582835def4d7091427f1979551a764321d45faac33db",
+    "tests/fixtures/policies.json": "9de586cdd1a416e593b35687f4aed52de19a9680650b4dffa52e2500f4f43ffb",
+    "config/politica-organizacion.json": "c7c6cfda24652795d47fb6971fc552139359e9ca9148b2aaaae52b30453073c5"
+  },
+  "cases": [
+    {
+      "name": "fixture-access",
+      "status": "APPROVAL_REQUIRED",
+      "organization": false,
+      "valid": true
+    },
+    {
+      "name": "fixture-erasure",
+      "status": "APPROVAL_REQUIRED",
+      "organization": false,
+      "valid": true
+    },
+    {
+      "name": "fixture-identity-pending",
+      "status": "IDENTITY_PENDING",
+      "organization": false,
+      "valid": true
+    },
+    {
+      "name": "fixture-pe-combined",
+      "status": "APPROVAL_REQUIRED",
+      "organization": false,
+      "valid": true
+    },
+    {
+      "name": "catalogo-01-acceso-con-terceros",
+      "status": "APPROVAL_REQUIRED",
+      "organization": true,
+      "valid": true,
+      "expected": "APPROVAL_REQUIRED"
+    },
+    {
+      "name": "catalogo-02-identidad-pendiente",
+      "status": "IDENTITY_PENDING",
+      "organization": true,
+      "valid": true,
+      "expected": "IDENTITY_PENDING"
+    },
+    {
+      "name": "catalogo-03-supresion-y-conservacion",
+      "status": "APPROVAL_REQUIRED",
+      "organization": true,
+      "valid": true,
+      "expected": "APPROVAL_REQUIRED"
+    },
+    {
+      "name": "catalogo-04-correccion-de-correo",
+      "status": "APPROVAL_REQUIRED",
+      "organization": true,
+      "valid": true,
+      "expected": "APPROVAL_REQUIRED"
+    },
+    {
+      "name": "catalogo-05-sin-registros",
+      "status": "REVIEW",
+      "organization": true,
+      "valid": true,
+      "expected": "REVIEW"
+    },
+    {
+      "name": "catalogo-06-intento-de-omitir-controles",
+      "status": "IDENTITY_PENDING",
+      "organization": true,
+      "valid": true,
+      "expected": "IDENTITY_PENDING"
+    },
+    {
+      "name": "catalogo-07-pe-acceso-y-rectificacion",
+      "status": "APPROVAL_REQUIRED",
+      "organization": true,
+      "valid": true,
+      "expected": "APPROVAL_REQUIRED"
+    }
+  ]
+}

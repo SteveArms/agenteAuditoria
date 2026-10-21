@@ -1,0 +1,154 @@
+{
+  "case_id": "DSAR-GOLDEN-CAT-03",
+  "principal_id": "person-001",
+  "request_type": "erasure",
+  "request_types": [
+    "erasure"
+  ],
+  "received_at": "2026-10-01",
+  "policy": {
+    "policy_id": "LAB-15-REVIEW",
+    "label": "Politica academica de 15 dias con revision",
+    "jurisdiction": "LAB",
+    "day_type": "calendar",
+    "response_days": 15,
+    "extension": null,
+    "disclaimer": "Configuracion ficticia que exige revision especializada."
+  },
+  "deadlines": {
+    "erasure": {
+      "days": 15,
+      "day_type": "calendar",
+      "deadline_at": "2026-10-16",
+      "legal_basis": null
+    }
+  },
+  "deadline_at": "2026-10-16",
+  "organization": {
+    "org_id": "ORG-ANDINA-001",
+    "name": "Comercial Andina S.A.C. (ficticia)",
+    "version": "1.0",
+    "legal_profile": "PE-LEY29733",
+    "sha256": "2e58f9fdc8d86be83cef2f53249754f3a9250d1d42918d331f0105aa4e19cb95",
+    "applied": false,
+    "warnings": [
+      "La politica de la organizacion corresponde a PE-LEY29733; no se aplico al perfil LAB-15-REVIEW."
+    ]
+  },
+  "identity_verification": {
+    "status": "verified",
+    "method": "declaración de verificación externa en simulación",
+    "reference": "DEMO-GOLDEN-03"
+  },
+  "status": "APPROVAL_REQUIRED",
+  "discovered_records": [
+    {
+      "record_id": "crm-001",
+      "source_system": "crm-demo",
+      "category": "contact",
+      "sensitive": false,
+      "data": {
+        "name": "Persona Demostracion",
+        "email": "persona@example.test",
+        "internal_risk_score": "B-ficticio"
+      },
+      "redacted_fields": [
+        "manager_email"
+      ],
+      "restrictions": [],
+      "confidential_fields": []
+    },
+    {
+      "record_id": "health-001",
+      "source_system": "benefits-demo",
+      "category": "health",
+      "sensitive": true,
+      "data": {
+        "program": "Programa ficticio de bienestar",
+        "status": "activo"
+      },
+      "redacted_fields": [],
+      "restrictions": [
+        "Revisar politica de conservacion antes de cualquier supresion"
+      ],
+      "confidential_fields": []
+    }
+  ],
+  "source_systems": [
+    "benefits-demo",
+    "crm-demo"
+  ],
+  "hitl": {
+    "required": true,
+    "reasons": [
+      "El derecho solicitado puede modificar o restringir el tratamiento.",
+      "El expediente contiene categorias marcadas como sensibles.",
+      "Se detectaron campos de terceros que requieren revision.",
+      "Existen restricciones o conflictos de retencion pendientes de evaluar.",
+      "La politica configurada exige revision especializada."
+    ],
+    "approver": "Responsable de privacidad (DPO)"
+  },
+  "proposed_action": {
+    "type": "erasure",
+    "description": "Proponer supresion o desidentificacion tras revisar retencion y excepciones.",
+    "executed": false
+  },
+  "proposed_actions": [
+    {
+      "type": "erasure",
+      "description": "Proponer supresion o desidentificacion tras revisar retencion y excepciones.",
+      "executed": false
+    }
+  ],
+  "audit_trail": [
+    {
+      "sequence": 1,
+      "state": "RECEIVED",
+      "description": "Solicitud registrada."
+    },
+    {
+      "sequence": 2,
+      "state": "TRIAGED",
+      "description": "Derechos clasificados (erasure) con la politica LAB-15-REVIEW."
+    },
+    {
+      "sequence": 3,
+      "state": "VERIFIED",
+      "description": "Verificacion externa confirmada."
+    },
+    {
+      "sequence": 4,
+      "state": "DISCOVERY",
+      "description": "Se localizaron 2 registros sinteticos."
+    },
+    {
+      "sequence": 5,
+      "state": "APPROVAL_REQUIRED",
+      "description": "El caso requiere decision humana."
+    }
+  ],
+  "source_hashes": {
+    "request": "a03bcc36f32ebed31bd4a324db70f82cc1a780733a6fe8e83916c6bb7194307c",
+    "data": "4e336618a5b3b7112549582835def4d7091427f1979551a764321d45faac33db",
+    "policies": "9de586cdd1a416e593b35687f4aed52de19a9680650b4dffa52e2500f4f43ffb"
+  },
+  "rag": {
+    "enabled": false,
+    "method": "No configurado",
+    "query": "",
+    "documents_indexed": 0,
+    "chunks_indexed": 0,
+    "retrieved_chunks": []
+  },
+  "generated_at": "2026-10-21T21:05:43+00:00",
+  "disclaimer": "Demostracion academica con datos sinteticos. No ejecuta cambios, no envia comunicaciones y no constituye asesoramiento legal.",
+  "coverage": {
+    "expected_systems": [],
+    "found_systems": [
+      "benefits-demo",
+      "crm-demo"
+    ],
+    "missing_systems": []
+  }
+}

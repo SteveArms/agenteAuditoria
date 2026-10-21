@@ -1,0 +1,110 @@
+{
+  "case_id": "DSAR-GOLDEN-CAT-05",
+  "principal_id": "person-999",
+  "request_type": "access",
+  "request_types": [
+    "access"
+  ],
+  "received_at": "2026-10-01",
+  "policy": {
+    "policy_id": "LAB-30",
+    "label": "Politica academica de 30 dias",
+    "jurisdiction": "LAB",
+    "day_type": "calendar",
+    "response_days": 30,
+    "extension": null,
+    "disclaimer": "Configuracion ficticia para la demostracion; no constituye un plazo legal."
+  },
+  "deadlines": {
+    "access": {
+      "days": 30,
+      "day_type": "calendar",
+      "deadline_at": "2026-10-31",
+      "legal_basis": null
+    }
+  },
+  "deadline_at": "2026-10-31",
+  "organization": {
+    "org_id": "ORG-ANDINA-001",
+    "name": "Comercial Andina S.A.C. (ficticia)",
+    "version": "1.0",
+    "legal_profile": "PE-LEY29733",
+    "sha256": "2e58f9fdc8d86be83cef2f53249754f3a9250d1d42918d331f0105aa4e19cb95",
+    "applied": false,
+    "warnings": [
+      "La politica de la organizacion corresponde a PE-LEY29733; no se aplico al perfil LAB-30."
+    ]
+  },
+  "identity_verification": {
+    "status": "verified",
+    "method": "declaración de verificación externa en simulación",
+    "reference": "DEMO-GOLDEN-05"
+  },
+  "status": "REVIEW",
+  "discovered_records": [],
+  "source_systems": [],
+  "hitl": {
+    "required": false,
+    "reasons": [],
+    "approver": "Responsable de privacidad (DPO)"
+  },
+  "proposed_action": {
+    "type": "access",
+    "description": "Preparar una copia revisada de la PII localizada.",
+    "executed": false
+  },
+  "proposed_actions": [
+    {
+      "type": "access",
+      "description": "Preparar una copia revisada de la PII localizada.",
+      "executed": false
+    }
+  ],
+  "audit_trail": [
+    {
+      "sequence": 1,
+      "state": "RECEIVED",
+      "description": "Solicitud registrada."
+    },
+    {
+      "sequence": 2,
+      "state": "TRIAGED",
+      "description": "Derechos clasificados (access) con la politica LAB-30."
+    },
+    {
+      "sequence": 3,
+      "state": "VERIFIED",
+      "description": "Verificacion externa confirmada."
+    },
+    {
+      "sequence": 4,
+      "state": "DISCOVERY",
+      "description": "Se localizaron 0 registros sinteticos."
+    },
+    {
+      "sequence": 5,
+      "state": "REVIEW",
+      "description": "Borrador preparado para revision humana."
+    }
+  ],
+  "source_hashes": {
+    "request": "675b9f60b6052bea1a6ac9457a19f3d907dc0059c8f4226804258649f2640ce3",
+    "data": "4e336618a5b3b7112549582835def4d7091427f1979551a764321d45faac33db",
+    "policies": "9de586cdd1a416e593b35687f4aed52de19a9680650b4dffa52e2500f4f43ffb"
+  },
+  "rag": {
+    "enabled": false,
+    "method": "No configurado",
+    "query": "",
+    "documents_indexed": 0,
+    "chunks_indexed": 0,
+    "retrieved_chunks": []
+  },
+  "generated_at": "2026-10-21T21:05:43+00:00",
+  "disclaimer": "Demostracion academica con datos sinteticos. No ejecuta cambios, no envia comunicaciones y no constituye asesoramiento legal.",
+  "coverage": {
+    "expected_systems": [],
+    "found_systems": [],
+    "missing_systems": []
+  }
+}
