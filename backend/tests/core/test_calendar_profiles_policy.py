@@ -85,6 +85,13 @@ def test_org_policy_file_is_valid(profiles, org):
     assert validate_org_policy(org, profiles) == []
 
 
+def test_live_org_policy_in_config_is_valid(profiles):
+    # La política de config/ puede cambiar desde la interfaz: se exige que sea válida, no idéntica a la fija.
+    from support import CONFIG
+
+    assert load_org_policy(CONFIG / "politica-organizacion.json", profiles)["org_id"]
+
+
 def test_org_policy_longer_than_legal_fails_to_load(tmp_path, profiles, org):
     org["internal_response_days_by_right"]["rectification"] = 11
     path = tmp_path / "politica.json"

@@ -43,6 +43,11 @@ Cada carpeta tiene `request.json` (entrada), `case-package.json` y `response-dra
 Los casos del catálogo se generan **con** `config/politica-organizacion.json`, como hace la interfaz de v4,
 para cubrir el acortamiento de plazos por la política. Las solicitudes de `tests/fixtures/` se generan **sin** ella.
 
+Las pruebas comparan contra la copia fija `tests/fixtures/politica-organizacion.json` (idéntica a la de v4; la
+escribe `generate_golden.py`), no contra `config/`, que se puede editar desde la interfaz. De `config/` solo se exige
+que sea válida (`test_live_org_policy_in_config_is_valid`). Lo mismo para el procedimiento interno de las pruebas de
+servicios (`tests/fixtures/organizacion-politica-interna.md`).
+
 ## Versión de v4 usada (SHA-256)
 
 v4 no está bajo control de versiones; se identifica por la huella de los archivos usados.

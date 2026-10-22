@@ -374,6 +374,7 @@ class ProfileOption(BaseModel):
     day_type: Literal["business", "calendar"]
     day_type_label: str
     supported_rights: list[Right]
+    legal_days_by_right: dict[Right, int]
     extension: bool
 
 

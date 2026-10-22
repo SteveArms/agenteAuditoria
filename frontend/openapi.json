@@ -3077,6 +3077,23 @@
             "type": "array",
             "title": "Supported Rights"
           },
+          "legal_days_by_right": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "enum": [
+                "information",
+                "access",
+                "portability",
+                "rectification",
+                "erasure",
+                "objection"
+              ]
+            },
+            "type": "object",
+            "title": "Legal Days By Right"
+          },
           "extension": {
             "type": "boolean",
             "title": "Extension"
@@ -3090,6 +3107,7 @@
           "day_type",
           "day_type_label",
           "supported_rights",
+          "legal_days_by_right",
           "extension"
         ],
         "title": "ProfileOption"

@@ -910,6 +910,10 @@ export interface components {
             day_type_label: string;
             /** Supported Rights */
             supported_rights: ("information" | "access" | "portability" | "rectification" | "erasure" | "objection")[];
+            /** Legal Days By Right */
+            legal_days_by_right: {
+                [key: string]: number;
+            };
             /** Extension */
             extension: boolean;
         };

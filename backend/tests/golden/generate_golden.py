@@ -133,6 +133,8 @@ def main() -> int:
         "cases": results,
     }
     write_json(GOLDEN_DIR / "manifest.json", manifest)
+    # Las pruebas usan esta copia fija de la política de v4, no la de config/ (editable desde la interfaz).
+    shutil.copyfile(organization, GOLDEN_DIR.parent / "fixtures" / "politica-organizacion.json")
     failures = [item["name"] for item in results
                 if not item["valid"] or item.get("expected", item["status"]) != item["status"]]
     for item in results:

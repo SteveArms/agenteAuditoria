@@ -230,6 +230,11 @@ def test_catalog_lists_demo_cases_rights_and_profiles(service_ctx):
     assert len(data["demo_cases"]) == 7
     assert {item["id"] for item in data["profiles"]} == {"LAB-30", "LAB-15-REVIEW", "PE-LEY29733"}
     assert next(s for s in data["states"] if s["id"] == "APPROVED")["human_only"] is True
+    peru = next(item for item in data["profiles"] if item["id"] == "PE-LEY29733")
+    assert peru["legal_days_by_right"] == {
+        "access": 20, "rectification": 10, "erasure": 10, "portability": 20, "objection": 10, "information": 8,
+    }
+    assert list(peru["legal_days_by_right"]) == peru["supported_rights"]
 
 
 def test_warm_up_preloads_dense_vectors_and_guard_examples(service_ctx, monkeypatch):

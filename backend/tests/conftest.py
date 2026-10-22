@@ -32,7 +32,8 @@ def records() -> list[dict[str, Any]]:
 
 @pytest.fixture
 def org() -> dict[str, Any]:
-    return read_json(CONFIG / "politica-organizacion.json")
+    # Copia fija: la política de config/ se edita desde la interfaz.
+    return read_json(FIXTURES / "politica-organizacion.json")
 
 
 @pytest.fixture
@@ -73,9 +74,9 @@ def service_ctx(tmp_path):
 
     config = tmp_path / "config"
     config.mkdir()
-    shutil.copyfile(CONFIG / "politica-organizacion.json", config / "politica-organizacion.json")
-    shutil.copyfile(CONFIG.parent / "knowledge" / "references" / "organizacion-politica-interna.md",
-                    config / "organizacion-politica-interna.md")
+    # Copias fijas de tests/fixtures: lo que se guarde desde la interfaz no cambia las pruebas.
+    shutil.copyfile(FIXTURES / "politica-organizacion.json", config / "politica-organizacion.json")
+    shutil.copyfile(FIXTURES / "organizacion-politica-interna.md", config / "organizacion-politica-interna.md")
     settings = Settings(
         db_path=tmp_path / "data" / "dsar.sqlite3", handoff_dir=tmp_path / "handoffs", export_dir=tmp_path / "exports",
         org_policy_path=config / "politica-organizacion.json", org_text_path=config / "organizacion-politica-interna.md",

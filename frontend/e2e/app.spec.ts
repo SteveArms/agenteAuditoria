@@ -157,3 +157,34 @@ test("redactar con el asistente pide confirmación antes de sustituir un borrado
   expect(message).toBe("Se reemplazará el borrador que editaste. ¿Continuar?");
   await expect(editor).toHaveValue("Texto corregido a mano.");
 });
+
+test("la política de la organización se edita con un formulario y no permite alargar un plazo legal", async ({ page }) => {
+  const saves: string[] = [];
+  page.on("request", (request) => { if (request.method() === "PUT" && request.url().includes("/api/organizacion/politica")) saves.push(request.url()); });
+  await page.goto("/organizacion");
+  await expect(page.getByRole("tab", { name: "Reglas" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByText("Sin cambios")).toBeVisible();
+
+  // El límite legal se ve junto a cada plazo; superarlo se marca y bloquea el guardado sin llamar a la API.
+  const access = page.getByLabel("Plazo interno de Acceso, en días");
+  await access.fill("25");
+  await expect(page.getByText("Hay cambios sin guardar")).toBeVisible();
+  await page.getByRole("button", { name: "Validar y guardar" }).click();
+  await expect(page.getByText("Supera el plazo legal (20 días hábiles).")).toBeVisible();
+  await expect(access).toHaveAttribute("aria-invalid", "true");
+  await expect(access).toBeFocused();
+  expect(saves).toEqual([]);
+
+  // Las listas se editan como etiquetas.
+  const systems = page.getByRole("textbox", { name: "Sistemas a consultar" });
+  await systems.fill("nuevo-sistema");
+  await systems.press("Enter");
+  await expect(page.getByRole("button", { name: "Quitar nuevo-sistema" })).toBeVisible();
+
+  // Descartar vuelve a la versión guardada.
+  await page.getByRole("button", { name: "Descartar" }).click();
+  await expect(access).toHaveValue("15");
+  await expect(page.getByRole("button", { name: "Quitar nuevo-sistema" })).toHaveCount(0);
+  await expect(page.getByText("Sin cambios")).toBeVisible();
+  expect(saves).toEqual([]);
+});

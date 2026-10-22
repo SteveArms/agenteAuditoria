@@ -5,7 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from dsar.assistant.guided import QUICK_QUESTIONS, RIGHT_LABELS
-from dsar.core.profiles import supported_rights
+from dsar.core.profiles import legal_days, supported_rights
 from dsar.core.states import ALLOWED_STATES, HUMAN_ONLY_STATES
 
 STATE_LABELS = {
@@ -52,13 +52,16 @@ DEMO_CASES: list[dict[str, Any]] = [
 
 def profile_entry(profile_id: str, profile: dict[str, Any]) -> dict[str, Any]:
     day_type = profile.get("day_type", "calendar")
+    rights = sorted(supported_rights(profile), key=list(RIGHT_LABELS).index)
     return {
         "id": profile_id,
         "label": profile.get("label", profile_id),
         "jurisdiction": profile.get("jurisdiction", "LAB"),
         "day_type": day_type,
         "day_type_label": "días hábiles" if day_type == "business" else "días naturales",
-        "supported_rights": sorted(supported_rights(profile), key=list(RIGHT_LABELS).index),
+        "supported_rights": rights,
+        # Límite legal por derecho, para mostrarlo junto a los plazos internos (la validación sigue en dsar.core).
+        "legal_days_by_right": {right: legal_days(profile, right) for right in rights},
         "extension": bool((profile.get("extension") or {}).get("allowed")),
     }
 
