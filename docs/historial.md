@@ -121,3 +121,35 @@ Casos de uso, persistencia, API FastAPI y servidor MCP. Ver [api.md](api.md) e [
 Fuera del alcance de esta fase: los trámites de suspensión del art. 70 y de subsanación del art. 66.2
 existen en el núcleo (fase 1), pero la tabla de endpoints de la fase 3 no los incluye, así que todavía
 no se exponen por la API.
+
+## v5 — fase 4 (2026-10-21)
+
+Frontend Next.js en `frontend/`. Ver [interfaz.md](interfaz.md).
+
+- Next.js 16.4.2 (App Router), React 19.3.1 y TypeScript 5.9.3 estricto. Versiones exactas en
+  `package.json` y `package-lock.json`.
+- Las 9 pantallas de la fase. Componentes de presentación:
+  - expediente: `EstadoCaso`, `LineaDeTiempo`, `TablaPlazos`, `TablaRegistros`, `CamposRedactados`, `MotivosHitl`, `AccionPropuesta` (siempre «No ejecutada»), `FuentesRag`;
+  - revisión: `EditorBorrador`, `PanelDecision`;
+  - asistente y auditoría: `Chat`, `Handoffs`.
+- Tipos generados del OpenAPI (`npm run gen:api`, que llama a `python -m dsar.api.openapi`) y cliente
+  tipado con mensajes de error en español.
+- Sin telemetría (`scripts/next.mjs`), sin CDN (fuente Josefin Sans local, licencia OFL), Markdown sin
+  HTML crudo ni imágenes, `react/no-danger` en ESLint.
+- Pruebas: 14 de componentes y del cliente (Vitest) y 7 de extremo a extremo (Playwright) contra la API
+  real con BD temporal, en modo guiado y con el Chrome instalado.
+
+### Cambios en el backend necesarios para la interfaz
+
+| Cambio | Motivo |
+|---|---|
+| `GET /api/casos/{id}/controles` (`services/controls.py`) | La pantalla de detalle muestra los controles ISO/IEC 27701 que cubre el expediente; no hay lógica en el frontend |
+| Respuestas tipadas de `/api/catalogo`, `/api/sistema/modelos` y `/api/sistema/salud` | Tipos precisos en el frontend, sin conversiones |
+| `python -m dsar.api.openapi --out ...` | Generar los tipos sin la API arrancada |
+| `warm_up` precarga también los vectores de los ejemplos del filtro de evasión | La primera pregunta del dominio tardaba más de 15 s (codificación en CPU); ahora el coste se paga al arrancar (~30 s) y la pregunta tarda ~0,2 s |
+
+### Versiones elegidas
+
+- **TypeScript 5.9.3** y no 6.x/7.x: `openapi-typescript` 7.13.0 exige TypeScript 5.x.
+- **ESLint 9.39.5** y no 10.x: los plugins de `eslint-config-next` 16.4.2 declaran compatibilidad
+  hasta la 9.

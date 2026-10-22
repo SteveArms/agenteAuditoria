@@ -212,6 +212,12 @@ class CasePackage(Output):
     suspensions: list[dict[str, Any]] | None = None
 
 
+class AppliedControl(BaseModel):
+    control: str
+    title: str
+    reason: str
+
+
 class CaseCreated(BaseModel):
     case: CasePackage
     draft: str
@@ -313,25 +319,76 @@ class OrgPolicyResponse(BaseModel):
     history: list[str]
 
 
+class RagStatus(BaseModel):
+    method: Literal["hybrid", "bm25"]
+    fallback_reason: str | None
+
+
 class HealthResponse(BaseModel):
     status: str
     version: str
     environment: str
-    rag: dict[str, Any]
+    rag: RagStatus
+
+
+class ProviderOption(BaseModel):
+    id: str
+    label: str
+    cloud: bool
+    default_model: str | None
+
+
+class OllamaStatus(BaseModel):
+    available: bool
+    models: list[str]
+    reason: str | None
 
 
 class ModelsResponse(BaseModel):
-    providers: list[dict[str, Any]]
-    ollama: dict[str, Any]
+    providers: list[ProviderOption]
+    ollama: OllamaStatus
+
+
+class DemoCase(BaseModel):
+    id: str
+    title: str
+    request_types: list[Right]
+    principal_id: str
+    verified: bool
+    policy_id: str
+    request_text: str
+    expected: str
+    lesson: str
+
+
+class RightOption(BaseModel):
+    id: Right
+    label: str
+
+
+class ProfileOption(BaseModel):
+    id: str
+    label: str
+    jurisdiction: str
+    day_type: Literal["business", "calendar"]
+    day_type_label: str
+    supported_rights: list[Right]
+    extension: bool
+
+
+class StateOption(BaseModel):
+    id: str
+    label: str
+    human_only: bool
 
 
 class CatalogResponse(BaseModel):
-    demo_cases: list[dict[str, Any]]
-    rights: list[dict[str, str]]
-    profiles: list[dict[str, Any]]
-    states: list[dict[str, Any]]
+    demo_cases: list[DemoCase]
+    rights: list[RightOption]
+    profiles: list[ProfileOption]
+    states: list[StateOption]
     quick_questions: list[str]
-    review_options: list[str]
+    review_options: list[ReviewOption]
 
 
 class SkillResponse(BaseModel):

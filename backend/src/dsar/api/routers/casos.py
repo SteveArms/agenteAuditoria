@@ -11,6 +11,7 @@ from dsar.api.schemas import (
     CaseCreate,
     CaseCreated,
     CasePackage,
+    AppliedControl,
     CaseRow,
     DecisionRequest,
     DecisionResponse,
@@ -22,7 +23,7 @@ from dsar.api.schemas import (
     ExtensionRequest,
     ReviewRequest,
 )
-from dsar.services import cases, decisions, drafting, export
+from dsar.services import cases, controls, decisions, drafting, export
 
 ERRORS: dict[int | str, dict[str, Any]] = {code: {"model": ErrorResponse} for code in (404, 409, 422, 502)}
 router = APIRouter(prefix="/api/casos", tags=["casos"], responses=ERRORS)
@@ -41,6 +42,11 @@ def list_cases(ctx: Ctx, estado: str | None = Query(default=None, max_length=30)
 @router.get("/{case_id}", response_model=CasePackage, response_model_exclude_unset=True)
 def get_case(case_id: CaseId, ctx: Ctx) -> dict[str, Any]:
     return cases.get(ctx, case_id)
+
+
+@router.get("/{case_id}/controles", response_model=list[AppliedControl], response_model_exclude_unset=True)
+def case_controls(case_id: CaseId, ctx: Ctx) -> list[dict[str, Any]]:
+    return controls.for_case(ctx, case_id)
 
 
 @router.post("/{case_id}/borrador", response_model=DraftResponse, response_model_exclude_unset=True)

@@ -18,7 +18,7 @@ from dsar.services.catalog import DEMO_CASES
 
 EXPECTED_ROUTES = {
     ("GET", "/api/sistema/salud"), ("GET", "/api/sistema/modelos"), ("GET", "/api/catalogo"),
-    ("POST", "/api/casos"), ("GET", "/api/casos"), ("GET", "/api/casos/{case_id}"),
+    ("POST", "/api/casos"), ("GET", "/api/casos"), ("GET", "/api/casos/{case_id}"), ("GET", "/api/casos/{case_id}/controles"),
     ("POST", "/api/casos/{case_id}/borrador"), ("POST", "/api/borradores/avisos"),
     ("POST", "/api/casos/{case_id}/revision"), ("POST", "/api/casos/{case_id}/decision"),
     ("POST", "/api/casos/{case_id}/prorroga"), ("POST", "/api/casos/{case_id}/exportar"),
@@ -116,6 +116,17 @@ def test_list_and_get(client):
     assert client.get(f"/api/casos/{package['case_id']}").json() == package
     assert_error(client.get(f"/api/casos/{UNKNOWN_ID}"), 404, "no_encontrado")
     assert_error(client.get("/api/casos/DSAR-DEMO-001"), 422)
+
+
+def test_applied_controls(client):
+    package = create(client, request_types=["erasure"], policy_id="PE-LEY29733")
+    ids = [item["control"] for item in client.get(f"/api/casos/{package['case_id']}/controles").json()]
+    assert ids[:2] == ["A.1.3.7", "A.1.3.10"]
+    assert {"A.1.3.8", "A.1.2.9", "A.1.4.8 / A.1.4.9", "A.3.14", "A.3.25"} <= set(ids)
+    access = create(client, "acceso-con-terceros")
+    access_ids = [item["control"] for item in client.get(f"/api/casos/{access['case_id']}/controles").json()]
+    assert "A.1.3.9" in access_ids and "A.1.3.8" not in access_ids
+    assert_error(client.get(f"/api/casos/{UNKNOWN_ID}/controles"), 404)
 
 
 def test_draft_guided_with_model_and_errors(client, service_ctx):

@@ -1,0 +1,93 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import type { ReactNode } from "react";
+
+import { api, type Mode } from "@/lib/api";
+import { useApi } from "@/lib/hooks";
+
+import { Icon, type IconName } from "./Icon";
+import { useSettings } from "./Providers";
+
+const NAV: { href: string; label: string; icon: IconName }[] = [
+  { href: "/", label: "Inicio", icon: "home" },
+  { href: "/solicitudes/nueva", label: "Nueva solicitud", icon: "edit" },
+  { href: "/casos", label: "Expedientes", icon: "folder" },
+  { href: "/asistente", label: "Asistente", icon: "chat" },
+  { href: "/organizacion", label: "Organización", icon: "network" },
+  { href: "/auditoria", label: "Auditoría", icon: "archive" },
+];
+
+function isCurrent(pathname: string, href: string): boolean {
+  return href === "/" ? pathname === "/" : pathname.startsWith(href);
+}
+
+function StatusPanel() {
+  const health = useApi(api.health);
+  const models = useApi(api.models);
+  const { mode, model, setMode, setModel } = useSettings();
+  const ollama = models.data?.ollama;
+  const providers = models.data?.providers ?? [{ id: "guided", label: "Modo guiado (sin LLM)" }];
+  const rag = health.data?.rag;
+  const ollamaModels = ollama?.models ?? [];
+
+  return (
+    <div className="stack">
+      <div className="status-line" role="status">
+        <span className={`dot ${health.error ? "off" : health.data ? "ok" : ""}`} />
+        API {health.error ? "sin conexión" : health.data ? "conectada" : "…"}
+      </div>
+      <div className="status-line" role="status">
+        <span className={`dot ${ollama?.available ? "ok" : "off"}`} />
+        Ollama {ollama?.available ? `(${ollamaModels.length} modelos)` : "no disponible"}
+      </div>
+      {rag?.method === "bm25" && (
+        <p className="notice warn small" role="alert">
+          RAG en modo BM25: {rag.fallback_reason}
+        </p>
+      )}
+      <div className="field">
+        <label htmlFor="modo">Respuestas</label>
+        <select id="modo" value={mode} onChange={(event) => setMode(event.target.value as Mode)}>
+          {providers.map((provider) => (
+            <option key={provider.id} value={provider.id}>{provider.label}</option>
+          ))}
+        </select>
+      </div>
+      {mode === "ollama" && (
+        <div className="field">
+          <label htmlFor="modelo">Modelo local</label>
+          <select id="modelo" value={model} onChange={(event) => setModel(event.target.value)}>
+            <option value="">Por defecto</option>
+            {ollamaModels.map((name) => <option key={name} value={name}>{name}</option>)}
+          </select>
+        </div>
+      )}
+      {mode !== "guided" && mode !== "ollama" && (
+        <p className="hint">Los modelos en la nube solo reciben hechos minimizados y fragmentos normativos.</p>
+      )}
+    </div>
+  );
+}
+
+export function Shell({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  return (
+    <div className="shell">
+      <aside className="sidebar">
+        <div className="brand"><Icon name="shield" /> Agente de Derechos DSAR</div>
+        <nav className="nav" aria-label="Navegación principal">
+          {NAV.map((item) => (
+            <Link key={item.href} href={item.href} aria-current={isCurrent(pathname, item.href) ? "page" : undefined}>
+              <Icon name={item.icon} /> {item.label}
+            </Link>
+          ))}
+        </nav>
+        <StatusPanel />
+        <p className="hint">Demostración académica con datos sintéticos. No ejecuta cambios ni envía comunicaciones.</p>
+      </aside>
+      <main className="main" id="contenido">{children}</main>
+    </div>
+  );
+}

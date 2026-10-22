@@ -87,9 +87,9 @@ Interfaz/                                 # raíz del proyecto v5
 │   │   ├── rag/         corpus.py · lexical.py · dense.py · store.py · retrieve.py · evaluate.py
 │   │   ├── assistant/   answer.py · scope.py · guard.py · guard_examples.json · router.py · deadline_query.py · facts.py · guided.py · evaluate.py
 │   │   │   └── llm/     base.py · ollama.py · gemini.py · claude_code.py
-│   │   ├── services/    context.py · errors.py · cases.py · catalog.py · chat.py · drafting.py · decisions.py · export.py · org_policy.py · system.py
+│   │   ├── services/    context.py · errors.py · cases.py · catalog.py · controls.py · chat.py · drafting.py · decisions.py · export.py · org_policy.py · system.py
 │   │   ├── storage/     repository.py · sqlite.py · handoffs.py
-│   │   ├── api/         main.py · deps.py · schemas.py · errors.py · routers/ (casos · asistente · sistema)
+│   │   ├── api/         main.py · deps.py · schemas.py · errors.py · openapi.py · routers/ (casos · asistente · sistema)
 │   │   ├── mcp/         server.py · tools.py
 │   │   ├── cli.py       # sustituye a demo/dsar_simulator.py
 │   │   └── paths.py     # rutas del backend (config, knowledge, rag_store, fixtures)
@@ -98,6 +98,12 @@ Interfaz/                                 # raíz del proyecto v5
 │       ├── golden/      # salidas de referencia generadas con el proyecto anterior (generate_golden.py)
 │       ├── core/ · rag/ · assistant/ · services/ · api/ (incl. MCP) · test_architecture.py
 ├── frontend/            # Next.js (fase 4)
+│   ├── app/             layout · page · solicitudes/nueva · casos · casos/[id] · casos/[id]/revision · asistente · organizacion · auditoria · fonts/
+│   ├── components/      EstadoCaso · LineaDeTiempo · TablaPlazos · TablaRegistros · CamposRedactados · MotivosHitl · AccionPropuesta · FuentesRag · EditorBorrador · PanelDecision · Chat · Handoffs · Markdown…
+│   ├── lib/             api.ts · api-types.ts (GENERADO) · hooks.ts · settings.ts · requests.ts
+│   ├── scripts/         next.mjs (sin telemetría) · gen-api.mjs · e2e-backend.mjs
+│   ├── tests/ · e2e/    Vitest y Playwright
+│   └── openapi.json     esquema volcado por el backend
 └── docker-compose.yml   # fase 5
 ```
 
@@ -114,9 +120,9 @@ Interfaz/                                 # raíz del proyecto v5
 | FastAPI 0.159.1 · Uvicorn 0.54.0 · Pydantic 2.14.1 · httpx 0.28.1 (pruebas) | API y pruebas de API | 3 | Versiones exactas |
 | SDK `mcp` 2.3.0 (`MCPServer`) | Servidor MCP | 3 | Versión exacta |
 | SQLite → PostgreSQL | Persistencia | 3 → 5 | Misma interfaz de repositorio |
-| Next.js (App Router) · React · TypeScript | Frontend | 4 | Versiones exactas en `package.json` (sin `^`/`~`) + `package-lock.json` |
-| openapi-typescript | Tipos del frontend desde el OpenAPI | 4 | Tipos generados, nunca a mano |
-| Vitest · Testing Library · Playwright | Pruebas del frontend | 4 | Versiones exactas |
+| Next.js 16.4.2 (App Router) · React 19.3.1 · TypeScript 5.9.3 · react-markdown 10.1.0 · ESLint 9.39.5 + eslint-config-next 16.4.2 · Node ≥ 20.9 (probado con 26.2.0) | Frontend | 4 | Versiones exactas en `package.json` (sin `^`/`~`, `.npmrc` con `save-exact`) + `package-lock.json` |
+| openapi-typescript 7.13.0 | Tipos del frontend desde el OpenAPI | 4 | Tipos generados, nunca a mano (`npm run gen:api`) |
+| Vitest 5.0.5 · Vite 8.3.5 · Testing Library (react 16.3.3, jest-dom 7.0.1, user-event 14.6.8) · jsdom 30.1.3 · Playwright 1.64.1 | Pruebas del frontend | 4 | Versiones exactas; Playwright usa el Chrome instalado |
 | Docker Compose · GitHub Actions | Despliegue y CI | 5 | Imágenes con etiqueta exacta |
 
 Instala cada dependencia **en la fase que la necesita**, no antes. Anota la versión instalada en esta tabla al cerrar la fase.
@@ -199,8 +205,10 @@ python -m uvicorn dsar.api.main:app --host 127.0.0.1 --port 8000      # fase 3
 python -m dsar.mcp.server                             # fase 3
 
 # Frontend (desde frontend/, fase 4)
-npm ci && npm run dev -- --hostname 127.0.0.1 --port 3000
-npm run gen:api && npm run test && npm run test:e2e
+npm ci && npm run dev                                 # 127.0.0.1:3000 por defecto, sin telemetría
+npm run gen:api                                       # tras cambiar la API: openapi.json + lib/api-types.ts
+npm run lint && npm run typecheck && npm run test && npm run build
+npm run test:e2e                                      # arranca la API (BD temporal) y el frontend
 
 # Todo junto (fase 5)
 docker compose up --build
@@ -214,5 +222,5 @@ docker compose up --build
 | 1 | Cerrada | 2026-10-21 | `pytest -q`: 116 passed | `dsar.core` portado; 11/11 referencias idénticas a v4; prórroga, art. 70 y subsanación calculadas; ver `docs/motor.md` |
 | 2 | Cerrada | 2026-10-21 | `pytest -q`: 248 passed con `dense`; 235 passed + 13 skipped sin él | RAG y asistente portados; mediciones iguales o mejores que v4 salvo BM25 en el reservado 2 (aceptado y documentado en `docs/rag-y-asistente.md`) |
 | 3 | Cerrada | 2026-10-21 | `pytest -q`: 325 passed con `dense`; 312 passed + 13 skipped sin él | Servicios, SQLite, handoffs, API (20 rutas) y MCP (8 herramientas); flujo completo probado contra Uvicorn y MCP por stdio; ver `docs/api.md` y `docs/integracion.md` |
-| 4 | Pendiente | — | — | — |
+| 4 | Cerrada | 2026-10-21 | `npm run test`: 14 passed; `npm run test:e2e`: 7 passed; lint, typecheck y build sin errores; `pytest -q`: 327 passed con `dense`, 314 + 13 skipped sin él | 9 pantallas; tipos generados del OpenAPI; nuevo `GET /api/casos/{id}/controles`; precarga de los ejemplos del filtro al arrancar; ver `docs/interfaz.md` |
 | 5 | Pendiente | — | — | — |

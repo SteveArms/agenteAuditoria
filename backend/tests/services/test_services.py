@@ -204,3 +204,18 @@ def test_catalog_lists_demo_cases_rights_and_profiles(service_ctx):
     assert len(data["demo_cases"]) == 7
     assert {item["id"] for item in data["profiles"]} == {"LAB-30", "LAB-15-REVIEW", "PE-LEY29733"}
     assert next(s for s in data["states"] if s["id"] == "APPROVED")["human_only"] is True
+
+
+def test_warm_up_preloads_dense_vectors_and_guard_examples(service_ctx, monkeypatch):
+    calls = []
+    monkeypatch.setattr(system, "load_index", lambda: calls.append("index"))
+    monkeypatch.setattr(system.dense, "available", lambda: calls.append("model"))
+    monkeypatch.setattr(system, "fallback_reason", lambda: calls.append("vectors"))
+    monkeypatch.setattr(system.guard, "example_vectors", lambda: calls.append("guard"))
+    service_ctx.rag_method, service_ctx.semantic = "auto", True
+    system.warm_up(service_ctx)
+    assert calls == ["index", "model", "vectors", "guard"]
+    calls.clear()
+    service_ctx.rag_method = "bm25-stem-syn-title"
+    system.warm_up(service_ctx)
+    assert calls == ["index"]

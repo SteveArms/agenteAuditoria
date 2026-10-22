@@ -26,3 +26,17 @@ pytest -q
 
 Las referencias de comportamiento del proyecto anterior están en
 [backend/tests/golden/](backend/tests/golden/README.md).
+
+## Frontend
+
+Requiere Node ≥ 20.9 y la API en `127.0.0.1:8000`
+(`python -m uvicorn dsar.api.main:app --host 127.0.0.1 --port 8000` desde `backend/`). Desde `frontend/`:
+
+```bash
+npm ci
+npm run dev          # http://127.0.0.1:3000
+npm run test         # componentes (Vitest)
+npm run test:e2e     # extremo a extremo (Playwright, con el Chrome instalado)
+```
+
+Detalle de las pantallas en [docs/interfaz.md](docs/interfaz.md).

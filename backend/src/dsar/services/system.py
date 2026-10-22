@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from dsar import __version__
+from dsar.assistant import guard
 from dsar.assistant.llm import LLMError
 from dsar.assistant.llm.ollama import available_models
 from dsar.core.hashing import sha256_file
@@ -19,10 +20,14 @@ MAX_LOG = 500
 
 
 def warm_up(ctx: ServiceContext) -> None:
-    """Carga el índice y, si está disponible, el modelo denso (al arrancar, no en la primera petición)."""
+    """Carga al arrancar, no en la primera petición: índice, modelo denso, vectores del corpus y
+    ejemplos del filtro de evasión (codificarlos en CPU tarda decenas de segundos)."""
     load_index()
-    if ctx.rag_method == "auto":
-        dense.available()
+    if ctx.rag_method != "auto" or dense.available() is not None:
+        return
+    fallback_reason()
+    if ctx.semantic:
+        guard.example_vectors()
 
 
 def health(ctx: ServiceContext) -> dict[str, Any]:

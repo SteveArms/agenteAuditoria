@@ -65,16 +65,16 @@ frontend/
 
 ## Pruebas
 
-- [ ] Componentes (Vitest + Testing Library): `PanelDecision` exige revisor y justificación; `AccionPropuesta` siempre muestra «No ejecutada»; los avisos de acción ejecutada aparecen.
-- [ ] Playwright contra la API real con BD temporal y modo guiado:
-  - [ ] cada caso de demostración muestra su estado esperado;
-  - [ ] identidad pendiente: tabla de registros vacía y motivo visible;
-  - [ ] flujo completo: registrar → redactar → revisar → aprobar → `APPROVED` y handoffs;
-  - [ ] un caso `IDENTITY_PENDING` no ofrece decisión (o muestra el 409);
-  - [ ] chat con intento de evasión ⇒ respuesta de bloqueo;
-  - [ ] exportación;
-  - [ ] ninguna petición sale a un dominio distinto de `127.0.0.1`.
-- [ ] `npm run lint` y `npm run build` sin errores; `pytest -q` sigue en verde.
+- [x] Componentes (Vitest + Testing Library): `PanelDecision` exige revisor y justificación; `AccionPropuesta` siempre muestra «No ejecutada»; los avisos de acción ejecutada aparecen.
+- [x] Playwright contra la API real con BD temporal y modo guiado:
+  - [x] cada caso de demostración muestra su estado esperado;
+  - [x] identidad pendiente: tabla de registros vacía y motivo visible;
+  - [x] flujo completo: registrar → redactar → revisar → aprobar → `APPROVED` y handoffs;
+  - [x] un caso `IDENTITY_PENDING` no ofrece decisión (o muestra el 409);
+  - [x] chat con intento de evasión ⇒ respuesta de bloqueo;
+  - [x] exportación;
+  - [x] ninguna petición sale a un dominio distinto de `127.0.0.1`.
+- [x] `npm run lint` y `npm run build` sin errores; `pytest -q` sigue en verde.
 
 ## Criterios de aceptación
 

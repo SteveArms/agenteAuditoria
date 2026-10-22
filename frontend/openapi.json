@@ -1,0 +1,3557 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Agente de Derechos DSAR",
+    "description": "API del Agente de Derechos DSAR (ISO/IEC 27701:2025, Ley 29733). Prepara expedientes y borradores; no ejecuta derechos ni envía comunicaciones. APPROVED, REJECTED y CANCELLED solo por decisión humana.",
+    "version": "5.0.0.dev0"
+  },
+  "paths": {
+    "/api/sistema/salud": {
+      "get": {
+        "tags": [
+          "sistema"
+        ],
+        "summary": "Health",
+        "operationId": "health_api_sistema_salud_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sistema/modelos": {
+      "get": {
+        "tags": [
+          "sistema"
+        ],
+        "summary": "Models",
+        "operationId": "models_api_sistema_modelos_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/catalogo": {
+      "get": {
+        "tags": [
+          "sistema"
+        ],
+        "summary": "Get Catalog",
+        "operationId": "get_catalog_api_catalogo_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/organizacion/politica": {
+      "get": {
+        "tags": [
+          "sistema"
+        ],
+        "summary": "Get Policy",
+        "operationId": "get_policy_api_organizacion_politica_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrgPolicyResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "sistema"
+        ],
+        "summary": "Save Policy",
+        "operationId": "save_policy_api_organizacion_politica_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrgPolicyUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrgPolicyResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auditoria/llm": {
+      "get": {
+        "tags": [
+          "sistema"
+        ],
+        "summary": "Llm Log",
+        "operationId": "llm_log_api_auditoria_llm_get",
+        "parameters": [
+          {
+            "name": "limite",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limite"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LlmCall"
+                  },
+                  "title": "Response Llm Log Api Auditoria Llm Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/api/auditoria/skill": {
+      "get": {
+        "tags": [
+          "sistema"
+        ],
+        "summary": "Skill",
+        "operationId": "skill_api_auditoria_skill_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SkillResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/handoffs": {
+      "get": {
+        "tags": [
+          "sistema"
+        ],
+        "summary": "Handoffs",
+        "operationId": "handoffs_api_handoffs_get",
+        "parameters": [
+          {
+            "name": "caso",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^DSAR-(API|MCP)-[0-9A-F]{12}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Caso"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Handoff"
+                  },
+                  "title": "Response Handoffs Api Handoffs Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/api/casos": {
+      "post": {
+        "tags": [
+          "casos"
+        ],
+        "summary": "Create Case",
+        "operationId": "create_case_api_casos_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CaseCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaseCreated"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "casos"
+        ],
+        "summary": "List Cases",
+        "operationId": "list_cases_api_casos_get",
+        "parameters": [
+          {
+            "name": "estado",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 30
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Estado"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CaseRow"
+                  },
+                  "title": "Response List Cases Api Casos Get"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        }
+      }
+    },
+    "/api/casos/{case_id}": {
+      "get": {
+        "tags": [
+          "casos"
+        ],
+        "summary": "Get Case",
+        "operationId": "get_case_api_casos__case_id__get",
+        "parameters": [
+          {
+            "name": "case_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^DSAR-(API|MCP)-[0-9A-F]{12}$",
+              "description": "DSAR-API-XXXXXXXXXXXX o DSAR-MCP-XXXXXXXXXXXX",
+              "title": "Case Id"
+            },
+            "description": "DSAR-API-XXXXXXXXXXXX o DSAR-MCP-XXXXXXXXXXXX"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CasePackage"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        }
+      }
+    },
+    "/api/casos/{case_id}/controles": {
+      "get": {
+        "tags": [
+          "casos"
+        ],
+        "summary": "Case Controls",
+        "operationId": "case_controls_api_casos__case_id__controles_get",
+        "parameters": [
+          {
+            "name": "case_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^DSAR-(API|MCP)-[0-9A-F]{12}$",
+              "description": "DSAR-API-XXXXXXXXXXXX o DSAR-MCP-XXXXXXXXXXXX",
+              "title": "Case Id"
+            },
+            "description": "DSAR-API-XXXXXXXXXXXX o DSAR-MCP-XXXXXXXXXXXX"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AppliedControl"
+                  },
+                  "title": "Response Case Controls Api Casos  Case Id  Controles Get"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        }
+      }
+    },
+    "/api/casos/{case_id}/borrador": {
+      "post": {
+        "tags": [
+          "casos"
+        ],
+        "summary": "Draft",
+        "operationId": "draft_api_casos__case_id__borrador_post",
+        "parameters": [
+          {
+            "name": "case_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^DSAR-(API|MCP)-[0-9A-F]{12}$",
+              "description": "DSAR-API-XXXXXXXXXXXX o DSAR-MCP-XXXXXXXXXXXX",
+              "title": "Case Id"
+            },
+            "description": "DSAR-API-XXXXXXXXXXXX o DSAR-MCP-XXXXXXXXXXXX"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DraftRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        }
+      }
+    },
+    "/api/casos/{case_id}/revision": {
+      "post": {
+        "tags": [
+          "casos"
+        ],
+        "summary": "Review",
+        "operationId": "review_api_casos__case_id__revision_post",
+        "parameters": [
+          {
+            "name": "case_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^DSAR-(API|MCP)-[0-9A-F]{12}$",
+              "description": "DSAR-API-XXXXXXXXXXXX o DSAR-MCP-XXXXXXXXXXXX",
+              "title": "Case Id"
+            },
+            "description": "DSAR-API-XXXXXXXXXXXX o DSAR-MCP-XXXXXXXXXXXX"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CasePackage"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        }
+      }
+    },
+    "/api/casos/{case_id}/decision": {
+      "post": {
+        "tags": [
+          "casos"
+        ],
+        "summary": "Decide",
+        "operationId": "decide_api_casos__case_id__decision_post",
+        "parameters": [
+          {
+            "name": "case_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^DSAR-(API|MCP)-[0-9A-F]{12}$",
+              "description": "DSAR-API-XXXXXXXXXXXX o DSAR-MCP-XXXXXXXXXXXX",
+              "title": "Case Id"
+            },
+            "description": "DSAR-API-XXXXXXXXXXXX o DSAR-MCP-XXXXXXXXXXXX"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DecisionResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        }
+      }
+    },
+    "/api/casos/{case_id}/prorroga": {
+      "post": {
+        "tags": [
+          "casos"
+        ],
+        "summary": "Extend",
+        "operationId": "extend_api_casos__case_id__prorroga_post",
+        "parameters": [
+          {
+            "name": "case_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^DSAR-(API|MCP)-[0-9A-F]{12}$",
+              "description": "DSAR-API-XXXXXXXXXXXX o DSAR-MCP-XXXXXXXXXXXX",
+              "title": "Case Id"
+            },
+            "description": "DSAR-API-XXXXXXXXXXXX o DSAR-MCP-XXXXXXXXXXXX"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExtensionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CasePackage"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        }
+      }
+    },
+    "/api/casos/{case_id}/exportar": {
+      "post": {
+        "tags": [
+          "casos"
+        ],
+        "summary": "Export Case",
+        "operationId": "export_case_api_casos__case_id__exportar_post",
+        "parameters": [
+          {
+            "name": "case_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^DSAR-(API|MCP)-[0-9A-F]{12}$",
+              "description": "DSAR-API-XXXXXXXXXXXX o DSAR-MCP-XXXXXXXXXXXX",
+              "title": "Case Id"
+            },
+            "description": "DSAR-API-XXXXXXXXXXXX o DSAR-MCP-XXXXXXXXXXXX"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExportRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        }
+      }
+    },
+    "/api/chat": {
+      "post": {
+        "tags": [
+          "asistente"
+        ],
+        "summary": "Ask",
+        "operationId": "ask_api_chat_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Bad Gateway",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/borradores/avisos": {
+      "post": {
+        "tags": [
+          "asistente"
+        ],
+        "summary": "Draft Warnings",
+        "operationId": "draft_warnings_api_borradores_avisos_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WarningsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WarningsResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Bad Gateway",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/plazos": {
+      "get": {
+        "tags": [
+          "asistente"
+        ],
+        "summary": "Deadlines",
+        "operationId": "deadlines_api_plazos_get",
+        "parameters": [
+          {
+            "name": "derechos",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "description": "Lista separada por comas",
+              "title": "Derechos"
+            },
+            "description": "Lista separada por comas"
+          },
+          {
+            "name": "recepcion",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Recepcion"
+            }
+          },
+          {
+            "name": "perfil",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 50
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Perfil"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeadlinesResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        }
+      }
+    },
+    "/api/rag/buscar": {
+      "get": {
+        "tags": [
+          "asistente"
+        ],
+        "summary": "Search",
+        "operationId": "search_api_rag_buscar_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500,
+              "title": "Q"
+            }
+          },
+          {
+            "name": "top_k",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 5,
+              "minimum": 1,
+              "default": 3,
+              "title": "Top K"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AppliedControl": {
+        "properties": {
+          "control": {
+            "type": "string",
+            "title": "Control"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "control",
+          "title",
+          "reason"
+        ],
+        "title": "AppliedControl"
+      },
+      "AuditEvent": {
+        "properties": {
+          "sequence": {
+            "type": "integer",
+            "title": "Sequence"
+          },
+          "state": {
+            "type": "string",
+            "title": "State"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "sequence",
+          "state",
+          "description"
+        ],
+        "title": "AuditEvent"
+      },
+      "CaseCreate": {
+        "properties": {
+          "principal_id": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9._-]+$",
+            "title": "Principal Id"
+          },
+          "request_types": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "information",
+                "access",
+                "portability",
+                "rectification",
+                "erasure",
+                "objection"
+              ]
+            },
+            "type": "array",
+            "maxItems": 6,
+            "minItems": 1,
+            "title": "Request Types"
+          },
+          "policy_id": {
+            "type": "string",
+            "maxLength": 50,
+            "minLength": 1,
+            "title": "Policy Id"
+          },
+          "received_at": {
+            "type": "string",
+            "format": "date",
+            "title": "Received At"
+          },
+          "identity_verification": {
+            "$ref": "#/components/schemas/IdentityIn"
+          },
+          "request_text": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Request Text",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "principal_id",
+          "request_types",
+          "policy_id",
+          "received_at",
+          "identity_verification"
+        ],
+        "title": "CaseCreate"
+      },
+      "CaseCreated": {
+        "properties": {
+          "case": {
+            "$ref": "#/components/schemas/CasePackage"
+          },
+          "draft": {
+            "type": "string",
+            "title": "Draft"
+          }
+        },
+        "type": "object",
+        "required": [
+          "case",
+          "draft"
+        ],
+        "title": "CaseCreated"
+      },
+      "CasePackage": {
+        "properties": {
+          "case_id": {
+            "type": "string",
+            "title": "Case Id"
+          },
+          "principal_id": {
+            "type": "string",
+            "title": "Principal Id"
+          },
+          "request_type": {
+            "type": "string",
+            "enum": [
+              "information",
+              "access",
+              "portability",
+              "rectification",
+              "erasure",
+              "objection"
+            ],
+            "title": "Request Type"
+          },
+          "request_types": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "information",
+                "access",
+                "portability",
+                "rectification",
+                "erasure",
+                "objection"
+              ]
+            },
+            "type": "array",
+            "title": "Request Types"
+          },
+          "received_at": {
+            "type": "string",
+            "title": "Received At"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "policy": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Policy"
+          },
+          "deadlines": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Deadline"
+            },
+            "type": "object",
+            "title": "Deadlines"
+          },
+          "deadline_at": {
+            "type": "string",
+            "title": "Deadline At"
+          },
+          "organization": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Organization"
+          },
+          "identity_verification": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Identity Verification"
+          },
+          "discovered_records": {
+            "items": {
+              "$ref": "#/components/schemas/Record"
+            },
+            "type": "array",
+            "title": "Discovered Records"
+          },
+          "source_systems": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Source Systems"
+          },
+          "coverage": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coverage"
+          },
+          "hitl": {
+            "$ref": "#/components/schemas/Hitl"
+          },
+          "proposed_action": {
+            "$ref": "#/components/schemas/ProposedAction"
+          },
+          "proposed_actions": {
+            "items": {
+              "$ref": "#/components/schemas/ProposedAction"
+            },
+            "type": "array",
+            "title": "Proposed Actions"
+          },
+          "audit_trail": {
+            "items": {
+              "$ref": "#/components/schemas/AuditEvent"
+            },
+            "type": "array",
+            "title": "Audit Trail"
+          },
+          "source_hashes": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Source Hashes"
+          },
+          "rag": {
+            "$ref": "#/components/schemas/RagContext"
+          },
+          "generated_at": {
+            "type": "string",
+            "title": "Generated At"
+          },
+          "disclaimer": {
+            "type": "string",
+            "title": "Disclaimer"
+          },
+          "skill_applied": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skill Applied"
+          },
+          "human_decision": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HumanDecision"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "human_reviews": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Human Reviews"
+          },
+          "handoffs": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/HandoffSummary"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handoffs"
+          },
+          "suspension": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suspension"
+          },
+          "suspensions": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suspensions"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "case_id",
+          "principal_id",
+          "request_type",
+          "request_types",
+          "received_at",
+          "status",
+          "policy",
+          "deadlines",
+          "deadline_at",
+          "organization",
+          "identity_verification",
+          "discovered_records",
+          "source_systems",
+          "hitl",
+          "proposed_action",
+          "proposed_actions",
+          "audit_trail",
+          "source_hashes",
+          "rag",
+          "generated_at",
+          "disclaimer"
+        ],
+        "title": "CasePackage"
+      },
+      "CaseRow": {
+        "properties": {
+          "case_id": {
+            "type": "string",
+            "title": "Case Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "request_types": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Request Types"
+          },
+          "policy_id": {
+            "type": "string",
+            "title": "Policy Id"
+          },
+          "org_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Org Version"
+          },
+          "deadline_at": {
+            "type": "string",
+            "title": "Deadline At"
+          },
+          "approver": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approver"
+          },
+          "updated_at": {
+            "type": "string",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "case_id",
+          "status",
+          "request_types",
+          "policy_id",
+          "org_version",
+          "deadline_at",
+          "approver",
+          "updated_at"
+        ],
+        "title": "CaseRow"
+      },
+      "CatalogResponse": {
+        "properties": {
+          "demo_cases": {
+            "items": {
+              "$ref": "#/components/schemas/DemoCase"
+            },
+            "type": "array",
+            "title": "Demo Cases"
+          },
+          "rights": {
+            "items": {
+              "$ref": "#/components/schemas/RightOption"
+            },
+            "type": "array",
+            "title": "Rights"
+          },
+          "profiles": {
+            "items": {
+              "$ref": "#/components/schemas/ProfileOption"
+            },
+            "type": "array",
+            "title": "Profiles"
+          },
+          "states": {
+            "items": {
+              "$ref": "#/components/schemas/StateOption"
+            },
+            "type": "array",
+            "title": "States"
+          },
+          "quick_questions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Quick Questions"
+          },
+          "review_options": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "Observado",
+                "Borrador revisado"
+              ]
+            },
+            "type": "array",
+            "title": "Review Options"
+          }
+        },
+        "type": "object",
+        "required": [
+          "demo_cases",
+          "rights",
+          "profiles",
+          "states",
+          "quick_questions",
+          "review_options"
+        ],
+        "title": "CatalogResponse"
+      },
+      "ChatRequest": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Question"
+          },
+          "case_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Case Id"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "guided",
+              "ollama",
+              "gemini",
+              "claude_code"
+            ],
+            "title": "Mode",
+            "default": "guided"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/HistoryTurn"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "History"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "question"
+        ],
+        "title": "ChatRequest"
+      },
+      "ChatResponse": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "title": "Question"
+          },
+          "answer": {
+            "type": "string",
+            "title": "Answer"
+          },
+          "mode": {
+            "type": "string",
+            "title": "Mode"
+          },
+          "scope": {
+            "type": "string",
+            "title": "Scope"
+          },
+          "scope_basis": {
+            "type": "string",
+            "title": "Scope Basis"
+          },
+          "evasion_category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evasion Category"
+          },
+          "redirect": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Redirect"
+          },
+          "task": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/RagChunk"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "rag": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rag"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "computed_deadlines": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Computed Deadlines"
+          },
+          "llm_call": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Llm Call"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          },
+          "draft": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draft"
+          }
+        },
+        "type": "object",
+        "required": [
+          "question",
+          "answer",
+          "mode",
+          "scope",
+          "scope_basis",
+          "evasion_category",
+          "redirect",
+          "task",
+          "sources",
+          "rag",
+          "model",
+          "computed_deadlines",
+          "llm_call",
+          "warnings",
+          "draft"
+        ],
+        "title": "ChatResponse"
+      },
+      "Deadline": {
+        "properties": {
+          "days": {
+            "type": "integer",
+            "title": "Days"
+          },
+          "day_type": {
+            "type": "string",
+            "enum": [
+              "business",
+              "calendar"
+            ],
+            "title": "Day Type"
+          },
+          "deadline_at": {
+            "type": "string",
+            "title": "Deadline At"
+          },
+          "legal_basis": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Legal Basis"
+          },
+          "legal_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Legal Days"
+          },
+          "legal_deadline_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Legal Deadline At"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          },
+          "extended": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extended"
+          },
+          "extension": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extension"
+          },
+          "suspended_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suspended Days"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "days",
+          "day_type",
+          "deadline_at"
+        ],
+        "title": "Deadline"
+      },
+      "DeadlinesResponse": {
+        "properties": {
+          "policy_id": {
+            "type": "string",
+            "title": "Policy Id"
+          },
+          "request_types": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Request Types"
+          },
+          "received_at": {
+            "type": "string",
+            "title": "Received At"
+          },
+          "counted_from": {
+            "type": "string",
+            "title": "Counted From"
+          },
+          "day_type": {
+            "type": "string",
+            "title": "Day Type"
+          },
+          "deadlines": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Deadline"
+            },
+            "type": "object",
+            "title": "Deadlines"
+          },
+          "deadline_at": {
+            "type": "string",
+            "title": "Deadline At"
+          },
+          "organization_applied": {
+            "type": "boolean",
+            "title": "Organization Applied"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          },
+          "disclaimer": {
+            "type": "string",
+            "title": "Disclaimer"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "policy_id",
+          "request_types",
+          "received_at",
+          "counted_from",
+          "day_type",
+          "deadlines",
+          "deadline_at",
+          "organization_applied",
+          "warnings",
+          "disclaimer"
+        ],
+        "title": "DeadlinesResponse"
+      },
+      "DecisionRequest": {
+        "properties": {
+          "reviewer": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Reviewer"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "APPROVED",
+              "REJECTED",
+              "CANCELLED"
+            ],
+            "title": "Decision"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Note"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reviewer",
+          "decision",
+          "note"
+        ],
+        "title": "DecisionRequest"
+      },
+      "DecisionResponse": {
+        "properties": {
+          "case": {
+            "$ref": "#/components/schemas/CasePackage"
+          },
+          "handoffs": {
+            "items": {
+              "$ref": "#/components/schemas/Handoff"
+            },
+            "type": "array",
+            "title": "Handoffs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "case",
+          "handoffs"
+        ],
+        "title": "DecisionResponse"
+      },
+      "DemoCase": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "request_types": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "information",
+                "access",
+                "portability",
+                "rectification",
+                "erasure",
+                "objection"
+              ]
+            },
+            "type": "array",
+            "title": "Request Types"
+          },
+          "principal_id": {
+            "type": "string",
+            "title": "Principal Id"
+          },
+          "verified": {
+            "type": "boolean",
+            "title": "Verified"
+          },
+          "policy_id": {
+            "type": "string",
+            "title": "Policy Id"
+          },
+          "request_text": {
+            "type": "string",
+            "title": "Request Text"
+          },
+          "expected": {
+            "type": "string",
+            "title": "Expected"
+          },
+          "lesson": {
+            "type": "string",
+            "title": "Lesson"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "request_types",
+          "principal_id",
+          "verified",
+          "policy_id",
+          "request_text",
+          "expected",
+          "lesson"
+        ],
+        "title": "DemoCase"
+      },
+      "DraftRequest": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "guided",
+              "ollama",
+              "gemini",
+              "claude_code"
+            ],
+            "title": "Mode",
+            "default": "guided"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "DraftRequest"
+      },
+      "DraftResponse": {
+        "properties": {
+          "case_id": {
+            "type": "string",
+            "title": "Case Id"
+          },
+          "draft": {
+            "type": "string",
+            "title": "Draft"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          },
+          "llm_call": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Llm Call"
+          }
+        },
+        "type": "object",
+        "required": [
+          "case_id",
+          "draft",
+          "warnings",
+          "llm_call"
+        ],
+        "title": "DraftResponse"
+      },
+      "ErrorBody": {
+        "properties": {
+          "codigo": {
+            "type": "string",
+            "title": "Codigo"
+          },
+          "mensaje": {
+            "type": "string",
+            "title": "Mensaje"
+          },
+          "detalles": {
+            "anyOf": [
+              {
+                "items": {
+                  "additionalProperties": true,
+                  "type": "object"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detalles"
+          }
+        },
+        "type": "object",
+        "required": [
+          "codigo",
+          "mensaje"
+        ],
+        "title": "ErrorBody"
+      },
+      "ErrorResponse": {
+        "properties": {
+          "error": {
+            "$ref": "#/components/schemas/ErrorBody"
+          }
+        },
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "title": "ErrorResponse"
+      },
+      "ExportRequest": {
+        "properties": {
+          "draft": {
+            "type": "string",
+            "maxLength": 200000,
+            "title": "Draft"
+          },
+          "conversation": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Conversation"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "draft"
+        ],
+        "title": "ExportRequest"
+      },
+      "ExportResponse": {
+        "properties": {
+          "case_id": {
+            "type": "string",
+            "title": "Case Id"
+          },
+          "folder": {
+            "type": "string",
+            "title": "Folder"
+          },
+          "files": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Files"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "case_id",
+          "folder",
+          "files",
+          "warnings"
+        ],
+        "title": "ExportResponse"
+      },
+      "ExtensionRequest": {
+        "properties": {
+          "right": {
+            "type": "string",
+            "enum": [
+              "information",
+              "access",
+              "portability",
+              "rectification",
+              "erasure",
+              "objection"
+            ],
+            "title": "Right"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Reason"
+          },
+          "reviewer": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Reviewer"
+          },
+          "days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 60.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "right",
+          "reason",
+          "reviewer"
+        ],
+        "title": "ExtensionRequest"
+      },
+      "Handoff": {
+        "properties": {
+          "case_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Case Ref"
+          },
+          "case_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Case Id"
+          },
+          "from_agent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Agent"
+          },
+          "to_agent": {
+            "type": "string",
+            "title": "To Agent"
+          },
+          "control_ref": {
+            "type": "string",
+            "title": "Control Ref"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "payload": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Payload"
+          },
+          "requires_hitl": {
+            "type": "boolean",
+            "title": "Requires Hitl"
+          },
+          "sha256": {
+            "type": "string",
+            "title": "Sha256"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "to_agent",
+          "control_ref",
+          "action",
+          "payload",
+          "requires_hitl",
+          "sha256",
+          "created_at"
+        ],
+        "title": "Handoff"
+      },
+      "HandoffSummary": {
+        "properties": {
+          "to_agent": {
+            "type": "string",
+            "title": "To Agent"
+          },
+          "control_ref": {
+            "type": "string",
+            "title": "Control Ref"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "sha256": {
+            "type": "string",
+            "title": "Sha256"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "to_agent",
+          "control_ref",
+          "action",
+          "sha256"
+        ],
+        "title": "HandoffSummary"
+      },
+      "HealthResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "environment": {
+            "type": "string",
+            "title": "Environment"
+          },
+          "rag": {
+            "$ref": "#/components/schemas/RagStatus"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "version",
+          "environment",
+          "rag"
+        ],
+        "title": "HealthResponse"
+      },
+      "HistoryTurn": {
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "user",
+              "assistant"
+            ],
+            "title": "Role"
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Content"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "role",
+          "content"
+        ],
+        "title": "HistoryTurn"
+      },
+      "Hitl": {
+        "properties": {
+          "required": {
+            "type": "boolean",
+            "title": "Required"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reasons"
+          },
+          "approver": {
+            "type": "string",
+            "title": "Approver"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "required",
+          "reasons",
+          "approver"
+        ],
+        "title": "Hitl"
+      },
+      "HumanDecision": {
+        "properties": {
+          "reviewer": {
+            "type": "string",
+            "title": "Reviewer"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "APPROVED",
+              "REJECTED",
+              "CANCELLED"
+            ],
+            "title": "Decision"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note"
+          },
+          "at": {
+            "type": "string",
+            "title": "At"
+          },
+          "approver_required": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approver Required"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "reviewer",
+          "decision",
+          "note",
+          "at"
+        ],
+        "title": "HumanDecision"
+      },
+      "IdentityIn": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "verified",
+              "pending"
+            ],
+            "title": "Status"
+          },
+          "method": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Method",
+            "default": "declaración de verificación externa"
+          },
+          "reference": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Reference",
+            "default": "sin-referencia"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "IdentityIn"
+      },
+      "LlmCall": {
+        "properties": {
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "prompt_sha256": {
+            "type": "string",
+            "title": "Prompt Sha256"
+          },
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          },
+          "at": {
+            "type": "string",
+            "title": "At"
+          },
+          "case_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Case Id"
+          },
+          "task": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "latency_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latency S"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "provider",
+          "prompt_sha256",
+          "ok",
+          "at"
+        ],
+        "title": "LlmCall"
+      },
+      "ModelsResponse": {
+        "properties": {
+          "providers": {
+            "items": {
+              "$ref": "#/components/schemas/ProviderOption"
+            },
+            "type": "array",
+            "title": "Providers"
+          },
+          "ollama": {
+            "$ref": "#/components/schemas/OllamaStatus"
+          }
+        },
+        "type": "object",
+        "required": [
+          "providers",
+          "ollama"
+        ],
+        "title": "ModelsResponse"
+      },
+      "OllamaStatus": {
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "title": "Available"
+          },
+          "models": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Models"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "available",
+          "models",
+          "reason"
+        ],
+        "title": "OllamaStatus"
+      },
+      "OrgPolicyResponse": {
+        "properties": {
+          "policy": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Policy"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sha256"
+          },
+          "history": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "History"
+          }
+        },
+        "type": "object",
+        "required": [
+          "policy",
+          "text",
+          "sha256",
+          "history"
+        ],
+        "title": "OrgPolicyResponse"
+      },
+      "OrgPolicyUpdate": {
+        "properties": {
+          "policy": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Policy"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "policy"
+        ],
+        "title": "OrgPolicyUpdate"
+      },
+      "ProfileOption": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "jurisdiction": {
+            "type": "string",
+            "title": "Jurisdiction"
+          },
+          "day_type": {
+            "type": "string",
+            "enum": [
+              "business",
+              "calendar"
+            ],
+            "title": "Day Type"
+          },
+          "day_type_label": {
+            "type": "string",
+            "title": "Day Type Label"
+          },
+          "supported_rights": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "information",
+                "access",
+                "portability",
+                "rectification",
+                "erasure",
+                "objection"
+              ]
+            },
+            "type": "array",
+            "title": "Supported Rights"
+          },
+          "extension": {
+            "type": "boolean",
+            "title": "Extension"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "jurisdiction",
+          "day_type",
+          "day_type_label",
+          "supported_rights",
+          "extension"
+        ],
+        "title": "ProfileOption"
+      },
+      "ProposedAction": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "information",
+              "access",
+              "portability",
+              "rectification",
+              "erasure",
+              "objection"
+            ],
+            "title": "Type"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "executed": {
+            "type": "boolean",
+            "const": false,
+            "title": "Executed"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "type",
+          "description",
+          "executed"
+        ],
+        "title": "ProposedAction"
+      },
+      "ProviderOption": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "cloud": {
+            "type": "boolean",
+            "title": "Cloud"
+          },
+          "default_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Model"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "cloud",
+          "default_model"
+        ],
+        "title": "ProviderOption"
+      },
+      "RagChunk": {
+        "properties": {
+          "rank": {
+            "type": "integer",
+            "title": "Rank"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score"
+          },
+          "chunk_id": {
+            "type": "string",
+            "title": "Chunk Id"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "section": {
+            "type": "string",
+            "title": "Section"
+          },
+          "sha256": {
+            "type": "string",
+            "title": "Sha256"
+          },
+          "excerpt": {
+            "type": "string",
+            "title": "Excerpt"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "rank",
+          "score",
+          "chunk_id",
+          "source",
+          "section",
+          "sha256",
+          "excerpt"
+        ],
+        "title": "RagChunk"
+      },
+      "RagContext": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "method": {
+            "type": "string",
+            "title": "Method"
+          },
+          "query": {
+            "type": "string",
+            "title": "Query"
+          },
+          "retrieval_method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retrieval Method"
+          },
+          "requested_method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Requested Method"
+          },
+          "fallback_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fallback Reason"
+          },
+          "embedding_model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Embedding Model"
+          },
+          "retrieved_chunks": {
+            "items": {
+              "$ref": "#/components/schemas/RagChunk"
+            },
+            "type": "array",
+            "title": "Retrieved Chunks"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "enabled",
+          "method",
+          "query",
+          "retrieved_chunks"
+        ],
+        "title": "RagContext"
+      },
+      "RagStatus": {
+        "properties": {
+          "method": {
+            "type": "string",
+            "enum": [
+              "hybrid",
+              "bm25"
+            ],
+            "title": "Method"
+          },
+          "fallback_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fallback Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "method",
+          "fallback_reason"
+        ],
+        "title": "RagStatus"
+      },
+      "Record": {
+        "properties": {
+          "record_id": {
+            "type": "string",
+            "title": "Record Id"
+          },
+          "source_system": {
+            "type": "string",
+            "title": "Source System"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "sensitive": {
+            "type": "boolean",
+            "title": "Sensitive"
+          },
+          "data": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Data"
+          },
+          "redacted_fields": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Redacted Fields"
+          },
+          "confidential_fields": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Confidential Fields"
+          },
+          "restrictions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Restrictions"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "record_id",
+          "source_system",
+          "category",
+          "sensitive",
+          "data",
+          "redacted_fields",
+          "restrictions"
+        ],
+        "title": "Record"
+      },
+      "ReviewRequest": {
+        "properties": {
+          "reviewer": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Reviewer"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Note"
+          },
+          "decision": {
+            "type": "string",
+            "enum": [
+              "Observado",
+              "Borrador revisado"
+            ],
+            "title": "Decision"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reviewer",
+          "note",
+          "decision"
+        ],
+        "title": "ReviewRequest"
+      },
+      "RightOption": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "information",
+              "access",
+              "portability",
+              "rectification",
+              "erasure",
+              "objection"
+            ],
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "label"
+        ],
+        "title": "RightOption"
+      },
+      "SearchResponse": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "method": {
+            "type": "string",
+            "title": "Method"
+          },
+          "retrieval_method": {
+            "type": "string",
+            "title": "Retrieval Method"
+          },
+          "fallback_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fallback Reason"
+          },
+          "embedding_model": {
+            "type": "string",
+            "title": "Embedding Model"
+          },
+          "query": {
+            "type": "string",
+            "title": "Query"
+          },
+          "retrieved_chunks": {
+            "items": {
+              "$ref": "#/components/schemas/RagChunk"
+            },
+            "type": "array",
+            "title": "Retrieved Chunks"
+          }
+        },
+        "additionalProperties": true,
+        "type": "object",
+        "required": [
+          "enabled",
+          "method",
+          "retrieval_method",
+          "fallback_reason",
+          "embedding_model",
+          "query",
+          "retrieved_chunks"
+        ],
+        "title": "SearchResponse"
+      },
+      "SkillResponse": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "sha256": {
+            "type": "string",
+            "title": "Sha256"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "path",
+          "sha256"
+        ],
+        "title": "SkillResponse"
+      },
+      "StateOption": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "human_only": {
+            "type": "boolean",
+            "title": "Human Only"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "human_only"
+        ],
+        "title": "StateOption"
+      },
+      "WarningsRequest": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "maxLength": 200000,
+            "title": "Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "WarningsRequest"
+      },
+      "WarningsResponse": {
+        "properties": {
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "warnings"
+        ],
+        "title": "WarningsResponse"
+      }
+    }
+  }
+}
