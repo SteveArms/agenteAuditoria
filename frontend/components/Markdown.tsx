@@ -31,7 +31,11 @@ export function Markdown({ text, bare = false }: { text: string; bare?: boolean 
         skipHtml
         disallowedElements={["img"]}
         unwrapDisallowed
-        components={{ a: ({ href, children }) => <Link href={href}>{children}</Link> }}
+        components={{
+          a: ({ href, children }) => <Link href={href}>{children}</Link>,
+          // La sección que redacta el asistente se distingue del resto del borrador.
+          h2: ({ children }) => <h2 className={String(children).startsWith("Carta al titular") ? "letter-heading" : undefined}>{children}</h2>,
+        }}
       >
         {text}
       </ReactMarkdown>

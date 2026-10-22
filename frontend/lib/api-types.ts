@@ -655,6 +655,12 @@ export interface components {
             mode: "guided" | "ollama" | "gemini" | "claude_code";
             /** Model */
             model?: string | null;
+            /**
+             * Letter
+             * @description En modo guiado, añade la carta al titular que redacta el motor
+             * @default false
+             */
+            letter: boolean;
         };
         /** DraftResponse */
         DraftResponse: {

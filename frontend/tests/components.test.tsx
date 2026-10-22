@@ -94,6 +94,17 @@ describe("AccionPropuesta", () => {
 });
 
 describe("EditorBorrador", () => {
+  it("al recibir una carta nueva abre la vista previa y destaca la sección de la carta", async () => {
+    const check = vi.fn().mockResolvedValue({ warnings: [] });
+    const text = "# Borrador\n\n## Carta al titular (borrador, no enviada)\n\nEstimado/a titular:\n\n## Resultado preliminar";
+    const { rerender } = render(<EditorBorrador value={text} onChange={() => undefined} checkWarnings={check} />);
+    expect(screen.getByRole("tab", { name: "Editar Markdown" })).toHaveAttribute("aria-selected", "true");
+    rerender(<EditorBorrador value={text} onChange={() => undefined} checkWarnings={check} previewSignal={1} />);
+    expect(await screen.findByRole("heading", { name: "Carta al titular (borrador, no enviada)" })).toHaveClass("letter-heading");
+    expect(screen.getByRole("heading", { name: "Resultado preliminar" })).not.toHaveClass("letter-heading");
+    expect(screen.getByRole("tab", { name: "Vista previa" })).toHaveAttribute("aria-selected", "true");
+  });
+
   it("muestra los avisos de acción ejecutada que devuelve la API", async () => {
     const check = vi.fn().mockResolvedValue({ warnings: ["Ya eliminamos sus datos."] });
     render(<EditorBorrador value="Ya eliminamos sus datos." onChange={() => undefined} checkWarnings={check} />);

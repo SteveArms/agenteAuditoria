@@ -93,8 +93,9 @@ export const api = {
   listCases: (status?: string) => request<CaseRow[]>(`/api/casos${status ? `?estado=${encodeURIComponent(status)}` : ""}`),
   getCase: (id: string) => request<CasePackage>(caseUrl(id)),
   controls: (id: string) => request<AppliedControl[]>(`${caseUrl(id)}/controles`),
-  draft: (id: string, mode: Mode, model?: string | null) =>
-    post<DraftResponse>(`${caseUrl(id)}/borrador`, { mode, model: model ?? null }),
+  // `letter`: en modo guiado, el motor añade su carta al titular (sin LLM).
+  draft: (id: string, mode: Mode, model?: string | null, letter = false) =>
+    post<DraftResponse>(`${caseUrl(id)}/borrador`, { mode, model: model ?? null, letter }),
   draftWarnings: (text: string) => post<{ warnings: string[] }>("/api/borradores/avisos", { text }),
   review: (id: string, body: ReviewRequest) => post<CasePackage>(`${caseUrl(id)}/revision`, body),
   decide: (id: string, body: DecisionRequest) => post<DecisionResponse>(`${caseUrl(id)}/decision`, body),

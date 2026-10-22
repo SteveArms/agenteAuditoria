@@ -13,14 +13,30 @@ interface Props {
   readOnly?: boolean;
   /** Avisos de acción ejecutada; por defecto los calcula la API. */
   checkWarnings?: (text: string) => Promise<{ warnings: string[] }>;
+  /** Al cambiar, abre la vista previa y lleva a la vista la carta al titular. */
+  previewSignal?: number;
 }
 
-export function EditorBorrador({ value, onChange, readOnly = false, checkWarnings = api.draftWarnings }: Props) {
+export function EditorBorrador({ value, onChange, readOnly = false, checkWarnings = api.draftWarnings, previewSignal = 0 }: Props) {
   const [tab, setTab] = useState<"editar" | "vista">("editar");
   // Avisos del último texto comprobado; solo se muestran si corresponden al texto actual.
   const [checked, setChecked] = useState<{ text: string; warnings: string[] }>({ text: "", warnings: [] });
   const warnings = checked.text === value ? checked.warnings : [];
   const id = useId();
+  // Una carta nueva abre la vista previa (ajuste de estado durante el render, sin efecto).
+  const [seenSignal, setSeenSignal] = useState(previewSignal);
+  if (previewSignal !== seenSignal) {
+    setSeenSignal(previewSignal);
+    setTab("vista");
+  }
+
+  useEffect(() => {
+    if (!previewSignal) return;
+    // Tras el render de la vista previa, la carta queda a la vista.
+    const frame = requestAnimationFrame(() =>
+      document.getElementById(`${id}-vista`)?.querySelector(".letter-heading")?.scrollIntoView({ block: "start" }));
+    return () => cancelAnimationFrame(frame);
+  }, [previewSignal, id]);
 
   useEffect(() => {
     if (!value.trim()) return;
