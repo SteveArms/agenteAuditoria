@@ -133,6 +133,10 @@ def test_draft_guided_with_model_and_errors(client, service_ctx):
     package = create(client)
     guided = client.post(f"/api/casos/{package['case_id']}/borrador", json={"mode": "guided"}).json()
     assert guided["draft"].startswith("# Borrador de respuesta DSAR") and guided["llm_call"] is None
+    assert "Carta al titular" not in guided["draft"]
+    lettered = client.post(f"/api/casos/{package['case_id']}/borrador", json={"mode": "guided", "letter": True}).json()
+    assert "## Carta al titular (borrador, no enviada)" in lettered["draft"] and lettered["llm_call"] is None
+    assert_error(client.post(f"/api/casos/{package['case_id']}/borrador", json={"letter": "si"}), 422)
     service_ctx.providers["ollama"].reply = "Estimado/a [nombre]: hemos enviado la carta."
     drafted = client.post(f"/api/casos/{package['case_id']}/borrador", json={"mode": "ollama"}).json()
     assert drafted["warnings"] and "Carta al titular" in drafted["draft"]
