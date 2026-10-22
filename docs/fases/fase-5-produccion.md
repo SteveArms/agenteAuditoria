@@ -51,7 +51,7 @@ Puertos publicados solo en `127.0.0.1`; secretos en `.env` (no versionado); sin 
 - Backend: `pytest -q` sin el extra `dense` (pruebas densas omitidas) y con PostgreSQL como servicio para las pruebas del repositorio.
 - Mediciones (RAG, filtro, alcance, enrutador) con umbrales: falla si alguna empeora.
 - Prueba de que `dsar.core` solo usa la biblioteca estándar.
-- Frontend: `npm ci`, `lint`, `build`, Vitest, Playwright y comprobación de que `api-types.ts` está al día.
+- Frontend: `pnpm install --frozen-lockfile`, `lint`, `build`, Vitest, Playwright y comprobación de que `api-types.ts` está al día.
 
 ## Pruebas mínimas
 

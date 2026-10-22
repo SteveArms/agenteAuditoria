@@ -1,4 +1,4 @@
-"""Vuelca el esquema OpenAPI a un archivo (lo usa `npm run gen:api` del frontend).
+"""Vuelca el esquema OpenAPI a un archivo (lo usa `pnpm run gen:api` del frontend).
 
 Uso (desde backend/): python -m dsar.api.openapi --out ../frontend/openapi.json
 """

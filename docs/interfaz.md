@@ -6,11 +6,11 @@ perfiles y estados vienen de `GET /api/catalogo`.
 
 ```bash
 # desde frontend/ (con la API en 127.0.0.1:8000)
-npm ci
-npm run dev                      # 127.0.0.1:3000, sin telemetría
-npm run gen:api                  # openapi.json + lib/api-types.ts desde el backend
-npm run lint && npm run typecheck && npm run test
-npm run test:e2e                 # API real con BD temporal + build de producción + Chrome instalado
+pnpm install --frozen-lockfile
+pnpm run dev                      # 127.0.0.1:3000, sin telemetría
+pnpm run gen:api                  # openapi.json + lib/api-types.ts desde el backend
+pnpm run lint && pnpm run typecheck && pnpm run test
+pnpm run test:e2e                 # API real con BD temporal + build de producción + Chrome instalado
 ```
 
 ## Pantallas
@@ -52,7 +52,7 @@ npm run test:e2e                 # API real con BD temporal + build de producci�
 
 - `lib/api-types.ts` se **genera** con `openapi-typescript` a partir de `openapi.json`, que vuelca el
   backend (`python -m dsar.api.openapi`). No se edita a mano: tras cambiar la API se ejecuta
-  `npm run gen:api`.
+  `pnpm run gen:api`.
 - `lib/api.ts` es el cliente tipado. Traduce el formato de error de la API
   (`{"error": {"codigo", "mensaje"}}`) a `ApiError` con mensajes en español, y avisa si no hay conexión.
 

@@ -1,0 +1,12 @@
+# Configuración de pnpm (sustituye a .npmrc).
+# Versiones exactas al añadir dependencias (equivale a save-exact de npm).
+saveExact: true
+
+# Scripts de instalación: bloqueados salvo decisión explícita.
+# unrs-resolver solo lo usa como respaldo si falta su binario nativo (que llega como dependencia opcional).
+allowBuilds:
+  unrs-resolver: false
+
+# Versiones fijadas más recientes que el minimumReleaseAge por defecto de pnpm.
+minimumReleaseAgeExclude:
+  - vite@8.3.5
