@@ -52,7 +52,7 @@ export default function AuditPage() {
 
   return (
     <div className="stack">
-      <h1>Auditoría</h1>
+      <header className="page-header"><h1>Auditoría</h1></header>
       <section className="card" aria-labelledby="skill">
         <h2 id="skill">Huella del skill</h2>
         {skill.error && <Notice kind="error">{skill.error}</Notice>}
@@ -64,20 +64,22 @@ export default function AuditPage() {
         {log.error && <Notice kind="error">{log.error}</Notice>}
         {log.data && log.data.length === 0 && <p className="muted">Sin llamadas registradas.</p>}
         {log.data && log.data.length > 0 && (
-          <table>
-            <caption className="sr-only">Llamadas a modelos</caption>
-            <thead><tr><th scope="col">Fecha</th><th scope="col">Proveedor</th><th scope="col">Modelo</th><th scope="col">Tarea</th><th scope="col">Caso</th><th scope="col">Resultado</th><th scope="col">Latencia</th></tr></thead>
-            <tbody>
-              {log.data.map((call, index) => (
-                <tr key={`${call.at}-${index}`}>
-                  <td className="small">{call.at}</td><td>{call.provider}</td><td>{call.model ?? "—"}</td><td>{call.task ?? "—"}</td>
-                  <td className="small">{call.case_id ?? "—"}</td>
-                  <td>{call.ok ? <span className="badge ok">correcta</span> : <span className="badge danger" title={call.error ?? ""}>error</span>}</td>
-                  <td>{call.latency_s ?? "—"} s</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className="table-wrap" role="region" aria-labelledby="bitacora" tabIndex={0}>
+            <table>
+              <caption className="sr-only">Llamadas a modelos</caption>
+              <thead><tr><th scope="col">Fecha</th><th scope="col">Proveedor</th><th scope="col">Modelo</th><th scope="col">Tarea</th><th scope="col">Caso</th><th scope="col">Resultado</th><th scope="col">Latencia</th></tr></thead>
+              <tbody>
+                {log.data.map((call, index) => (
+                  <tr key={`${call.at}-${index}`}>
+                    <td className="small num">{call.at}</td><td>{call.provider}</td><td>{call.model ?? "—"}</td><td>{call.task ?? "—"}</td>
+                    <td className="small">{call.case_id ?? "—"}</td>
+                    <td>{call.ok ? <span className="badge ok">correcta</span> : <span className="badge danger" title={call.error ?? ""}>error</span>}</td>
+                    <td className="num">{call.latency_s ?? "—"} s</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
       <section aria-labelledby="handoffs">

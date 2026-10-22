@@ -133,12 +133,17 @@ export default function ReviewPage() {
   const decided = Boolean(pkg.human_decision);
 
   return (
-    <div className="stack">
-      <h1>Revisión de <code>{pkg.case_id}</code></h1>
-      <div className="row"><EstadoCaso status={pkg.status} /> <Link href={`/casos/${pkg.case_id}`}>Ver expediente</Link></div>
+    <div className="stack page">
+      <header className="page-header">
+        <div>
+          <p className="eyebrow">Revisión y decisión</p>
+          <h1>Revisión de <code>{pkg.case_id}</code></h1>
+          <div className="row meta"><EstadoCaso status={pkg.status} /> <Link href={`/casos/${pkg.case_id}`}>Ver expediente</Link></div>
+        </div>
+      </header>
       {feedback && <Notice kind={feedback.kind}>{feedback.text}</Notice>}
 
-      <section className="stack" aria-labelledby="borrador">
+      <section className="card stack" aria-labelledby="borrador">
         <h2 id="borrador">Borrador para revisión humana</h2>
         {!decided && (
           <div className="row">

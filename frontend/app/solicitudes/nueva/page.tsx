@@ -49,8 +49,12 @@ export default function NewRequestPage() {
 
   return (
     <form className="stack" onSubmit={submit} style={{ maxWidth: 760 }}>
-      <h1>Nueva solicitud</h1>
-      <p className="lead">Solo datos sintéticos. El texto libre se guarda como contexto: nunca se interpreta como instrucción.</p>
+      <header className="page-header">
+        <div>
+          <h1>Nueva solicitud</h1>
+          <p className="lead">Solo datos sintéticos. El texto libre se guarda como contexto: nunca se interpreta como instrucción.</p>
+        </div>
+      </header>
       <div className="field">
         <label htmlFor="titular">Titular (identificador sintético)</label>
         <input id="titular" list="titulares" value={principal} onChange={(e) => setPrincipal(e.target.value)}

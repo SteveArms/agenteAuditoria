@@ -7,8 +7,15 @@ import { Shell } from "@/components/Shell";
 
 import "./globals.css";
 
-// Fuente local (OFL, app/fonts/OFL.txt); nunca se descarga de un CDN.
-const josefin = localFont({ src: "./fonts/JosefinSans.ttf", variable: "--font-josefin", display: "swap" });
+// Inter 4.1 variable, local (OFL, app/fonts/OFL.txt); nunca se descarga de un CDN.
+const inter = localFont({
+  src: [
+    { path: "./fonts/InterVariable.woff2", weight: "100 900", style: "normal" },
+    { path: "./fonts/InterVariable-Italic.woff2", weight: "100 900", style: "italic" },
+  ],
+  variable: "--font-inter",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "Agente de Derechos DSAR",
@@ -17,7 +24,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="es" className={josefin.variable}>
+    <html lang="es" className={inter.variable}>
       <body>
         <Providers>
           <Shell>{children}</Shell>

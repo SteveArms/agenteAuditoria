@@ -17,7 +17,7 @@ export function EstadoCaso({ status }: { status: string }) {
   const { stateLabel } = useCatalog();
   return (
     <span className={`badge ${TONES[status] ?? ""}`} data-testid="estado-caso" data-status={status}>
-      {stateLabel(status)} <code>{status}</code>
+      {stateLabel(status)}
     </span>
   );
 }

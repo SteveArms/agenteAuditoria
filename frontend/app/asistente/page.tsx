@@ -13,10 +13,14 @@ export default function AssistantPage() {
 
   return (
     <div className="stack">
-      <h1>Asistente DSAR</h1>
-      <p className="lead">
-        Cada pregunta pasa por el control de alcance y el filtro de evasión antes de llegar a un modelo. Los plazos los calcula el motor.
-      </p>
+      <header className="page-header">
+        <div>
+          <h1>Asistente DSAR</h1>
+          <p className="lead">
+            Cada pregunta pasa por el control de alcance y el filtro de evasión antes de llegar a un modelo. Los plazos los calcula el motor.
+          </p>
+        </div>
+      </header>
       <div className="field" style={{ maxWidth: 420 }}>
         <label htmlFor="caso-activo">Expediente de contexto (opcional)</label>
         <select id="caso-activo" value={caseId} onChange={(event) => setCaseId(event.target.value)}>

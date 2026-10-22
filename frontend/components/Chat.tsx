@@ -1,11 +1,11 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 
 import { api, errorMessage, type ChatResponse, type HistoryTurn } from "@/lib/api";
+import { linkCitations } from "@/lib/excerpt";
 
-import { FuentesRag } from "./FuentesRag";
-import { Markdown } from "./Markdown";
+import { FuentesCitadas, RespuestaFormateada } from "./FuentesCitadas";
 import { Notice } from "./Notice";
 import { useCatalog, useSettings } from "./Providers";
 import { TablaPlazos } from "./TablaPlazos";
@@ -22,6 +22,10 @@ const TASKS: Record<string, string> = {
 
 function AssistantMessage({ result }: { result: ChatResponse }) {
   const computed = result.computed_deadlines as { deadlines?: Record<string, never>; deadline_at?: string; error?: string } | null;
+  // Ancla única por mensaje para enlazar cada cita numerada con su tarjeta.
+  const prefix = useId().replace(/:/g, "");
+  const anchor = (index: number) => `${prefix}-fuente-${index + 1}`;
+  const answer = linkCitations(result.answer, result.sources.map((chunk) => chunk.chunk_id), anchor);
   return (
     <div className="bubble stack" data-testid="respuesta-asistente" data-scope={result.scope}>
       <div className="row small muted">
@@ -29,7 +33,7 @@ function AssistantMessage({ result }: { result: ChatResponse }) {
         {result.task && <span>{TASKS[result.task] ?? result.task}</span>}
         <span>· {result.mode}{result.model ? ` · ${result.model}` : ""}</span>
       </div>
-      <Markdown text={result.answer} />
+      <RespuestaFormateada text={answer} />
       {result.warnings.length > 0 && (
         <Notice kind="warn">La respuesta afirma acciones como ejecutadas: {result.warnings.join(" · ")}</Notice>
       )}
@@ -39,7 +43,10 @@ function AssistantMessage({ result }: { result: ChatResponse }) {
         </details>
       )}
       {result.sources.length > 0 && (
-        <details><summary>Fuentes ({result.sources.length})</summary><FuentesRag chunks={result.sources} /></details>
+        <section className="sources-block" aria-labelledby={`${prefix}-fuentes`}>
+          <p className="sources-title" id={`${prefix}-fuentes`}>Fuentes consultadas <span className="count">{result.sources.length}</span></p>
+          <FuentesCitadas chunks={result.sources} anchor={anchor} />
+        </section>
       )}
       <p className="small muted">Base del control de alcance: {result.scope_basis}</p>
     </div>

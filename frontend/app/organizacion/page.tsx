@@ -58,11 +58,15 @@ export default function OrganizationPage() {
 
   return (
     <div className="stack">
-      <h1>Política de la organización</h1>
-      <p className="lead">
-        Puede acortar plazos, fijar aprobadores, declarar campos confidenciales y sistemas a consultar. Nunca puede alargar un plazo legal:
-        la API la valida contra el perfil antes de guardarla.
-      </p>
+      <header className="page-header">
+        <div>
+          <h1>Política de la organización</h1>
+          <p className="lead">
+            Puede acortar plazos, fijar aprobadores, declarar campos confidenciales y sistemas a consultar. Nunca puede alargar un plazo legal:
+            la API la valida contra el perfil antes de guardarla.
+          </p>
+        </div>
+      </header>
       <p className="small muted">SHA-256 vigente: <span className="hash">{current.data.sha256}</span></p>
       <PolicyEditor key={current.data.sha256 ?? "sin-politica"} initial={current.data} onSaved={current.setData} />
       <h2>Historial de versiones</h2>

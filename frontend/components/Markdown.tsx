@@ -1,18 +1,37 @@
+import type { MouseEvent, ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
 
+// Cita interna (#…): abre la tarjeta de la fuente, la desplaza a la vista y le da el foco.
+function openCitation(event: MouseEvent<HTMLAnchorElement>, id: string) {
+  const target = document.getElementById(id);
+  if (!target) return;
+  event.preventDefault();
+  if (target instanceof HTMLDetailsElement) target.open = true;
+  target.scrollIntoView({ block: "nearest" });
+  target.querySelector<HTMLElement>("summary")?.focus({ preventScroll: true });
+}
+
+function Link({ href, children }: { href?: string; children?: ReactNode }) {
+  if (href?.startsWith("#")) {
+    const id = href.slice(1);
+    return (
+      <a href={href} className="cite" aria-label={`Fuente ${String(children)}`} onClick={(event) => openCitation(event, id)}>
+        {children}
+      </a>
+    );
+  }
+  return <a href={href} rel="noopener noreferrer nofollow" target="_blank">{children}</a>;
+}
+
 // Markdown sin HTML crudo (skipHtml) y sin imágenes: un borrador nunca carga recursos externos.
-export function Markdown({ text }: { text: string }) {
+export function Markdown({ text, bare = false }: { text: string; bare?: boolean }) {
   return (
-    <div className="markdown">
+    <div className={bare ? "markdown-bare" : "markdown"}>
       <ReactMarkdown
         skipHtml
         disallowedElements={["img"]}
         unwrapDisallowed
-        components={{
-          a: ({ href, children }) => (
-            <a href={href} rel="noopener noreferrer nofollow" target="_blank">{children}</a>
-          ),
-        }}
+        components={{ a: ({ href, children }) => <Link href={href}>{children}</Link> }}
       >
         {text}
       </ReactMarkdown>

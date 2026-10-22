@@ -2,15 +2,15 @@ import type { RecordItem } from "@/lib/api";
 
 import { CamposRedactados } from "./CamposRedactados";
 
+function display(value: unknown): string {
+  return typeof value === "string" ? value : JSON.stringify(value);
+}
+
 export function TablaRegistros({ records, identityStatus }: { records: RecordItem[]; identityStatus: string }) {
   if (records.length === 0) {
     return (
-      <div data-testid="registros-vacios">
-        <table>
-          <caption className="sr-only">Registros localizados</caption>
-          <thead><tr><th scope="col">Sistema</th><th scope="col">Registro</th><th scope="col">Datos</th></tr></thead>
-          <tbody><tr><td colSpan={3} className="muted">Sin registros.</td></tr></tbody>
-        </table>
+      <div className="empty-state" data-testid="registros-vacios">
+        <p className="empty-title">Sin registros</p>
         <p className="muted small">
           {identityStatus !== "verified"
             ? "La búsqueda de datos no se inició: la identidad no está verificada."
@@ -20,31 +20,29 @@ export function TablaRegistros({ records, identityStatus }: { records: RecordIte
     );
   }
   return (
-    <table data-testid="tabla-registros">
-      <caption className="sr-only">Registros localizados</caption>
-      <thead>
-        <tr><th scope="col">Sistema</th><th scope="col">Registro</th><th scope="col">Categoría</th><th scope="col">Datos preparados</th></tr>
-      </thead>
-      <tbody>
-        {records.map((record) => (
-          <tr key={`${record.source_system}/${record.record_id}`}>
-            <td><code>{record.source_system}</code></td>
-            <td><code>{record.record_id}</code></td>
-            <td>{record.category} {record.sensitive && <span className="badge warn">Sensible</span>}</td>
-            <td>
-              <dl className="kv small">
-                {Object.entries(record.data).map(([field, value]) => (
-                  <div key={field} style={{ display: "contents" }}>
-                    <dt>{field}</dt><dd>{typeof value === "string" ? value : JSON.stringify(value)}</dd>
-                  </div>
-                ))}
-              </dl>
-              <CamposRedactados redacted={record.redacted_fields} confidential={record.confidential_fields ?? []} />
-              {record.restrictions.map((item) => <div key={item} className="small badge warn">{item}</div>)}
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <ul className="record-list" data-testid="tabla-registros" aria-label="Registros localizados">
+      {records.map((record) => (
+        <li key={`${record.source_system}/${record.record_id}`} className="record">
+          <div className="record-head">
+            <span className="record-id"><code>{record.source_system}</code> / <code>{record.record_id}</code></span>
+            <span className="badge neutral">{record.category}</span>
+            {record.sensitive && <span className="badge warn">Sensible</span>}
+          </div>
+          <dl className="record-fields">
+            {Object.entries(record.data).map(([field, value]) => (
+              <div key={field} className="record-field">
+                <dt>{field}</dt><dd>{display(value)}</dd>
+              </div>
+            ))}
+          </dl>
+          <CamposRedactados redacted={record.redacted_fields} confidential={record.confidential_fields ?? []} />
+          {record.restrictions.length > 0 && (
+            <div className="row tags">
+              {record.restrictions.map((item) => <span key={item} className="badge warn">{item}</span>)}
+            </div>
+          )}
+        </li>
+      ))}
+    </ul>
   );
 }
