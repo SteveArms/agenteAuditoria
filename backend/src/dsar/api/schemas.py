@@ -56,6 +56,7 @@ class ChatRequest(Input):
 class DraftRequest(Input):
     mode: Mode = "guided"
     model: str | None = Field(default=None, max_length=100)
+    letter: bool = Field(default=False, description="En modo guiado, añade la carta al titular que redacta el motor")
 
 
 class WarningsRequest(Input):

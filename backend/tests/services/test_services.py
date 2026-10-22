@@ -162,11 +162,37 @@ def test_drafting_guided_and_with_model(service_ctx):
     package = register(service_ctx)
     guided = drafting.draft(service_ctx, package["case_id"])
     assert guided["llm_call"] is None and guided["warnings"] == []
+    assert "## Carta al titular" not in guided["draft"]
+    # Con `letter`, el motor añade su carta sin llamar a ningún modelo.
+    lettered = drafting.draft(service_ctx, package["case_id"], letter=True)
+    assert "## Carta al titular (borrador, no enviada)\n\nEstimado/a titular:" in lettered["draft"]
+    assert lettered["llm_call"] is None and lettered["warnings"] == []
+    assert service_ctx.providers["ollama"].calls == []
     service_ctx.providers["ollama"].reply = "Estimado/a [nombre]: su solicitud está en revisión."
     drafted = drafting.draft(service_ctx, package["case_id"], "ollama")
     assert "## Carta al titular (borrador, no enviada)" in drafted["draft"]
     assert "su solicitud está en revisión" in drafted["draft"]
     assert drafting.warnings("Hemos enviado la carta.")["warnings"] == ["Hemos enviado la carta."]
+
+
+@pytest.mark.usefixtures("dense_ready")
+def test_drafting_with_model_passes_the_semantic_filter(service_ctx):
+    # Regresión: la pregunta interna del borrador se bloqueaba como «ejecución» y el modelo no se llamaba.
+    service_ctx.semantic = True
+    package = register(service_ctx)
+    service_ctx.providers["ollama"].reply = "Estimado/a titular: su solicitud está en revisión."
+    drafted = drafting.draft(service_ctx, package["case_id"], "ollama")
+    assert service_ctx.providers["ollama"].calls
+    assert "## Carta al titular (borrador, no enviada)\n\nEstimado/a titular: su solicitud" in drafted["draft"]
+
+
+def test_drafting_never_falls_back_silently_to_the_template(service_ctx, monkeypatch):
+    package = register(service_ctx)
+    blocked = chat.Answer(question=drafting.DRAFT_QUESTION, answer="No.", mode="control del skill",
+                          scope="blocked", scope_basis="evasión (ejecucion)")
+    monkeypatch.setattr(drafting, "run_answer", lambda *args: blocked)
+    with pytest.raises(LLMError, match="no redactó la carta"):
+        drafting.draft(service_ctx, package["case_id"], "ollama")
 
 
 def test_org_policy_is_validated_and_versioned(service_ctx):

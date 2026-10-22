@@ -26,7 +26,7 @@ python -m uvicorn dsar.api.main:app --host 127.0.0.1 --port 8000
 | `GET /api/casos?estado=` | `cases.list_cases` | 200 · 422 |
 | `GET /api/casos/{id}` | `cases.get` | 200 · 404 · 422 |
 | `GET /api/casos/{id}/controles` | `controls.for_case`: controles ISO/IEC 27701 que cubre el expediente (descriptivo; añadido en la fase 4 para la interfaz) | 200 · 404 · 422 |
-| `POST /api/casos/{id}/borrador` | `drafting.draft` (`mode`: `guided`, `ollama`, `gemini`, `claude_code`) | 200 · 404 · 422 · 502 |
+| `POST /api/casos/{id}/borrador` | `drafting.draft` (`mode`: `guided`, `ollama`, `gemini`, `claude_code`; `letter`: en modo guiado añade la carta al titular que redacta el motor con `core.render.guided_letter`, sin LLM) | 200 · 404 · 422 · 502 |
 | `POST /api/borradores/avisos` | `drafting.warnings`: frases que afirman acciones ejecutadas | 200 · 422 |
 | `POST /api/casos/{id}/revision` | `decisions.review`: revisión simulada; **no cambia `status`** | 200 · 404 · 422 |
 | `POST /api/casos/{id}/decision` | `decisions.decide`: única vía a `APPROVED`/`REJECTED`/`CANCELLED`; genera handoffs | 200 · 404 · 409 · 422 |

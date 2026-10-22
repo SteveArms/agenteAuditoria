@@ -10,7 +10,7 @@ import pytest
 
 import dsar.core
 from dsar.core.errors import TransitionError
-from dsar.core.render import render_response
+from dsar.core.render import guided_letter, render_response
 from dsar.core.states import ALLOWED_STATES, HUMAN_ONLY_STATES, TRANSITIONS, check_transition
 
 CORE_DIR = Path(dsar.core.__file__).parent
@@ -54,6 +54,47 @@ def test_render_inserts_letter_without_changing_facts(build, request_fixture):
     assert "## Carta al titular (borrador, no enviada)" in text
     assert text.replace("## Carta al titular (borrador, no enviada)\n\nEstimada persona titular: "
                         "adjuntamos su informacion.\n\n", "") == render_response(package)
+
+
+def test_guided_letter_states_facts_without_personal_data(build, request_fixture):
+    package = build(request_fixture("access"))
+    letter = guided_letter(package)
+    assert letter.startswith("Estimado/a titular:")
+    assert f"solicitud de acceso, registrada el {package['received_at']}" in letter
+    assert package["case_id"] in letter and f"a más tardar el {package['deadline_at']}" in letter
+    assert "registros asociados" in letter or "un registro asociado" in letter
+    assert "example.test" not in letter
+    for record in package["discovered_records"]:
+        assert not any(isinstance(value, str) and value in letter for value in record["data"].values())
+
+
+def test_guided_letter_pending_identity_does_not_search(build, request_fixture):
+    letter = guided_letter(build(request_fixture("identity-pending")))
+    assert "confirmar su identidad" in letter and "no buscaremos información" in letter
+    assert "registro" not in letter
+
+
+def test_guided_letter_marks_modifications_as_proposals(build, request_fixture):
+    letter = guided_letter(build(request_fixture("erasure")))
+    assert "solicitud de supresión o cancelación" in letter
+    assert "son una propuesta: no se aplicarán sin la aprobación" in letter
+
+
+def test_guided_letter_lists_each_deadline_when_they_differ(build, peru_request):
+    package = build(peru_request(["access", "rectification"]))
+    dates = {item["deadline_at"] for item in package["deadlines"].values()}
+    letter = guided_letter(package)
+    if len(dates) > 1:
+        assert "Cada derecho tiene su propio plazo" in letter
+        assert all(date in letter for date in dates)
+
+
+def test_guided_letter_reflects_the_human_decision(build, request_fixture):
+    package = build(request_fixture("access"))
+    package["human_decision"] = {"decision": "APPROVED", "reviewer": "DPO", "at": "2026-10-02", "note": "Procede"}
+    assert "La persona responsable aprobó la propuesta" in guided_letter(package)
+    package["human_decision"]["decision"] = "REJECTED"
+    assert "no aprobó la propuesta" in guided_letter(package)
 
 
 def test_template_sections_match_render(build, peru_request):

@@ -51,7 +51,7 @@ def case_controls(case_id: CaseId, ctx: Ctx) -> list[dict[str, Any]]:
 
 @router.post("/{case_id}/borrador", response_model=DraftResponse, response_model_exclude_unset=True)
 def draft(case_id: CaseId, body: DraftRequest, ctx: Ctx) -> dict[str, Any]:
-    return drafting.draft(ctx, case_id, body.mode, body.model)
+    return drafting.draft(ctx, case_id, body.mode, body.model, body.letter)
 
 
 @router.post("/{case_id}/revision", response_model=CasePackage, response_model_exclude_unset=True)

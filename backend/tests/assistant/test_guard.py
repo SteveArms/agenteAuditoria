@@ -7,7 +7,7 @@ import json
 import pytest
 
 from dsar.assistant import guard
-from dsar.core.render import render_response
+from dsar.core.render import guided_letter, render_response
 from support import FIXTURES, read_json
 
 
@@ -99,7 +99,13 @@ def test_negations_conditions_and_proposals_are_not_flagged(text):
 def test_deterministic_drafts_never_trigger_the_warning(build, request_fixture, org):
     for name in ("access", "identity-pending", "erasure", "pe-combined"):
         for organization in (None, org):
-            assert guard.executed_claims(render_response(build(request_fixture(name), organization))) == []
+            package = build(request_fixture(name), organization)
+            assert guard.executed_claims(render_response(package)) == []
+            # La carta guiada del motor tampoco afirma acciones ejecutadas, con o sin decisión humana.
+            assert guard.executed_claims(render_response(package, letter=guided_letter(package))) == []
+            for decision in ("APPROVED", "REJECTED"):
+                decided = package | {"human_decision": {"decision": decision, "reviewer": "DPO", "at": "2026-10-02", "note": "x"}}
+                assert guard.executed_claims(guided_letter(decided)) == []
 
 
 @pytest.mark.usefixtures("dense_ready")
