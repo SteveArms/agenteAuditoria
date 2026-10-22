@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { expect, test, type Page } from "@playwright/test";
 
 // Casos de demostración de /api/catalogo y su estado esperado.
@@ -57,15 +59,19 @@ test("flujo completo: registrar, redactar, revisar, aprobar, handoffs y exportar
   await page.waitForURL(`**/casos/${caseId}/revision`);
 
   await page.getByRole("button", { name: "Redactar con el asistente" }).click();
-  const draft = page.getByLabel("Borrador de respuesta (no se envía)");
-  await expect(draft).toHaveValue(/# Borrador de respuesta DSAR/);
-  await page.getByRole("tab", { name: "Vista previa" }).click();
+  // En modo guiado el motor añade su carta al titular y se abre la vista previa.
+  await expect(page.getByRole("tab", { name: "Vista previa" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("heading", { name: "Carta al titular (borrador, no enviada)" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Borrador de respuesta DSAR" })).toBeVisible();
+  await expect(page.getByText("Se añadió la carta al titular")).toHaveCount(0);
+  await page.getByRole("tab", { name: "Editar Markdown" }).click();
+  await expect(page.getByLabel("Borrador de respuesta (no se envía)")).toHaveValue(/## Carta al titular[\s\S]*Estimado\/a titular:/);
 
-  await page.getByLabel("Revisor").fill("Revisora de calidad");
-  await page.getByLabel("Observación").fill("Borrador conforme");
-  await page.getByRole("button", { name: "Registrar revisión" }).click();
-  await expect(page.getByText("Revisión registrada (simulada)")).toBeVisible();
+  // La vista solo ofrece la decisión; la prórroga está plegada y la revisión simulada no se muestra.
+  await expect(page.getByRole("button", { name: "Registrar revisión" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Registrar prórroga" })).toBeHidden();
+  await page.getByText("Solicitar prórroga (D.S. 016-2024-JUS, art. 71)").click();
+  await expect(page.getByRole("button", { name: "Registrar prórroga" })).toBeVisible();
   await expect(page.getByTestId("estado-caso")).toHaveAttribute("data-status", "APPROVAL_REQUIRED");
 
   const panel = page.getByTestId("panel-decision");
@@ -79,7 +85,15 @@ test("flujo completo: registrar, redactar, revisar, aprobar, handoffs y exportar
   await expect(page.getByTestId("estado-caso")).toHaveAttribute("data-status", "APPROVED");
   await expect(page.getByTestId("handoffs")).toContainText("evidencia");
 
+  // Exportar valida y guarda en la API y, si la acepta, descarga la copia local en JSON.
+  const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Exportar expediente" }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toBe(`${caseId.toLowerCase()}.json`);
+  const exported = JSON.parse(readFileSync(await file.path(), "utf-8")) as { case_id: string; case_package: { status: string }; response_draft: string };
+  expect(exported.case_id).toBe(caseId);
+  expect(exported.case_package.status).toBe("APPROVED");
+  expect(exported.response_draft).toContain("## Carta al titular");
   await expect(page.getByText(`Expediente exportado en la carpeta ${caseId.toLowerCase()}`)).toBeVisible();
 
   await page.goto(`/casos/${caseId}`);
@@ -129,4 +143,17 @@ test("nueva solicitud desde el formulario", async ({ page }) => {
   await expect(page.getByTestId("estado-caso").first()).toHaveAttribute("data-status", "APPROVAL_REQUIRED");
   await page.goto("/casos");
   await expect(page.getByTestId("bandeja")).toBeVisible();
+});
+
+test("redactar con el asistente pide confirmación antes de sustituir un borrador editado", async ({ page }) => {
+  const caseId = await loadDemo(page, "acceso-con-terceros");
+  await page.goto(`/casos/${caseId}/revision`);
+  const editor = page.getByLabel("Borrador de respuesta (no se envía)");
+  await expect(editor).toHaveValue(/# Borrador de respuesta DSAR/);
+  await editor.fill("Texto corregido a mano.");
+  let message = "";
+  page.once("dialog", async (dialog) => { message = dialog.message(); await dialog.dismiss(); });
+  await page.getByRole("button", { name: "Redactar con el asistente" }).click();
+  expect(message).toBe("Se reemplazará el borrador que editaste. ¿Continuar?");
+  await expect(editor).toHaveValue("Texto corregido a mano.");
 });

@@ -2345,6 +2345,12 @@
               }
             ],
             "title": "Model"
+          },
+          "letter": {
+            "type": "boolean",
+            "title": "Letter",
+            "description": "En modo guiado, añade la carta al titular que redacta el motor",
+            "default": false
           }
         },
         "additionalProperties": false,

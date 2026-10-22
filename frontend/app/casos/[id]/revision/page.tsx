@@ -11,42 +11,10 @@ import { Loading, Notice } from "@/components/Notice";
 import { PanelDecision } from "@/components/PanelDecision";
 import { useCatalog, useSettings } from "@/components/Providers";
 import { api, errorMessage, type CasePackage, type DecisionRequest, type ExtensionRequest } from "@/lib/api";
+import { downloadJson } from "@/lib/download";
 import { useApi } from "@/lib/hooks";
 
 type Feedback = { kind: "ok" | "error" | "warn"; text: string } | undefined;
-
-function ReviewForm({ caseId, options, onDone }: { caseId: string; options: string[]; onDone: (pkg: CasePackage) => void }) {
-  const [reviewer, setReviewer] = useState("");
-  const [note, setNote] = useState("");
-  const [decision, setDecision] = useState(options[0] ?? "");
-  const [feedback, setFeedback] = useState<Feedback>();
-
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    try {
-      onDone(await api.review(caseId, { reviewer, note, decision: decision as "Observado" | "Borrador revisado" }));
-      setFeedback({ kind: "ok", text: "Revisión registrada (simulada). El estado del expediente no cambia." });
-    } catch (reason) {
-      setFeedback({ kind: "error", text: errorMessage(reason) });
-    }
-  }
-
-  return (
-    <form className="card stack" onSubmit={submit}>
-      <h3>Revisión del borrador (simulada)</h3>
-      <div className="field"><label htmlFor="rev-nombre">Revisor</label>
-        <input id="rev-nombre" value={reviewer} onChange={(e) => setReviewer(e.target.value)} required maxLength={200} /></div>
-      <div className="field"><label htmlFor="rev-resultado">Resultado</label>
-        <select id="rev-resultado" value={decision} onChange={(e) => setDecision(e.target.value)}>
-          {options.map((item) => <option key={item}>{item}</option>)}
-        </select></div>
-      <div className="field"><label htmlFor="rev-nota">Observación</label>
-        <textarea id="rev-nota" rows={3} value={note} onChange={(e) => setNote(e.target.value)} required maxLength={2000} /></div>
-      {feedback && <Notice kind={feedback.kind}>{feedback.text}</Notice>}
-      <div><button type="submit">Registrar revisión</button></div>
-    </form>
-  );
-}
 
 function ExtensionForm({ pkg, onDone }: { pkg: CasePackage; onDone: (pkg: CasePackage) => void }) {
   const { rightLabel } = useCatalog();
@@ -66,9 +34,8 @@ function ExtensionForm({ pkg, onDone }: { pkg: CasePackage; onDone: (pkg: CasePa
   }
 
   return (
-    <form className="card stack" onSubmit={submit}>
-      <h3>Prórroga (D.S. 016-2024-JUS, art. 71)</h3>
-      <p className="small muted">Una sola vez, por un plazo igual como máximo, decidida dentro del plazo original.</p>
+    <form className="stack" onSubmit={submit}>
+      <p className="small muted" style={{ margin: 0 }}>Una sola vez, por un plazo igual como máximo, decidida dentro del plazo original.</p>
       <div className="field"><label htmlFor="pro-derecho">Derecho</label>
         <select id="pro-derecho" value={right} onChange={(e) => setRight(e.target.value as typeof right)}>
           {pkg.request_types.map((item) => <option key={item} value={item}>{rightLabel(item)}</option>)}
@@ -85,26 +52,35 @@ function ExtensionForm({ pkg, onDone }: { pkg: CasePackage; onDone: (pkg: CasePa
 
 export default function ReviewPage() {
   const { id } = useParams<{ id: string }>();
-  const { catalog } = useCatalog();
   const { mode, model } = useSettings();
   const caseData = useApi(() => api.getCase(id), [id]);
   const handoffs = useApi(() => api.handoffs(id), [id]);
   const [draft, setDraft] = useState("");
+  // Último borrador recibido de la API: si el texto difiere, la persona lo editó a mano.
+  const [baseline, setBaseline] = useState("");
+  const [previewSignal, setPreviewSignal] = useState(0);
   const [drafting, setDrafting] = useState(false);
   const [feedback, setFeedback] = useState<Feedback>();
   const pkg = caseData.data;
 
   useEffect(() => {
     // Borrador inicial con la estructura fija del motor (modo guiado, sin LLM).
-    api.draft(id, "guided").then((result) => setDraft((current) => current || result.draft)).catch(() => undefined);
+    api.draft(id, "guided").then((result) => {
+      setDraft((current) => current || result.draft);
+      setBaseline((current) => current || result.draft);
+    }).catch(() => undefined);
   }, [id]);
 
   async function redact() {
+    if (draft !== baseline && !window.confirm("Se reemplazará el borrador que editaste. ¿Continuar?")) return;
     setDrafting(true);
     setFeedback(undefined);
     try {
-      const result = await api.draft(id, mode, model || null);
+      const result = await api.draft(id, mode, model || null, true);
       setDraft(result.draft);
+      setBaseline(result.draft);
+      setPreviewSignal((count) => count + 1);
+      // La carta se ve directamente en la vista previa; solo se avisa si afirma acciones ejecutadas.
       if (result.warnings.length) setFeedback({ kind: "warn", text: "El texto del modelo afirma acciones ejecutadas; revísalo." });
     } catch (reason) {
       setFeedback({ kind: "error", text: errorMessage(reason) });
@@ -121,8 +97,11 @@ export default function ReviewPage() {
 
   async function exportCase() {
     try {
+      // La API valida el expediente y lo guarda; solo si lo acepta se descarga la copia local.
       const result = await api.exportCase(id, draft, []);
-      setFeedback({ kind: "ok", text: `Expediente exportado en la carpeta ${result.folder}: ${result.files.join(", ")}.` });
+      const filename = `${result.folder}.json`;
+      downloadJson(filename, { case_id: result.case_id, case_package: caseData.data, response_draft: draft });
+      setFeedback({ kind: "ok", text: `Expediente exportado en la carpeta ${result.folder} y descargado como ${filename}.` });
     } catch (reason) {
       setFeedback({ kind: "error", text: errorMessage(reason) });
     }
@@ -147,13 +126,17 @@ export default function ReviewPage() {
         <h2 id="borrador">Borrador para revisión humana</h2>
         {!decided && (
           <div className="row">
-            <button type="button" className="primary" onClick={() => void redact()} disabled={drafting}>
+            <button type="button" onClick={() => void redact()} disabled={drafting}>
               {drafting ? "Redactando…" : "Redactar con el asistente"}
             </button>
-            <span className="small muted">Modo: {mode}{model ? ` · ${model}` : ""}. El modelo solo redacta la carta; la estructura y los hechos los fija el motor.</span>
+            <span className="small muted">
+              {mode === "guided"
+                ? "Modo guiado: el motor redacta la carta al titular con los hechos del expediente, sin modelo."
+                : `Modo: ${mode}${model ? ` · ${model}` : ""}. El modelo solo redacta la carta; la estructura y los hechos los fija el motor.`}
+            </span>
           </div>
         )}
-        <EditorBorrador value={draft} onChange={setDraft} readOnly={decided} />
+        <EditorBorrador value={draft} onChange={setDraft} readOnly={decided} previewSignal={previewSignal} />
         <div className="row">
           <button type="button" onClick={() => void exportCase()} disabled={!draft.trim()}>Exportar expediente</button>
         </div>
@@ -170,12 +153,15 @@ export default function ReviewPage() {
           <Handoffs items={handoffs.data ?? []} />
         </section>
       ) : (
-        <div className="split">
-          <div className="stack">
-            <ReviewForm caseId={pkg.case_id} options={catalog?.review_options ?? []} onDone={caseData.setData} />
-            <ExtensionForm pkg={pkg} onDone={caseData.setData} />
-          </div>
+        <div className="stack">
           <PanelDecision approver={pkg.hitl.approver} onDecide={decide} />
+          {/* La prórroga es excepcional (una sola vez): queda plegada para no competir con la decisión. */}
+          <details className="card disclosure">
+            <summary>Solicitar prórroga (D.S. 016-2024-JUS, art. 71)</summary>
+            <div className="disclosure-body">
+              <ExtensionForm pkg={pkg} onDone={caseData.setData} />
+            </div>
+          </details>
         </div>
       )}
     </div>

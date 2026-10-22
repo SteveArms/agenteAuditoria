@@ -271,6 +271,8 @@ details.card.disclosure { padding: 0; }
   .disclosure summary::before { transition: rotate 150ms ease-out; }
 }
 .disclosure-body { padding: 1.5rem; border-top: 1px solid var(--line); }
+/* Sección del borrador que redacta el asistente (carta al titular). */
+.markdown h2.letter-heading { padding: 0.5rem 0.875rem; border-inline-start: 3px solid var(--accent); border-radius: 0 var(--radius-field) var(--radius-field) 0; background: var(--ok-bg); scroll-margin-top: 1rem; }
 .disclosure-body h2 { font-size: 1.0625rem; }
 
 /* Fuentes citadas por el asistente */
