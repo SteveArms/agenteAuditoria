@@ -29,75 +29,96 @@ export default function CasePage() {
   const organization = pkg.organization as { name?: string; version?: string; applied?: boolean; warnings?: string[] } | null;
 
   return (
-    <div className="stack">
-      <div className="row" style={{ justifyContent: "space-between" }}>
+    <div className="stack page">
+      {/* 1. Cabecera resumida: identificador, estado único y acción principal. */}
+      <header className="page-header">
         <div>
+          <p className="eyebrow">Expediente</p>
           <h1><code>{pkg.case_id}</code></h1>
-          <p className="lead">{pkg.request_types.map(rightLabel).join(" + ")} · {profileLabel(pkg.policy.policy_id as string)}</p>
+          <div className="row meta"><EstadoCaso status={pkg.status} /></div>
         </div>
         <Link className="button primary" href={`/casos/${pkg.case_id}/revision`}><Icon name="edit" /> Revisión y decisión</Link>
-      </div>
-      <div className="row"><EstadoCaso status={pkg.status} /> <span className="small muted">Recibida el {pkg.received_at}</span></div>
+      </header>
       {pkg.human_decision && (
         <Notice kind={pkg.human_decision.decision === "APPROVED" ? "ok" : "info"}>
           Decisión humana: <strong>{pkg.human_decision.decision}</strong> por {pkg.human_decision.reviewer} ({pkg.human_decision.at}): {pkg.human_decision.note}
         </Notice>
       )}
 
+      {/* 2. Resumen de la solicitud y plazo. */}
       <div className="split">
-        <section className="card" aria-labelledby="plazos">
-          <h2 id="plazos">Plazos</h2>
-          <TablaPlazos deadlines={pkg.deadlines} nearest={pkg.deadline_at} />
-          <p className="small muted">{String(pkg.policy.disclaimer ?? "")}</p>
-          {organization && (
-            <p className="small">
-              Organización: {organization.name} · política v{organization.version} · {organization.applied ? "aplicada" : "no aplicada"}
-              {organization.warnings?.map((item) => <span key={item} className="muted"> — {item}</span>)}
-            </p>
-          )}
-        </section>
-        <section className="card" aria-labelledby="hitl">
-          <h2 id="hitl">Revisión humana</h2>
-          <p className="small">Identidad: <strong>{identity.status}</strong> {identity.method ? `· ${identity.method}` : ""}</p>
+        <section className="card stack" aria-labelledby="solicitud">
+          <h2 id="solicitud">Solicitud</h2>
+          <dl className="kv summary">
+            <dt>Derechos</dt><dd>{pkg.request_types.map(rightLabel).join(" + ")}</dd>
+            <dt>Perfil</dt><dd>{profileLabel(pkg.policy.policy_id as string)}</dd>
+            <dt>Recibida</dt><dd className="num">{pkg.received_at}</dd>
+            <dt>Identidad</dt><dd>{identity.status}{identity.method ? ` · ${identity.method}` : ""}</dd>
+            {organization && (
+              <>
+                <dt>Organización</dt>
+                <dd>
+                  {organization.name} · política v{organization.version} · {organization.applied ? "aplicada" : "no aplicada"}
+                  {organization.warnings?.map((item) => <span key={item} className="muted"> — {item}</span>)}
+                </dd>
+              </>
+            )}
+          </dl>
+          <h3>Motivos de revisión humana</h3>
           <MotivosHitl hitl={pkg.hitl} />
+        </section>
+        <section className="card stack" aria-labelledby="plazos">
+          <h2 id="plazos">Plazo</h2>
+          <div className="deadline-callout">
+            <span className="deadline-label">Fecha límite más cercana</span>
+            <strong className="deadline-value num" data-testid="plazo-cercano">{pkg.deadline_at}</strong>
+          </div>
+          <TablaPlazos deadlines={pkg.deadlines} nearest={pkg.deadline_at} showNearest={false} />
+          <p className="small muted" style={{ margin: 0 }}>{String(pkg.policy.disclaimer ?? "")}</p>
         </section>
       </div>
 
-      <section aria-labelledby="registros">
-        <h2 id="registros">Registros localizados ({pkg.discovered_records.length})</h2>
+      {/* 3. Registros encontrados. */}
+      <section className="card stack" aria-labelledby="registros">
+        <h2 id="registros">Registros localizados <span className="count">{pkg.discovered_records.length}</span></h2>
         <TablaRegistros records={pkg.discovered_records} identityStatus={String(identity.status)} />
       </section>
 
-      <section aria-labelledby="acciones">
+      {/* 4. Acciones de respuesta (propuestas, nunca ejecutadas). */}
+      <section className="card stack" aria-labelledby="acciones">
         <h2 id="acciones">Acciones propuestas</h2>
         <AccionPropuesta actions={pkg.proposed_actions} />
       </section>
 
-      <div className="split">
-        <section className="card" aria-labelledby="auditoria">
-          <h2 id="auditoria">Rastro de auditoría</h2>
-          <LineaDeTiempo events={pkg.audit_trail} />
-          <h3>Huellas SHA-256</h3>
-          <dl className="kv small">
-            {Object.entries(pkg.source_hashes).map(([key, value]) => (
-              <div key={key} style={{ display: "contents" }}><dt>{key}</dt><dd className="hash">{value}</dd></div>
-            ))}
-          </dl>
-        </section>
-        <section className="card" aria-labelledby="controles">
-          <h2 id="controles">Controles ISO/IEC 27701 aplicados</h2>
-          {controls.error && <Notice kind="error">{controls.error}</Notice>}
-          <ul>{controls.data?.map((item) => (
-            <li key={item.control}><strong>{item.control}</strong> {item.title}<div className="small muted">{item.reason}</div></li>
-          ))}</ul>
-        </section>
-      </div>
-
-      <section className="card" aria-labelledby="fuentes">
-        <h2 id="fuentes">Fuentes normativas (RAG)</h2>
-        <FuentesRag chunks={pkg.rag.retrieved_chunks} method={pkg.rag.method} fallbackReason={pkg.rag.fallback_reason} />
+      <section className="card stack" aria-labelledby="fuentes">
+        <h2 id="fuentes">Fuentes normativas</h2>
+        <FuentesRag chunks={pkg.rag.retrieved_chunks} fallbackReason={pkg.rag.fallback_reason} clean />
       </section>
-      <p className="small muted">{pkg.disclaimer}</p>
+
+      {/* Detalle técnico plegado: fuera de la vista operativa, disponible para auditoría. */}
+      <details className="card disclosure">
+        <summary>Detalles técnicos y auditoría</summary>
+        <div className="split disclosure-body">
+          <section className="stack" aria-labelledby="auditoria">
+            <h2 id="auditoria">Rastro de auditoría</h2>
+            <LineaDeTiempo events={pkg.audit_trail} />
+            <h3>Huellas SHA-256</h3>
+            <dl className="kv small">
+              {Object.entries(pkg.source_hashes).map(([key, value]) => (
+                <div key={key} style={{ display: "contents" }}><dt>{key}</dt><dd className="hash">{value}</dd></div>
+              ))}
+            </dl>
+          </section>
+          <section className="stack" aria-labelledby="controles">
+            <h2 id="controles">Controles ISO/IEC 27701 aplicados</h2>
+            {controls.error && <Notice kind="error">{controls.error}</Notice>}
+            <ul className="reasons">{controls.data?.map((item) => (
+              <li key={item.control}><strong>{item.control}</strong> {item.title}<div className="small muted">{item.reason}</div></li>
+            ))}</ul>
+            {pkg.rag.method && <p className="small muted">Recuperación normativa: {pkg.rag.method}</p>}
+          </section>
+        </div>
+      </details>
     </div>
   );
 }

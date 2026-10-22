@@ -32,42 +32,49 @@ function StatusPanel() {
   const rag = health.data?.rag;
   const ollamaModels = ollama?.models ?? [];
 
+  // Fragmento: los indicadores y ajustes ocupan la fila superior; los avisos, una fila completa debajo.
   return (
-    <div className="stack">
-      <div className="status-line" role="status">
-        <span className={`dot ${health.error ? "off" : health.data ? "ok" : ""}`} />
-        API {health.error ? "sin conexión" : health.data ? "conectada" : "…"}
-      </div>
-      <div className="status-line" role="status">
-        <span className={`dot ${ollama?.available ? "ok" : "off"}`} />
-        Ollama {ollama?.available ? `(${ollamaModels.length} modelos)` : "no disponible"}
-      </div>
-      {rag?.method === "bm25" && (
-        <p className="notice warn small" role="alert">
-          RAG en modo BM25: {rag.fallback_reason}
-        </p>
-      )}
-      <div className="field">
-        <label htmlFor="modo">Respuestas</label>
-        <select id="modo" value={mode} onChange={(event) => setMode(event.target.value as Mode)}>
-          {providers.map((provider) => (
-            <option key={provider.id} value={provider.id}>{provider.label}</option>
-          ))}
-        </select>
-      </div>
-      {mode === "ollama" && (
-        <div className="field">
-          <label htmlFor="modelo">Modelo local</label>
-          <select id="modelo" value={model} onChange={(event) => setModel(event.target.value)}>
-            <option value="">Por defecto</option>
-            {ollamaModels.map((name) => <option key={name} value={name}>{name}</option>)}
+    <>
+      <div className="topbar-status">
+        <span className="status-line" role="status">
+          <span className={`dot ${health.error ? "off" : health.data ? "ok" : ""}`} />
+          API {health.error ? "sin conexión" : health.data ? "conectada" : "…"}
+        </span>
+        <span className="status-line" role="status">
+          <span className={`dot ${ollama?.available ? "ok" : "off"}`} />
+          Ollama {ollama?.available ? `(${ollamaModels.length} modelos)` : "no disponible"}
+        </span>
+        <div className="field inline-field">
+          <label htmlFor="modo">Respuestas</label>
+          <select id="modo" value={mode} onChange={(event) => setMode(event.target.value as Mode)}>
+            {providers.map((provider) => (
+              <option key={provider.id} value={provider.id}>{provider.label}</option>
+            ))}
           </select>
         </div>
+        {mode === "ollama" && (
+          <div className="field inline-field">
+            <label htmlFor="modelo">Modelo local</label>
+            <select id="modelo" value={model} onChange={(event) => setModel(event.target.value)}>
+              <option value="">Por defecto</option>
+              {ollamaModels.map((name) => <option key={name} value={name}>{name}</option>)}
+            </select>
+          </div>
+        )}
+      </div>
+      {(rag?.method === "bm25" || (mode !== "guided" && mode !== "ollama")) && (
+        <div className="topbar-notes">
+          {rag?.method === "bm25" && (
+            <p className="notice warn small" role="alert">
+              RAG en modo BM25: {rag.fallback_reason}
+            </p>
+          )}
+          {mode !== "guided" && mode !== "ollama" && (
+            <p className="hint">Los modelos en la nube solo reciben hechos minimizados y fragmentos normativos.</p>
+          )}
+        </div>
       )}
-      {mode !== "guided" && mode !== "ollama" && (
-        <p className="hint">Los modelos en la nube solo reciben hechos minimizados y fragmentos normativos.</p>
-      )}
-    </div>
+    </>
   );
 }
 
@@ -75,19 +82,24 @@ export function Shell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   return (
     <div className="shell">
-      <aside className="sidebar">
-        <div className="brand"><Icon name="shield" /> Agente de Derechos DSAR</div>
-        <nav className="nav" aria-label="Navegación principal">
-          {NAV.map((item) => (
-            <Link key={item.href} href={item.href} aria-current={isCurrent(pathname, item.href) ? "page" : undefined}>
-              <Icon name={item.icon} /> {item.label}
-            </Link>
-          ))}
-        </nav>
-        <StatusPanel />
-        <p className="hint">Demostración académica con datos sintéticos. No ejecuta cambios ni envía comunicaciones.</p>
-      </aside>
-      <main className="main" id="contenido">{children}</main>
+      <a className="skip-link" href="#contenido">Saltar al contenido</a>
+      <header className="topbar">
+        <div className="topbar-inner">
+          <div className="brand"><Icon name="shield" /> Agente de Derechos DSAR</div>
+          <StatusPanel />
+          <nav className="nav" aria-label="Navegación principal">
+            {NAV.map((item) => (
+              <Link key={item.href} href={item.href} aria-current={isCurrent(pathname, item.href) ? "page" : undefined}>
+                <Icon name={item.icon} /> {item.label}
+              </Link>
+            ))}
+          </nav>
+        </div>
+      </header>
+      <main className="main" id="contenido" tabIndex={-1}>{children}</main>
+      <footer className="footer">
+        <p className="hint">Demostración académica con datos sintéticos. No ejecuta cambios, no envía comunicaciones ni constituye asesoramiento legal.</p>
+      </footer>
     </div>
   );
 }

@@ -4,14 +4,29 @@ import { describe, expect, it, vi } from "vitest";
 
 import { AccionPropuesta, NOT_EXECUTED } from "@/components/AccionPropuesta";
 import { EditorBorrador } from "@/components/EditorBorrador";
+import { EstadoCaso } from "@/components/EstadoCaso";
+import { FuentesRag } from "@/components/FuentesRag";
 import { Markdown } from "@/components/Markdown";
+import { MotivosHitl } from "@/components/MotivosHitl";
 import { PanelDecision } from "@/components/PanelDecision";
 import { TablaRegistros } from "@/components/TablaRegistros";
-import { ApiError } from "@/lib/api";
+import { ApiError, type RagChunk, type RecordItem } from "@/lib/api";
 
 vi.mock("@/components/Providers", () => ({
-  useCatalog: () => ({ rightLabel: (id: string) => ({ access: "Acceso", erasure: "Supresión / cancelación" })[id] ?? id }),
+  useCatalog: () => ({
+    rightLabel: (id: string) => ({ access: "Acceso", erasure: "Supresión / cancelación" })[id] ?? id,
+    stateLabel: (id: string) => ({ APPROVAL_REQUIRED: "Requiere aprobación humana" })[id] ?? id,
+  }),
 }));
+
+describe("EstadoCaso", () => {
+  it("muestra solo la etiqueta en español y conserva el estado en data-status", () => {
+    render(<EstadoCaso status="APPROVAL_REQUIRED" />);
+    const badge = screen.getByTestId("estado-caso");
+    expect(badge).toHaveTextContent(/^Requiere aprobación humana$/);
+    expect(badge).toHaveAttribute("data-status", "APPROVAL_REQUIRED");
+  });
+});
 
 describe("PanelDecision", () => {
   it("exige revisor, decisión, justificación y confirmación", async () => {
@@ -108,5 +123,61 @@ describe("TablaRegistros", () => {
   it("identidad pendiente: tabla vacía y motivo visible", () => {
     render(<TablaRegistros records={[]} identityStatus="pending" />);
     expect(screen.getByTestId("registros-vacios")).toHaveTextContent("la identidad no está verificada");
+  });
+});
+
+describe("TablaRegistros con datos", () => {
+  const record: RecordItem = {
+    record_id: "crm-001", source_system: "crm-demo", category: "contact", sensitive: true,
+    data: { email: "persona@example.test" }, redacted_fields: ["manager_email"], confidential_fields: [], restrictions: [],
+  };
+
+  it("muestra cada dato como clave y valor, y marca lo sensible y lo retirado", () => {
+    render(<TablaRegistros records={[record]} identityStatus="verified" />);
+    const list = screen.getByTestId("tabla-registros");
+    expect(list).toHaveTextContent("email");
+    expect(list).toHaveTextContent("persona@example.test");
+    expect(screen.getByText("Sensible")).toHaveClass("badge");
+    expect(screen.getByTestId("campos-redactados")).toHaveTextContent("manager_email");
+  });
+});
+
+describe("FuentesRag", () => {
+  const chunk: RagChunk = {
+    rank: 1, score: 0.032787, chunk_id: "demo-01", source: "demo-questions.md", section: "Qué es una solicitud DSAR", sha256: "x",
+    excerpt: "Una solicitud DSAR permite ejercer derechos.",
+  };
+
+  it("en modo limpio muestra sección y fragmento, sin archivo ni puntaje", () => {
+    render(<FuentesRag chunks={[chunk]} method="híbrido" clean />);
+    const sources = screen.getByTestId("fuentes-rag");
+    expect(sources).toHaveTextContent("Qué es una solicitud DSAR");
+    expect(sources).toHaveTextContent("Una solicitud DSAR permite ejercer derechos.");
+    expect(sources).not.toHaveTextContent("demo-questions.md");
+    expect(sources).not.toHaveTextContent("0.032787");
+    expect(sources).not.toHaveTextContent("híbrido");
+  });
+
+  it("en modo limpio reconstruye las tablas aplanadas del fragmento", () => {
+    const table = { ...chunk, excerpt: "| Estado | Significado | |---|---| | `RECEIVED` | Solicitud registrada. |" };
+    render(<FuentesRag chunks={[table]} clean />);
+    expect(screen.getByRole("columnheader", { name: "Significado" })).toBeInTheDocument();
+    expect(screen.getByRole("cell", { name: "Solicitud registrada." })).toBeInTheDocument();
+    expect(screen.getByTestId("fuentes-rag")).not.toHaveTextContent("|---|");
+  });
+
+  it("sin modo limpio conserva el detalle de depuración", () => {
+    render(<FuentesRag chunks={[chunk]} />);
+    expect(screen.getByTestId("fuentes-rag")).toHaveTextContent("demo-questions.md · puntaje 0.032787");
+  });
+});
+
+describe("MotivosHitl", () => {
+  it("lista los motivos sin repetir la etiqueta de estado de la cabecera", () => {
+    render(<MotivosHitl hitl={{ required: true, reasons: ["Hay datos sensibles."], approver: "DPO" }} />);
+    const block = screen.getByTestId("motivos-hitl");
+    expect(block).toHaveTextContent("Hay datos sensibles.");
+    expect(block).toHaveTextContent("DPO");
+    expect(block).not.toHaveTextContent("Requiere aprobación humana");
   });
 });

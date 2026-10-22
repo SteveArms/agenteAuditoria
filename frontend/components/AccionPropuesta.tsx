@@ -10,9 +10,9 @@ export const NOT_EXECUTED = "No ejecutada";
 export function AccionPropuesta({ actions }: { actions: CasePackage["proposed_actions"] }) {
   const { rightLabel } = useCatalog();
   return (
-    <ul className="stack" style={{ listStyle: "none", padding: 0 }} aria-label="Acciones propuestas">
+    <ul className="action-list" aria-label="Acciones propuestas">
       {actions.map((action) => (
-        <li key={action.type} className="card">
+        <li key={action.type} className="action-item">
           <div className="row">
             <strong>{rightLabel(action.type)}</strong>
             <span className="badge neutral" data-testid="no-ejecutada">{NOT_EXECUTED}</span>
