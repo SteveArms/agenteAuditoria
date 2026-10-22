@@ -153,3 +153,17 @@ Frontend Next.js en `frontend/`. Ver [interfaz.md](interfaz.md).
 - **TypeScript 5.9.3** y no 6.x/7.x: `openapi-typescript` 7.13.0 exige TypeScript 5.x.
 - **ESLint 9.39.5** y no 10.x: los plugins de `eslint-config-next` 16.4.2 declaran compatibilidad
   hasta la 9.
+
+## v5 — npm → pnpm (2026-10-21)
+
+- El frontend pasa de npm a **pnpm 11.1.3**: `packageManager` y `engines.pnpm` en `package.json`,
+  `pnpm-lock.yaml` sustituye a `package-lock.json` y `pnpm-workspace.yaml` a `.npmrc`
+  (`saveExact: true`; pnpm 11 no lee esos ajustes de `.npmrc`).
+- Scripts de instalación bloqueados por defecto: `unrs-resolver` (dependencia de `eslint-config-next`)
+  queda denegado en `allowBuilds`, porque su binario nativo llega como dependencia opcional.
+- `vite@8.3.5` en `minimumReleaseAgeExclude`: la versión fijada es más reciente que el plazo mínimo
+  de publicación por defecto de pnpm.
+- `playwright.config.ts` arranca el frontend con `pnpm run build && pnpm run start`; comandos de
+  `README.md`, `AGENTS.md`, `docs/interfaz.md` y `docs/fases/fase-5-produccion.md` actualizados.
+- Mismas versiones de dependencias. `pnpm run lint`, `typecheck` y `build` sin errores;
+  `pnpm run test`: 14 passed; `pnpm run test:e2e`: 7 passed; `gen:api` sin cambios en los tipos.

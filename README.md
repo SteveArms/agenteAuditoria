@@ -29,14 +29,14 @@ Las referencias de comportamiento del proyecto anterior están en
 
 ## Frontend
 
-Requiere Node ≥ 20.9 y la API en `127.0.0.1:8000`
+Requiere Node ≥ 20.9, pnpm ≥ 11.1.3 y la API en `127.0.0.1:8000`
 (`python -m uvicorn dsar.api.main:app --host 127.0.0.1 --port 8000` desde `backend/`). Desde `frontend/`:
 
 ```bash
-npm ci
-npm run dev          # http://127.0.0.1:3000
-npm run test         # componentes (Vitest)
-npm run test:e2e     # extremo a extremo (Playwright, con el Chrome instalado)
+pnpm install --frozen-lockfile
+pnpm run dev          # http://127.0.0.1:3000
+pnpm run test         # componentes (Vitest)
+pnpm run test:e2e     # extremo a extremo (Playwright, con el Chrome instalado)
 ```
 
 Detalle de las pantallas en [docs/interfaz.md](docs/interfaz.md).

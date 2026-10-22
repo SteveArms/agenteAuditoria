@@ -22,7 +22,7 @@ export default defineConfig({
       reuseExistingServer: false,
     },
     {
-      command: "npm run build && npm run start",
+      command: "pnpm run build && pnpm run start",
       url: "http://127.0.0.1:3000",
       timeout: 300_000,
       reuseExistingServer: false,

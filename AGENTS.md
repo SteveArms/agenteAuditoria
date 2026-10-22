@@ -120,8 +120,8 @@ Interfaz/                                 # raíz del proyecto v5
 | FastAPI 0.159.1 · Uvicorn 0.54.0 · Pydantic 2.14.1 · httpx 0.28.1 (pruebas) | API y pruebas de API | 3 | Versiones exactas |
 | SDK `mcp` 2.3.0 (`MCPServer`) | Servidor MCP | 3 | Versión exacta |
 | SQLite → PostgreSQL | Persistencia | 3 → 5 | Misma interfaz de repositorio |
-| Next.js 16.4.2 (App Router) · React 19.3.1 · TypeScript 5.9.3 · react-markdown 10.1.0 · ESLint 9.39.5 + eslint-config-next 16.4.2 · Node ≥ 20.9 (probado con 26.2.0) | Frontend | 4 | Versiones exactas en `package.json` (sin `^`/`~`, `.npmrc` con `save-exact`) + `package-lock.json` |
-| openapi-typescript 7.13.0 | Tipos del frontend desde el OpenAPI | 4 | Tipos generados, nunca a mano (`npm run gen:api`) |
+| Next.js 16.4.2 (App Router) · React 19.3.1 · TypeScript 5.9.3 · react-markdown 10.1.0 · ESLint 9.39.5 + eslint-config-next 16.4.2 · Node ≥ 20.9 (probado con 26.2.0) · pnpm 11.1.3 | Frontend | 4 | Versiones exactas en `package.json` (sin `^`/`~`, `packageManager: pnpm@11.1.3`, `saveExact` en `pnpm-workspace.yaml`) + `pnpm-lock.yaml`; scripts de instalación bloqueados salvo `allowBuilds` |
+| openapi-typescript 7.13.0 | Tipos del frontend desde el OpenAPI | 4 | Tipos generados, nunca a mano (`pnpm run gen:api`) |
 | Vitest 5.0.5 · Vite 8.3.5 · Testing Library (react 16.3.3, jest-dom 7.0.1, user-event 14.6.8) · jsdom 30.1.3 · Playwright 1.64.1 | Pruebas del frontend | 4 | Versiones exactas; Playwright usa el Chrome instalado |
 | Docker Compose · GitHub Actions | Despliegue y CI | 5 | Imágenes con etiqueta exacta |
 
@@ -205,10 +205,10 @@ python -m uvicorn dsar.api.main:app --host 127.0.0.1 --port 8000      # fase 3
 python -m dsar.mcp.server                             # fase 3
 
 # Frontend (desde frontend/, fase 4)
-npm ci && npm run dev                                 # 127.0.0.1:3000 por defecto, sin telemetría
-npm run gen:api                                       # tras cambiar la API: openapi.json + lib/api-types.ts
-npm run lint && npm run typecheck && npm run test && npm run build
-npm run test:e2e                                      # arranca la API (BD temporal) y el frontend
+pnpm install --frozen-lockfile && pnpm run dev       # 127.0.0.1:3000 por defecto, sin telemetría
+pnpm run gen:api                                      # tras cambiar la API: openapi.json + lib/api-types.ts
+pnpm run lint && pnpm run typecheck && pnpm run test && pnpm run build
+pnpm run test:e2e                                     # arranca la API (BD temporal) y el frontend
 
 # Todo junto (fase 5)
 docker compose up --build
