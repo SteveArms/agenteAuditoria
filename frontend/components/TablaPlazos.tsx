@@ -1,11 +1,24 @@
 "use client";
 
 import type { Deadline } from "@/lib/api";
+import { formatInstant } from "@/lib/time";
 
 import { useCatalog } from "./Providers";
 
 function unit(item: Deadline): string {
   return item.day_type === "business" ? "días hábiles" : "días naturales";
+}
+
+/** Quién y cuándo decidió la prórroga; el instante UTC se muestra en la zona del navegador. */
+function extensionNote(item: Deadline): string | null {
+  const extension = item.extension as Record<string, unknown> | null | undefined;
+  if (!extension) return null;
+  const by = typeof extension.decided_by === "string" ? extension.decided_by : null;
+  const instant = typeof extension.decided_at_utc === "string" ? formatInstant(extension.decided_at_utc) : null;
+  // Expedientes anteriores solo guardan el día (UTC), sin hora que convertir.
+  const day = typeof extension.decided_at === "string" ? `${extension.decided_at} (UTC)` : null;
+  const when = instant ?? day;
+  return by || when ? `Decidida${by ? ` por ${by}` : ""}${when ? ` el ${when}` : ""}` : null;
 }
 
 interface Props {
@@ -41,7 +54,12 @@ export function TablaPlazos({ deadlines, nearest, showNearest = true }: Props) {
                       Plazo legal: {item.legal_days} {unit(item)}, vence {item.legal_deadline_at} ({item.source})
                     </div>
                   )}
-                  {item.extended && <div className="small"><span className="badge neutral">Prorrogado</span></div>}
+                  {item.extended && (
+                    <div className="small">
+                      <span className="badge neutral">Prorrogado</span>
+                      {extensionNote(item) && <span className="muted" data-testid="nota-prorroga"> {extensionNote(item)}</span>}
+                    </div>
+                  )}
                   {item.suspended_days ? <div className="small muted">Suspendido {item.suspended_days} {unit(item)}</div> : null}
                 </td>
                 <td data-label="Base legal" className="small">{item.legal_basis ?? "—"}</td>

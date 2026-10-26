@@ -2680,9 +2680,9 @@
             "type": "string",
             "title": "Environment"
           },
-          "today": {
+          "now": {
             "type": "string",
-            "title": "Today"
+            "title": "Now"
           },
           "rag": {
             "$ref": "#/components/schemas/RagStatus"
@@ -2693,7 +2693,7 @@
           "status",
           "version",
           "environment",
-          "today",
+          "now",
           "rag"
         ],
         "title": "HealthResponse"

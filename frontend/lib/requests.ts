@@ -1,12 +1,12 @@
 // Construcción de solicitudes para la API a partir de los datos del catálogo o del formulario.
 import type { CaseCreate, Catalog } from "./api";
+import { localDate } from "./time";
 
 export type DemoCase = Catalog["demo_cases"][number];
 
-export function today(): string {
-  const now = new Date();
-  const pad = (value: number) => String(value).padStart(2, "0");
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+/** Hoy en la zona horaria del navegador; si se conoce el instante UTC de la API, el día de ese instante en esa zona. */
+export function today(nowUtc?: string): string {
+  return localDate(nowUtc ?? new Date());
 }
 
 /** Solicitud de un caso de demostración tal como la define /api/catalogo. */

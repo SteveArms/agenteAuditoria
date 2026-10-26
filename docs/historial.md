@@ -192,9 +192,8 @@ límite de peticiones, PostgreSQL, Docker, CI) sigue pendiente a propósito.
   (`SqliteRepository.save_decision`); los archivos de handoffs se escriben solo si la base confirmó. Antes eran tres
   escrituras separadas y un fallo intermedio dejaba el estado a medias. Prueba:
   `test_decision_is_atomic_when_a_handoff_cannot_be_saved`.
-- **Fecha de la API.** `GET /api/sistema/salud` devuelve `today` (el reloj que usa el motor). La solicitud nueva y los
-  casos de demostración la usan como fecha de recepción por defecto en lugar de la del navegador. `openapi.json` y
-  `api-types.ts` regenerados.
+- **Fecha de la API.** `GET /api/sistema/salud` devuelve `now` (instante UTC del reloj del motor). Ver la entrada
+  siguiente: la conversión a la zona del navegador se hace en la interfaz.
 - **Frontend:** `app/error.tsx` y `app/not-found.tsx` (un fallo al dibujar ya no deja la pantalla en blanco);
   confirmación antes de guardar la política de la organización (aviso de versión y de a qué expedientes aplica);
   cabecera `Content-Security-Policy` sin orígenes externos (`next.config.ts`; scripts y estilos en línea por exigencia
@@ -205,3 +204,19 @@ límite de peticiones, PostgreSQL, Docker, CI) sigue pendiente a propósito.
   depende de que el paquete esté instalado.
 - **Documentado, sin cambio de código:** la revisión (`/revision`) es simulada y no cambia el estado; la identidad
   «verificada» del formulario es una simulación; los sistemas consultados (`crm-demo`…) son datos ficticios.
+
+## v5 — hora local en la interfaz y ajustes de la API (2026-10-25)
+
+Prueba con la interfaz y la API reales (7 casos de demostración y 8 nuevos, Claude Code incluido). Hallazgo: la API
+usa UTC y a las 22:01 de Perú ya decía 26 de octubre; la fecha de recepción por defecto y la prórroga salían un día
+adelantadas por las noches.
+
+- **La API sigue en UTC; el navegador convierte** (`frontend/lib/time.ts`): decisión humana, prórroga y bitácora se
+  muestran en la zona de quien mira, p. ej. «25/10/2026 22:01 (UTC−5)». La recepción por defecto es el día de hoy en
+  esa zona, contado desde el instante UTC que devuelve `GET /api/sistema/salud` (`now`, que sustituye a `today`).
+- **Prórroga:** además del día (`decided_at`, UTC, que valida el núcleo) guarda `decided_at_utc`; la tabla de plazos
+  muestra quién la decidió y cuándo. Los expedientes anteriores solo muestran el día, marcado como UTC.
+- **Parámetros desconocidos:** `/api/handoffs`, `/api/casos`, `/api/plazos` y `/api/rag/buscar` responden 422 si
+  reciben un parámetro que no declaran (antes `?case_id=` se ignoraba y devolvía todos los handoffs).
+- **Exportación:** un expediente con la identidad sin verificar responde 409 (`core.procedures.ensure_exportable`).
+- Pruebas: `pytest -q` 357 passed; `pnpm run test` 49 passed (zona de pruebas fijada a `America/Lima`).

@@ -6,7 +6,7 @@ from typing import Any
 
 from fastapi import APIRouter, Query
 
-from dsar.api.deps import Ctx
+from dsar.api.deps import Ctx, strict_query
 from dsar.api.schemas import (
     CatalogResponse,
     ErrorResponse,
@@ -60,6 +60,7 @@ def skill() -> dict[str, Any]:
     return system.skill_fingerprint()
 
 
-@router.get("/handoffs", response_model=list[Handoff], response_model_exclude_unset=True)
+@router.get("/handoffs", response_model=list[Handoff], response_model_exclude_unset=True,
+            dependencies=[strict_query("caso")])
 def handoffs(ctx: Ctx, caso: str | None = Query(default=None, pattern=CASE_ID_PATTERN)) -> list[dict[str, Any]]:
     return system.handoffs(ctx, caso)

@@ -13,6 +13,7 @@ import { useCatalog, useSettings } from "@/components/Providers";
 import { api, errorMessage, type CasePackage, type DecisionRequest, type ExtensionRequest } from "@/lib/api";
 import { downloadJson } from "@/lib/download";
 import { useApi } from "@/lib/hooks";
+import { formatInstant } from "@/lib/time";
 
 type Feedback = { kind: "ok" | "error" | "warn"; text: string } | undefined;
 
@@ -146,7 +147,7 @@ export default function ReviewPage() {
         <section className="stack" aria-labelledby="decidido">
           <h2 id="decidido">Decisión registrada</h2>
           <Notice kind="ok">
-            {pkg.human_decision?.decision} por {pkg.human_decision?.reviewer} ({pkg.human_decision?.at}): {pkg.human_decision?.note}.
+            {pkg.human_decision?.decision} por {pkg.human_decision?.reviewer} ({formatInstant(pkg.human_decision?.at)}): {pkg.human_decision?.note}.
             Nada se ejecutó: las acciones siguen siendo propuestas.
           </Notice>
           <h3>Handoffs a otros agentes</h3>

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import socket
-from datetime import date
+from datetime import datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -68,7 +68,8 @@ def test_routes_match_the_documented_table_and_none_executes():
 def test_health_catalog_and_skill(client):
     health = client.get("/api/sistema/salud").json()
     assert health["status"] == "ok" and health["rag"]["method"] == "bm25"
-    assert health["today"] == date.fromisoformat(health["today"]).isoformat()
+    now = datetime.fromisoformat(health["now"])
+    assert now.utcoffset() == timedelta(0)  # la API siempre habla en UTC; el navegador lo convierte a su zona
     catalog = client.get("/api/catalogo").json()
     assert len(catalog["demo_cases"]) == 7 and len(catalog["quick_questions"]) == 8
     skill = client.get("/api/auditoria/skill").json()
@@ -322,3 +323,35 @@ def test_full_flow_never_reports_an_executed_action(client, service_ctx):
     assert responses[4].json()["case"]["status"] == "APPROVED"
     for response in responses:
         assert '"executed": true' not in response.text.replace('"executed":true', '"executed": true')
+
+
+# --- Parámetros desconocidos, exportación con identidad pendiente y prórroga en UTC ---
+
+@pytest.mark.parametrize("path", ["/api/handoffs?case_id=DSAR-API-0", "/api/casos?status=APPROVED",
+                                  "/api/rag/buscar?q=plazo&k=3", "/api/plazos?derechos=access&recepcion=2026-10-01&x=1"])
+def test_unknown_query_parameters_are_rejected(client, path):
+    error = assert_error(client.get(path), 422, "entrada_invalida")
+    assert "no admitido" in error["detalles"][0]["problema"]
+
+
+def test_known_query_parameters_still_work(client):
+    package = create(client)
+    assert client.get("/api/handoffs", params={"caso": package["case_id"]}).status_code == 200
+    assert client.get("/api/casos", params={"estado": package["status"]}).status_code == 200
+
+
+def test_export_is_blocked_while_identity_is_unverified(client, service_ctx):
+    pending = create(client, identity_verification={"status": "pending", "method": "x", "reference": "y"})
+    assert pending["status"] == "IDENTITY_PENDING"
+    assert_error(client.post(f"/api/casos/{pending['case_id']}/exportar", json={"draft": "x", "conversation": []}), 409)
+    assert not service_ctx.settings.export_dir.exists() or not list(service_ctx.settings.export_dir.iterdir())
+
+
+def test_extension_keeps_utc_instant_next_to_the_date(client):
+    package = create(client, request_types=["access"], policy_id="PE-LEY29733")
+    response = client.post(f"/api/casos/{package['case_id']}/prorroga",
+                           json={"right": "access", "reason": "Complejidad", "reviewer": "DPO"})
+    assert response.status_code == 200
+    extension = response.json()["deadlines"]["access"]["extension"]
+    assert datetime.fromisoformat(extension["decided_at_utc"]).utcoffset() == timedelta(0)
+    assert extension["decided_at_utc"].startswith(extension["decided_at"])

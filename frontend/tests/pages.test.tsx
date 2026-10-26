@@ -38,7 +38,8 @@ const POLICY = {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mocks.health.mockResolvedValue({ status: "ok", today: "2030-01-02" });
+  // 03:30 UTC del día 2 son las 22:30 del día 1 en Perú (UTC−5).
+  mocks.health.mockResolvedValue({ status: "ok", now: "2030-01-02T03:30:00+00:00" });
   mocks.orgPolicy.mockResolvedValue(POLICY);
 });
 
@@ -60,14 +61,15 @@ describe("límites de error", () => {
 });
 
 describe("Nueva solicitud", () => {
-  it("propone como fecha de recepción la de la API, no la del navegador", async () => {
+  it("propone como recepción el día de hoy en la zona del navegador, contado desde el reloj UTC de la API", async () => {
+    // El día se calcula en la zona del proceso de pruebas (fijada en tests/setup.ts a America/Lima).
     render(<NewRequestPage />);
-    await waitFor(() => expect(screen.getByLabelText("Fecha de recepción")).toHaveValue("2030-01-02"));
+    await waitFor(() => expect(screen.getByLabelText("Fecha de recepción")).toHaveValue("2030-01-01"));
   });
 
   it("respeta la fecha que elige la persona", async () => {
     render(<NewRequestPage />);
-    await waitFor(() => expect(screen.getByLabelText("Fecha de recepción")).toHaveValue("2030-01-02"));
+    await waitFor(() => expect(screen.getByLabelText("Fecha de recepción")).toHaveValue("2030-01-01"));
     const input = screen.getByLabelText("Fecha de recepción");
     await userEvent.clear(input);
     await userEvent.type(input, "2030-01-05");

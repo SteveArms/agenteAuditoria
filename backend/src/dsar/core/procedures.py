@@ -43,6 +43,12 @@ def _require_open(package: dict[str, Any]) -> None:
         raise TransitionError(f"No se admite este tramite en estado {package['status']}.")
 
 
+def ensure_exportable(package: dict[str, Any]) -> None:
+    """Un expediente con la identidad sin verificar no se exporta: aún no hay nada entregable."""
+    if (package.get("identity_verification") or {}).get("status") != "verified":
+        raise TransitionError("No se exporta un expediente con la identidad sin verificar.")
+
+
 def _shift_deadlines(package: dict[str, Any], days: int, profile: dict[str, Any], right: str | None = None) -> None:
     calendar = holidays(profile)
     for name, item in package["deadlines"].items():

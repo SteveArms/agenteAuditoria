@@ -19,7 +19,7 @@ pnpm run test:e2e                 # API real con BD temporal + build de producci
 |---|---|
 | Armazón (`layout.tsx`) | Navegación lateral; estado de la API y de Ollama; aviso «RAG en modo BM25» con su `fallback_reason` cuando no hay modelo denso; selector del modo de respuesta (guiado, Ollama, Gemini, Claude Code) y del modelo local. El modo se recuerda en `localStorage` |
 | `/` | Los 7 casos de demostración del catálogo, cada uno con derechos, perfil, identidad, lección y estado esperado. «Cargar caso» lo registra por la API y abre el expediente |
-| `/solicitudes/nueva` | Formulario: titular (identificador sintético), perfil, derechos (uno o varios; los que el perfil no admite aparecen deshabilitados según `supported_rights` del catálogo), fecha de recepción, identidad verificada (simulación) y descripción |
+| `/solicitudes/nueva` | Formulario: titular (identificador sintético), perfil, derechos (uno o varios; los que el perfil no admite aparecen deshabilitados según `supported_rights` del catálogo), fecha de recepción (por defecto, hoy en la zona horaria del navegador, contado desde el reloj UTC de la API), identidad verificada (simulación) y descripción |
 | `/casos` | Bandeja ordenada por vencimiento más cercano, con filtro por estado |
 | `/casos/[id]` | Estado; decisión humana si existe; plazos por derecho con el plazo legal cuando la política lo acorta, base legal, prórroga y suspensión; identidad y motivos HITL con el aprobador; registros con `source_system`/`record_id`, campos de terceros y confidenciales retirados y restricciones; acciones propuestas con la etiqueta fija **«No ejecutada»**; rastro de auditoría; hashes SHA-256; controles ISO/IEC 27701 aplicados (`GET /api/casos/{id}/controles`); fuentes RAG con `fallback_reason` |
 | `/casos/[id]/revision` | Borrador inicial (estructura del motor); «Redactar con el asistente» con el modo elegido; editor Markdown con vista previa y avisos de acción ejecutada (`POST /api/borradores/avisos`); revisión simulada; prórroga del art. 71; **panel de decisión humana**; exportación. Tras decidir, el borrador queda en solo lectura y se muestran los handoffs |
@@ -67,3 +67,9 @@ pnpm run test:e2e                 # API real con BD temporal + build de producci
 Las pruebas e2e arrancan la API real (`scripts/e2e-backend.mjs`, BD en `frontend/.e2e-data/`, Ollama
 apagado a propósito, modo guiado) y el frontend en modo producción. Usan el Chrome instalado
 (`channel: "chrome"`), así que no descargan navegadores.
+
+## Fechas y horas
+
+Los instantes que devuelve la API (UTC) se muestran en la zona horaria del navegador con su desfase, por ejemplo
+«25/10/2026 22:01 (UTC−5)» en Perú; desde otro país se ve la hora de allí. Afecta a la decisión humana, la prórroga
+y la bitácora de modelos. Las fechas límite y de recepción son días y no se convierten.

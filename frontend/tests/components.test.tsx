@@ -192,3 +192,21 @@ describe("MotivosHitl", () => {
     expect(block).not.toHaveTextContent("Requiere aprobación humana");
   });
 });
+
+describe("TablaPlazos", () => {
+  const base = { days: 15, day_type: "business", deadline_at: "2026-12-07", legal_deadline_at: "2026-12-16", legal_days: 15 };
+
+  it("muestra quién y cuándo decidió la prórroga, en la hora del navegador", async () => {
+    const { TablaPlazos } = await import("@/components/TablaPlazos");
+    const extension = { decided_by: "Oficial DPO", decided_at: "2026-10-26", decided_at_utc: "2026-10-26T03:01:37+00:00" };
+    render(<TablaPlazos deadlines={{ access: { ...base, extended: true, extension } as never }} nearest="2026-12-07" />);
+    expect(screen.getByTestId("nota-prorroga")).toHaveTextContent("Decidida por Oficial DPO el 25/10/2026 22:01 (UTC−5)");
+  });
+
+  it("en expedientes anteriores solo muestra el día, aclarando que es UTC", async () => {
+    const { TablaPlazos } = await import("@/components/TablaPlazos");
+    const extension = { decided_by: "Oficial DPO", decided_at: "2026-10-26" };
+    render(<TablaPlazos deadlines={{ access: { ...base, extended: true, extension } as never }} nearest="2026-12-07" />);
+    expect(screen.getByTestId("nota-prorroga")).toHaveTextContent("el 2026-10-26 (UTC)");
+  });
+});

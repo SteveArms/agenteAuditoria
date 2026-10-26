@@ -329,7 +329,7 @@ class HealthResponse(BaseModel):
     status: str
     version: str
     environment: str
-    today: str
+    now: str
     rag: RagStatus
 
 

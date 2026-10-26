@@ -9,7 +9,7 @@ import { Icon } from "@/components/Icon";
 import { Loading, Notice } from "@/components/Notice";
 import { useCatalog } from "@/components/Providers";
 import { api, errorMessage } from "@/lib/api";
-import { demoRequest, type DemoCase } from "@/lib/requests";
+import { demoRequest, today, type DemoCase } from "@/lib/requests";
 
 export default function HomePage() {
   const { catalog, error, rightLabel, profileLabel } = useCatalog();
@@ -21,9 +21,9 @@ export default function HomePage() {
     setBusy(demo.id);
     setFailure(undefined);
     try {
-      // La recepción lleva la fecha de la API, la misma que usa el motor para los plazos.
-      const { today } = await api.health();
-      const created = await api.createCase(demoRequest(demo, today));
+      // La recepción es el día de hoy en la zona del navegador, contado desde el reloj UTC de la API.
+      const { now } = await api.health();
+      const created = await api.createCase(demoRequest(demo, today(now)));
       router.push(`/casos/${created.case.case_id}`);
     } catch (reason) {
       setFailure(errorMessage(reason));

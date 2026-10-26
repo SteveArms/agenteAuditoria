@@ -15,6 +15,7 @@ import { TablaPlazos } from "@/components/TablaPlazos";
 import { TablaRegistros } from "@/components/TablaRegistros";
 import { api } from "@/lib/api";
 import { useApi } from "@/lib/hooks";
+import { formatInstant } from "@/lib/time";
 
 export default function CasePage() {
   const { id } = useParams<{ id: string }>();
@@ -41,7 +42,7 @@ export default function CasePage() {
       </header>
       {pkg.human_decision && (
         <Notice kind={pkg.human_decision.decision === "APPROVED" ? "ok" : "info"}>
-          Decisión humana: <strong>{pkg.human_decision.decision}</strong> por {pkg.human_decision.reviewer} ({pkg.human_decision.at}): {pkg.human_decision.note}
+          Decisión humana: <strong>{pkg.human_decision.decision}</strong> por {pkg.human_decision.reviewer} ({formatInstant(pkg.human_decision.at)}): {pkg.human_decision.note}
         </Notice>
       )}
 

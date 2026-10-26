@@ -19,7 +19,7 @@ python -m uvicorn dsar.api.main:app --host 127.0.0.1 --port 8000
 
 | Método y ruta | Servicio | Códigos |
 |---|---|---|
-| `GET /api/sistema/salud` | `system.health`: versión, fecha de la API (`today`, la que usa el motor) y estado del RAG (`fallback_reason`) | 200 |
+| `GET /api/sistema/salud` | `system.health`: versión, instante actual de la API en UTC (`now`) y estado del RAG (`fallback_reason`) | 200 |
 | `GET /api/sistema/modelos` | `system.models`: proveedores y modelos de Ollama | 200 (lista vacía + `reason` si Ollama no responde) |
 | `GET /api/catalogo` | `catalog.catalog`: 7 casos de demostración, derechos, perfiles, estados, preguntas rápidas | 200 |
 | `POST /api/casos` | `cases.register` | 201 · 422 |
@@ -30,8 +30,8 @@ python -m uvicorn dsar.api.main:app --host 127.0.0.1 --port 8000
 | `POST /api/borradores/avisos` | `drafting.warnings`: frases que afirman acciones ejecutadas | 200 · 422 |
 | `POST /api/casos/{id}/revision` | `decisions.review`: revisión simulada (queda registrada con `simulated: true`); **no cambia `status`** | 200 · 404 · 422 |
 | `POST /api/casos/{id}/decision` | `decisions.decide`: única vía a `APPROVED`/`REJECTED`/`CANCELLED`; genera handoffs. Expediente, decisión y handoffs se guardan en una sola transacción | 200 · 404 · 409 · 422 |
-| `POST /api/casos/{id}/prorroga` | `decisions.extend`: prórroga del art. 71 | 200 · 404 · 409 · 422 |
-| `POST /api/casos/{id}/exportar` | `export.export_case` → `DSAR_EXPORT_DIR/<id>/` | 200 · 404 · 422 |
+| `POST /api/casos/{id}/prorroga` | `decisions.extend`: prórroga del art. 71; registra el día (`decided_at`, UTC, el que valida el núcleo) y el instante (`decided_at_utc`) para que la interfaz lo muestre en la zona del navegador | 200 · 404 · 409 · 422 |
+| `POST /api/casos/{id}/exportar` | `export.export_case` → `DSAR_EXPORT_DIR/<id>/`; con la identidad sin verificar responde 409 (`core.procedures.ensure_exportable`) | 200 · 404 · 409 · 422 |
 | `POST /api/chat` | `chat.ask`: alcance → filtro → enrutador → RAG → LLM; registra la llamada | 200 · 404 · 422 · 502 |
 | `GET /api/plazos?derechos=&recepcion=&perfil=` | `cases.deadlines` → `core.engine.standalone_deadlines` | 200 · 422 |
 | `GET /api/rag/buscar?q=&top_k=` | `system.search_knowledge` (`top_k` 1–5) | 200 · 422 |
@@ -39,7 +39,7 @@ python -m uvicorn dsar.api.main:app --host 127.0.0.1 --port 8000
 | `PUT /api/organizacion/politica` | `org_policy.save`: valida y archiva la versión anterior en `config/historial/` | 200 · 422 |
 | `GET /api/auditoria/llm?limite=` | `system.llm_log`: bitácora de llamadas a modelos, sin texto de prompt ni respuesta | 200 · 422 |
 | `GET /api/auditoria/skill` | `system.skill_fingerprint`: SHA-256 de `SKILL.md` | 200 |
-| `GET /api/handoffs?caso=` | `system.handoffs`: handoffs sin datos personales | 200 · 422 |
+| `GET /api/handoffs?caso=` (los parámetros no declarados se rechazan con 422, igual que en `/casos`, `/plazos` y `/rag/buscar`) | `system.handoffs`: handoffs sin datos personales | 200 · 422 |
 
 `{id}` sigue el patrón fijo `^DSAR-(API|MCP)-[0-9A-F]{12}$` en toda ruta y en la exportación. Un
 identificador que no lo cumple da 422; un `..%2F` ni siquiera coincide con una ruta (404). En ningún
@@ -95,3 +95,9 @@ Las respuestas tienen modelos Pydantic (`CasePackage`, `CaseCreated`, `DecisionR
 `ChatResponse`…) para que `openapi-typescript` genere los tipos del frontend en la fase 4. Las
 respuestas reproducen el diccionario del servicio, sin añadir claves opcionales ausentes
 (`response_model_exclude_unset`): el expediente que devuelve la API es el mismo que se guardó.
+
+## Fechas y horas
+
+La API trabaja siempre en **UTC**: los instantes (`generated_at`, `human_decision.at`, `decided_at_utc`, `now`) llevan
+desfase `+00:00` y los días de los plazos se cuentan desde la fecha de recepción. La conversión a la zona horaria de
+quien mira (en Perú, UTC−5) la hace el navegador (`frontend/lib/time.ts`); los datos y las exportaciones no cambian.

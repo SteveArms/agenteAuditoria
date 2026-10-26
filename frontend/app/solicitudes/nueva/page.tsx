@@ -17,10 +17,10 @@ export default function NewRequestPage() {
   const [principal, setPrincipal] = useState("person-001");
   const [rights, setRights] = useState<Right[]>(["access"]);
   const [profileId, setProfileId] = useState("PE-LEY29733");
-  // Por defecto, la fecha de la API (la que usa el motor); la persona puede cambiarla.
+  // Por defecto, hoy en la zona del navegador calculado desde el reloj UTC de la API; la persona puede cambiarlo.
   const health = useApi(api.health);
   const [chosenDate, setReceived] = useState<string>();
-  const received = chosenDate ?? health.data?.today ?? today();
+  const received = chosenDate ?? today(health.data?.now);
   const [verified, setVerified] = useState(false);
   const [text, setText] = useState("");
   const [error, setError] = useState<string>();

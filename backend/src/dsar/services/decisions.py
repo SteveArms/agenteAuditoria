@@ -52,4 +52,6 @@ def extend(ctx: ServiceContext, case_id: str, right: str, reason: str, reviewer:
            days: int | None = None) -> dict[str, Any]:
     """Prórroga del art. 71, decidida por una persona en la fecha de hoy."""
     extended = extend_deadline(cases.get(ctx, case_id), ctx.profiles, right, reason, reviewer, ctx.today(), days)
+    # La fecha del núcleo es un día; el instante UTC permite a la interfaz mostrarlo en la zona de quien lo mira.
+    extended["deadlines"][right]["extension"]["decided_at_utc"] = ctx.now().isoformat()
     return cases.save(ctx, extended)

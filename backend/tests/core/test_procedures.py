@@ -10,6 +10,7 @@ from dsar.core.errors import CaseInputError, TransitionError
 from dsar.core.procedures import (
     CANCELLATION_REASON,
     apply_human_decision,
+    ensure_exportable,
     extend_deadline,
     observe_request,
     propose_cancellation,
@@ -231,3 +232,11 @@ def test_decided_case_is_closed_to_new_procedures(pe_case, profiles):
         extend_deadline(decided, profiles, "access", "Motivo", REVIEWER, date(2026, 10, 20))
     with pytest.raises(TransitionError):
         request_additional_information(decided, profiles, date(2026, 10, 5), "Dato", REVIEWER)
+
+
+def test_unverified_identity_cannot_be_exported(build, request_fixture, pe_case):
+    ensure_exportable(pe_case)  # identidad verificada: se puede exportar
+    pending = build(request_fixture("identity-pending"))
+    assert pending["identity_verification"]["status"] != "verified"
+    with pytest.raises(TransitionError):
+        ensure_exportable(pending)

@@ -6,7 +6,7 @@ from typing import Any
 
 from fastapi import APIRouter, Query, status
 
-from dsar.api.deps import CaseId, Ctx
+from dsar.api.deps import CaseId, Ctx, strict_query
 from dsar.api.schemas import (
     CaseCreate,
     CaseCreated,
@@ -34,7 +34,8 @@ def create_case(body: CaseCreate, ctx: Ctx) -> dict[str, Any]:
     return cases.register(ctx, body.model_dump(mode="json"))
 
 
-@router.get("", response_model=list[CaseRow], response_model_exclude_unset=True)
+@router.get("", response_model=list[CaseRow], response_model_exclude_unset=True,
+            dependencies=[strict_query("estado")])
 def list_cases(ctx: Ctx, estado: str | None = Query(default=None, max_length=30)) -> list[dict[str, Any]]:
     return cases.list_cases(ctx, estado)
 
