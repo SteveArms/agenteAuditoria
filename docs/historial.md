@@ -242,3 +242,20 @@ Nuevo: `frontend/e2e/hora-y-politica.spec.ts` (8 pruebas: hora local y zonas, po
 error de pantalla, fuentes del chat, borrador hostil inerte, teclado y un solo `<h1>`; falla si hay errores de
 consola o violaciones de CSP). `playwright.config.ts` acepta `PLAYWRIGHT_CHANNEL` (vacío = Chromium de la caché).
 Resultado: `pnpm run test:e2e` 16 passed; `pytest -q` 359 passed; `pnpm run test` 50 passed.
+
+## v5 — relevancia de las fuentes por similitud y fecha UTC para el modelo (2026-10-25)
+
+- **Relevancia adecuada a lo que se muestra.** Las etiquetas «Relevancia alta» salían del puntaje RRF, casi plano: los
+  dos primeros fragmentos eran siempre «alta» aunque el segundo no tuviera relación (p. ej. el esquema JSON del caso
+  para «¿Qué es una solicitud DSAR?»). Ahora `rag/relevance.py` calcula `similarity` y `relevance` por fragmento
+  (coseno absoluto, reforzado por la coincidencia con BM25); el chat muestra los de nivel alto o medio y siempre el
+  primero. La interfaz usa el nivel de la API (`relevanceOf`). Umbrales fijados con `rag-eval.json` y comprobados en los
+  reservados; medición con un conjunto nuevo (`rag-eval-fuentes.json`, `--sources`): misma cobertura (13/14), 1,93
+  fuentes por pregunta (antes 2,57) y las «alta» responden la pregunta en 12 de 13 casos. Mediciones de recuperación
+  (hit@k, MRR) sin cambios.
+- **Fecha para el modelo.** Los hechos que recibe el modelo incluyen `fecha_actual_utc` y las reglas piden no marcar
+  como inconsistente una fecha por diferencia horaria. Antes, Claude Code (que usa su reloj local) calificaba de
+  inconsistente la prórroga decidida «el 26» cuando en Perú aún era 25. Comprobado en el navegador: ya no lo menciona.
+- La regla `relevant_chunks` pasó a `rag/relevance.py` (`visible_chunks`): `rag` no puede importar `assistant`
+  (lo detectó `test_architecture.py`).
+- Pruebas: `pytest -q` 365 passed; `pnpm run test` 52 passed; Playwright 16 passed.

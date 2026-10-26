@@ -154,6 +154,8 @@ class RagChunk(Output):
     section: str
     sha256: str
     excerpt: str
+    similarity: float | None = None
+    relevance: Literal["alta", "media", "baja"] | None = None
 
 
 class RagContext(Output):

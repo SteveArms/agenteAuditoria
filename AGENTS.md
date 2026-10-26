@@ -200,6 +200,7 @@ python tests/golden/generate_golden.py --v4 <ruta-a-PROYECTO>   # regenera las r
 python -m dsar.cli --scenario access --output-dir salidas/access   # fase 1 (escenarios: access, pending, erasure, pe-combined)
 python -m dsar.rag.retrieve --query "identidad pendiente" --top-k 3   # fase 2 (--download-model la primera vez)
 python -m dsar.rag.evaluate --detail                  # fase 2: hit@k y MRR del RAG
+python -m dsar.rag.evaluate --sources --detail        # coherencia de las fuentes del chat (conjunto nuevo)
 python -m dsar.assistant.evaluate                     # fase 2: filtro, alcance y enrutador
 python -m uvicorn dsar.api.main:app --host 127.0.0.1 --port 8000      # fase 3
 python -m dsar.mcp.server                             # fase 3

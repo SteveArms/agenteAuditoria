@@ -959,6 +959,10 @@ export interface components {
             sha256: string;
             /** Excerpt */
             excerpt: string;
+            /** Similarity */
+            similarity?: number | null;
+            /** Relevance */
+            relevance?: ("alta" | "media" | "baja") | null;
         } & {
             [key: string]: unknown;
         };

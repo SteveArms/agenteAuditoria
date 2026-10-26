@@ -94,11 +94,35 @@ Variables de entorno: `OLLAMA_URL`, `OLLAMA_MODEL`, `GEMINI_API_KEY`, `GEMINI_MO
 
 ### Fuentes de una respuesta
 
-- Se descartan los fragmentos con menos del 60 % del mejor puntaje (`MIN_RELATIVE_SCORE`).
+- Cada fragmento recuperado lleva `similarity` (coseno con la pregunta) y `relevance` (`alta`, `media`, `baja`), que
+  calcula `rag/relevance.py`. El puntaje RRF solo ordena: el primero y el segundo apenas se distinguen (p. ej. 0,0328
+  y 0,0323), así que no sirve para decir si un fragmento responde la pregunta.
+- Niveles: **alta** si coseno ≥ 0,58, o si coseno ≥ 0,52 y además es (casi) el mejor por BM25 (≥ 0,9 del mejor);
+  **media** si coseno ≥ 0,52; **baja** si no. Sin embeddings (respaldo BM25) se usa el puntaje relativo al mejor.
+- El chat muestra los de nivel alto o medio y, siempre, el primero con su nivel real (nunca se queda sin fundamento).
+- Los umbrales se fijaron con `rag-eval.json` (195 fragmentos recuperados en los tres conjuntos de evaluación; los
+  reservados se usaron solo para comprobar que los niveles se mantienen): fragmentos etiquetados como respuesta, por
+  nivel, en el conjunto de desarrollo / en los reservados: alta 28/32 · 17/20, media 5/21 · 3/9, baja 8/55 · 12/58.
 - Las respuestas que salen del expediente o del motor (plazos, resumen, borrador) no listan fuentes.
 - En modo guiado, las fuentes son los fragmentos mostrados en la respuesta. Con un modelo, las que cita con
   `[chunk_id]`; en consultas normativas (T2) sin citas, las recuperadas relevantes.
 - La pregunta sobre las fuentes se responde sin modelo con las citadas en la última respuesta del asistente.
+
+### Coherencia de las fuentes con la pregunta (`rag-eval-fuentes.json`)
+
+Conjunto **nuevo** de 14 preguntas, no usado para fijar los umbrales: por pregunta, los fragmentos que la responden y
+fragmentos sin relación que no deben verse. `python -m dsar.rag.evaluate --sources --detail`.
+
+| | Regla anterior (RRF ≥ 60 % del mejor) | Relevancia por similitud |
+|---|---|---|
+| Se muestra la fuente que responde | 13/14 | 13/14 |
+| Fragmentos sin relación mostrados | 2 | 2 (etiquetados «media», nunca «alta») |
+| Fuentes por pregunta | 2,57 | 1,93 |
+| Fuentes mostradas como «alta» | todas | 12 de 13 responden la pregunta |
+
+Límite: la recuperación sigue fallando en 1 de 14 («¿Se puede cobrar…?» no trae el fragmento de gratuidad entre los
+tres primeros), y algún fragmento ajeno con tema cercano (`case-schema-01` para «¿Qué es una solicitud DSAR?») sigue
+apareciendo, ahora como «media». Es un límite del corpus pequeño, no de la etiqueta.
 
 ## Mediciones v4 frente a v5
 

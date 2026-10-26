@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from datetime import date
 
 import pytest
 
@@ -75,6 +76,17 @@ def test_cloud_providers_never_receive_history(ask, build, request_fixture):
     _, local = ask("¿Cuál es el plazo de este expediente?", package, mode="ollama", history=history)
     assert cloud.calls[0]["history"] is None
     assert local.calls[0]["history"] == history
+
+
+def test_the_model_receives_todays_date_in_utc(ask, build, request_fixture):
+    """Sin la fecha de referencia, el modelo usa su reloj local y marca como inconsistente una fecha UTC del expediente."""
+    package = build(request_fixture("erasure"))
+    _, provider = ask("¿Por qué este caso requiere revisión humana?", package, today=date(2026, 10, 26))
+    call = provider.calls[0]
+    assert json.loads(call["user"])["fecha_actual_utc"] == "2026-10-26"
+    assert "fecha_actual_utc" in call["system"]
+    _, without = ask("¿Qué exige ISO 27701 sobre el acceso?")
+    assert "fecha_actual_utc" not in json.loads(without.calls[0]["user"])
 
 
 def test_model_errors_are_propagated_not_replaced(ask):

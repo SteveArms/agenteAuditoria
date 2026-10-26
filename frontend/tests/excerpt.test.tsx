@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { FuentesCitadas } from "@/components/FuentesCitadas";
 import { Markdown } from "@/components/Markdown";
 import type { RagChunk } from "@/lib/api";
-import { formatJson, linkCitations, parseExcerpt, relevance, splitAnswer } from "@/lib/excerpt";
+import { formatJson, linkCitations, parseExcerpt, relevance, relevanceOf, splitAnswer } from "@/lib/excerpt";
 
 // Fragmentos con la forma real del backend: saltos de línea aplanados.
 const TABLE = "Se cuentan desde el día siguiente (art. 69). | Derecho | Plazo | Base | |---|---|---| "
@@ -135,5 +135,19 @@ describe("FuentesCitadas", () => {
     expect(card.open).toBe(false);
     await user.click(screen.getByRole("link", { name: "Fuente 1" }));
     expect(card.open).toBe(true);
+  });
+});
+
+describe("relevanceOf", () => {
+  it("usa el nivel de la API, que sale de la similitud con la pregunta", () => {
+    // Puntajes de fusión casi iguales: por puntaje serían los dos «Alta», la API distingue.
+    expect(relevanceOf({ relevance: "alta", score: 0.0328, rank: 1 }, 0.0328)).toEqual({ level: 3, label: "Alta" });
+    expect(relevanceOf({ relevance: "media", score: 0.0323, rank: 2 }, 0.0328)).toEqual({ level: 2, label: "Media" });
+    expect(relevanceOf({ relevance: "baja", score: 0.0323, rank: 3 }, 0.0328)).toEqual({ level: 1, label: "Baja" });
+  });
+
+  it("sin nivel de la API (expedientes anteriores) vuelve al cálculo por puntaje", () => {
+    expect(relevanceOf({ score: 0.01, rank: 3 }, 0.0328)).toEqual({ level: 1, label: "Baja" });
+    expect(relevanceOf({ relevance: null, score: 0.0328, rank: 1 }, 0.0328)).toEqual({ level: 3, label: "Alta" });
   });
 });

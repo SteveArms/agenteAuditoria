@@ -239,6 +239,17 @@ export type Relevance = { level: 1 | 2 | 3; label: string };
  * Relevancia relativa al mejor fragmento de la misma respuesta. Los puntajes (RRF, BM25 o coseno)
  * no son probabilidades, así que no se muestran como porcentaje.
  */
+const LEVELS: Record<string, Relevance> = {
+  alta: { level: 3, label: "Alta" },
+  media: { level: 2, label: "Media" },
+  baja: { level: 1, label: "Baja" },
+};
+
+/** Nivel que calcula la API (similitud con la pregunta); solo si falta, el relativo al mejor puntaje. */
+export function relevanceOf(chunk: { relevance?: string | null; score: number; rank: number }, best: number): Relevance {
+  return (chunk.relevance ? LEVELS[chunk.relevance] : undefined) ?? relevance(chunk.score, best, chunk.rank);
+}
+
 export function relevance(score: number, best: number, rank: number): Relevance {
   const ratio = best > 0 ? score / best : 0;
   if (rank === 1 || ratio >= 0.85) return { level: 3, label: "Alta" };

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 
-from dsar.assistant.answer import MIN_RELATIVE_SCORE, answer, relevant_chunks
+from dsar.assistant.answer import answer, relevant_chunks
 from dsar.assistant.query import build_query, case_terms
 from dsar.rag.lexical import LEXICAL_DEFAULT
 from dsar.rag.retrieve import retrieve
@@ -22,8 +22,9 @@ def guided(profiles, question, package=None, history=None, retriever=bm25):
                   history=history, retriever=retriever)
 
 
-def hit(chunk_id, score):
-    return {"chunk_id": chunk_id, "source": "x.md", "section": "S", "score": score, "excerpt": "texto"}
+def hit(chunk_id, rank=1, relevance="alta"):
+    return {"chunk_id": chunk_id, "rank": rank, "source": "x.md", "section": "S", "score": 0.03, "excerpt": "texto",
+            "relevance": relevance}
 
 
 def test_query_adds_rights_and_policy_but_never_case_data(build, request_fixture):
@@ -48,11 +49,13 @@ def test_the_retriever_receives_the_case_aware_query(profiles, build, request_fi
     assert seen == [build_query("¿Qué es una solicitud DSAR?", package)]
 
 
-def test_relevant_chunks_drop_weak_tails():
-    chunks = [hit("a-01", 0.0328), hit("a-02", 0.0315), hit("a-03", 0.0164)]
+def test_relevant_chunks_keep_high_and_medium_and_always_the_first():
+    chunks = [hit("a-01", 1, "media"), hit("a-02", 2, "alta"), hit("a-03", 3, "baja")]
     assert [chunk["chunk_id"] for chunk in relevant_chunks(chunks)] == ["a-01", "a-02"]
-    assert 0.0164 / 0.0328 < MIN_RELATIVE_SCORE
-    assert relevant_chunks([]) == [] and relevant_chunks([hit("a-01", 0)]) == []
+    # El primero se muestra siempre, con su nivel real (aquí baja), para no quedarse sin fundamento.
+    weak = [hit("b-01", 1, "baja"), hit("b-02", 2, "baja")]
+    assert [chunk["chunk_id"] for chunk in relevant_chunks(weak)] == ["b-01"]
+    assert relevant_chunks([]) == []
 
 
 def test_engine_answers_do_not_list_filler_sources(profiles, build, request_fixture):

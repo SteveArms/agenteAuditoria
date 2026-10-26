@@ -15,6 +15,7 @@ from typing import Any
 from dsar.paths import FIXTURES_DIR
 from dsar.rag.dense import DenseUnavailable
 from dsar.rag.lexical import LEXICAL_VARIANTS
+from dsar.rag.relevance import visible_chunks
 from dsar.rag.retrieve import search
 from dsar.rag.store import load_index
 
@@ -67,12 +68,41 @@ def measure(methods: tuple[str, ...] = METHODS, top_k: int = 3,
     return results
 
 
+def evaluate_sources(path: Path | None = None, method: str = "hybrid", top_k: int = 3) -> dict[str, Any]:
+    """Coherencia de las fuentes que muestra el chat: con `rag-eval-fuentes.json`, ¿aparece la que responde y no las ajenas?
+
+    Aplica el mismo filtro que el chat (`visible_chunks`) sobre lo recuperado.
+    """
+    index = load_index()
+    queries = json.loads((path or FIXTURES_DIR / "rag-eval-fuentes.json").read_text(encoding="utf-8"))["queries"]
+    rows = []
+    for item in queries:
+        shown = [hit["chunk_id"] for hit in visible_chunks(search(item["query"], index, top_k, method))]
+        rows.append({"id": item["id"], "query": item["query"], "shown": shown,
+                     "answered": any(base_chunk_id(c) in item["answers"] for c in shown),
+                     "unrelated_shown": [c for c in shown if base_chunk_id(c) in item["unrelated"]]})
+    total = len(rows) or 1
+    return {"n": len(rows), "answered": sum(r["answered"] for r in rows) / total,
+            "unrelated_shown": sum(len(r["unrelated_shown"]) for r in rows),
+            "avg_sources": sum(len(r["shown"]) for r in rows) / total, "rows": rows}
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--eval", type=Path, default=FIXTURES_DIR / "rag-eval.json")
     parser.add_argument("--top-k", type=int, default=3)
     parser.add_argument("--detail", action="store_true", help="Lista las consultas que fallan")
+    parser.add_argument("--sources", action="store_true", help="Mide las fuentes que muestra el chat (rag-eval-fuentes.json)")
     args = parser.parse_args(argv)
+    if args.sources:
+        result = evaluate_sources(top_k=args.top_k)
+        print(f"preguntas {result['n']} · con la fuente que responde {result['answered']:.0%} · "
+              f"fuentes ajenas mostradas {result['unrelated_shown']} · fuentes por pregunta {result['avg_sources']:.2f}")
+        if args.detail:
+            for row in result["rows"]:
+                flag = "" if row["answered"] and not row["unrelated_shown"] else "  <-- revisar"
+                print(f"  {row['id']} {row['query']!r} -> {row['shown']} ajenas={row['unrelated_shown']}{flag}")
+        return 0
     queries = load_queries(args.eval)
     index = load_index()
     key = f"hit@{args.top_k}"

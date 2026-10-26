@@ -17,6 +17,7 @@ from dsar.paths import display_path
 from dsar.rag import dense
 from dsar.rag.corpus import DEFAULT_CORPUS
 from dsar.rag.dense import DenseUnavailable
+from dsar.rag.relevance import annotate
 from dsar.rag.lexical import (
     LEXICAL_DEFAULT,
     LEXICAL_MODEL_NAME,
@@ -41,6 +42,12 @@ METHOD_LABELS = {
 LEXICAL_LABEL = "Busqueda lexica BM25 con raices, sinonimos del dominio y titulos de seccion"
 
 
+def chunk_similarities(query: str, index: dict[str, Any]) -> dict[str, float]:
+    """Coseno de la consulta con cada fragmento (absoluto: sirve para decir si un fragmento responde)."""
+    scores = dense_vectors(index) @ dense.encode_query(query)
+    return {chunk["chunk_id"]: float(score) for chunk, score in zip(index["chunks"], scores)}
+
+
 def dense_ranking(query: str, index: dict[str, Any]) -> list[tuple[float, dict[str, Any]]]:
     matrix = dense_vectors(index)
     similarities = matrix @ dense.encode_query(query)
@@ -58,7 +65,8 @@ def dense_relevance(query: str, corpus_dir: Path = DEFAULT_CORPUS, store_dir: Pa
 def dense_search(query: str, index: dict[str, Any], top_k: int = 3) -> list[dict[str, Any]]:
     if top_k <= 0:
         raise ValueError("top_k debe ser positivo")
-    return [format_hit(rank, score, chunk) for rank, (score, chunk) in enumerate(dense_ranking(query, index)[:top_k], 1)]
+    hits = [format_hit(rank, score, chunk) for rank, (score, chunk) in enumerate(dense_ranking(query, index)[:top_k], 1)]
+    return annotate(hits, chunk_similarities(query, index))
 
 
 def hybrid_search(query: str, index: dict[str, Any], top_k: int = 3) -> list[dict[str, Any]]:
@@ -66,22 +74,26 @@ def hybrid_search(query: str, index: dict[str, Any], top_k: int = 3) -> list[dic
     if top_k <= 0:
         raise ValueError("top_k debe ser positivo")
     by_id = {chunk["chunk_id"]: chunk for chunk in index["chunks"]}
-    lexical = [hit["chunk_id"] for hit in lexical_search(query, index, CANDIDATES, LEXICAL_DEFAULT)]
+    lexical_hits = lexical_search(query, index, CANDIDATES, LEXICAL_DEFAULT)
+    lexical = [hit["chunk_id"] for hit in lexical_hits]
+    best_lexical = max((hit["score"] for hit in lexical_hits), default=0.0)
+    lexical_relative = {hit["chunk_id"]: hit["score"] / best_lexical for hit in lexical_hits} if best_lexical > 0 else {}
     semantic = [chunk["chunk_id"] for _, chunk in dense_ranking(query, index)[:CANDIDATES]]
     fused: dict[str, float] = {}
     for ranking in (lexical, semantic):
         for position, chunk_id in enumerate(ranking, 1):
             fused[chunk_id] = fused.get(chunk_id, 0.0) + 1.0 / (RRF_K + position)
     ordered = sorted(fused.items(), key=lambda item: (-round(item[1], 6), item[0]))
-    return [format_hit(rank, score, by_id[chunk_id]) for rank, (chunk_id, score) in enumerate(ordered[:top_k], 1)]
+    hits = [format_hit(rank, score, by_id[chunk_id]) for rank, (chunk_id, score) in enumerate(ordered[:top_k], 1)]
+    return annotate(hits, chunk_similarities(query, index), lexical_relative)
 
 
 def search(query: str, index: dict[str, Any], top_k: int = 3, method: str = "hybrid") -> list[dict[str, Any]]:
     """Despacha al recuperador pedido: `tfidf`, una variante BM25, `dense` o `hybrid`."""
     if method == "tfidf":
-        return tfidf_search(query, index, top_k)
+        return annotate(tfidf_search(query, index, top_k))
     if method in LEXICAL_VARIANTS:
-        return lexical_search(query, index, top_k, method)
+        return annotate(lexical_search(query, index, top_k, method))
     if method == "dense":
         return dense_search(query, index, top_k)
     if method == "hybrid":
@@ -112,7 +124,8 @@ def retrieve(
             hits, used = hybrid_search(query, index, top_k), "hybrid"
         except DenseUnavailable as exc:
             # No es un cambio silencioso: el motivo queda en el resultado y en el expediente.
-            hits, used, fallback = lexical_search(query, index, top_k, LEXICAL_DEFAULT), LEXICAL_DEFAULT, str(exc)
+            hits, used, fallback = (annotate(lexical_search(query, index, top_k, LEXICAL_DEFAULT)), LEXICAL_DEFAULT,
+                                    str(exc))
     else:
         hits = search(query, index, top_k, method)
     dense_meta = index.get("dense") if used in ("dense", "hybrid") else None

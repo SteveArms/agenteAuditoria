@@ -1,5 +1,5 @@
 import type { RagChunk } from "@/lib/api";
-import { EXCERPT_LIMIT, parseExcerpt, relevance, splitAnswer, type Block } from "@/lib/excerpt";
+import { EXCERPT_LIMIT, parseExcerpt, relevanceOf, splitAnswer, type Block } from "@/lib/excerpt";
 
 import { Markdown } from "./Markdown";
 
@@ -46,7 +46,7 @@ export function FuentesCitadas({ chunks, anchor }: { chunks: RagChunk[]; anchor:
   return (
     <ol className="source-cards" data-testid="fuentes-rag">
       {chunks.map((chunk, index) => {
-        const level = relevance(chunk.score, best, chunk.rank);
+        const level = relevanceOf(chunk, best);
         return (
           <li key={chunk.chunk_id}>
             <details className="source-card" id={anchor(index)}>

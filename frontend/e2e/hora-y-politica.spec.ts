@@ -103,6 +103,9 @@ test("«¿Qué fuentes usaste?» muestra las fuentes de la respuesta anterior", 
   await page.goto("/asistente");
   await page.getByRole("button", { name: "¿Qué es una solicitud DSAR?" }).click();
   await expect(page.getByTestId("respuesta-asistente")).toHaveCount(1);
+  // La relevancia sale de la similitud con la pregunta: la primera fuente responde la pregunta.
+  await expect(page.getByTestId("respuesta-asistente").first().getByTestId("fuentes-rag").locator(".relevance").first())
+    .toContainText("Relevancia alta");
   await page.getByRole("button", { name: "¿Qué fuentes usaste para responder?" }).click();
   await expect(page.getByTestId("respuesta-asistente")).toHaveCount(2);
   const answer = page.getByTestId("respuesta-asistente").last();

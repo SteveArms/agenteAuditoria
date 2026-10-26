@@ -31,7 +31,7 @@ export function FuentesRag({ chunks, method, fallbackReason, clean = false }: Pr
         <ul>
           {chunks.map((chunk) => (
             <li key={chunk.chunk_id}>
-              <strong>[{chunk.chunk_id}]</strong> {chunk.section} <span className="muted small">· {chunk.source} · puntaje {chunk.score}</span>
+              <strong>[{chunk.chunk_id}]</strong> {chunk.section} <span className="muted small">· {chunk.source} · puntaje {chunk.score}{chunk.relevance ? ` · relevancia ${chunk.relevance}` : ""}</span>
               <div className="small">{chunk.excerpt}</div>
             </li>
           ))}
