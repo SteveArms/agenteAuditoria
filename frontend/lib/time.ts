@@ -24,3 +24,17 @@ export function localDate(value: string | Date, timeZone?: string): string {
   const pick = (type: string) => parts.find((part) => part.type === type)?.value ?? "";
   return `${pick("year")}-${pick("month")}-${pick("day")}`;
 }
+
+/** Días enteros desde `from` (AAAA-MM-DD) hasta `to` (AAAA-MM-DD); negativo si `to` ya pasó. */
+export function daysBetween(from: string, to: string): number {
+  const day = (value: string) => Date.UTC(+value.slice(0, 4), +value.slice(5, 7) - 1, +value.slice(8, 10));
+  return Math.round((day(to) - day(from)) / 86_400_000);
+}
+
+/** «vence hoy», «en 5 días», «vencido hace 2 días»: solo muestra; el plazo lo calcula el motor. */
+export function deadlineHint(deadline: string, todayLocal: string): { text: string; overdue: boolean } {
+  const days = daysBetween(todayLocal, deadline);
+  if (days < 0) return { text: `vencido hace ${-days} ${days === -1 ? "día" : "días"}`, overdue: true };
+  if (days === 0) return { text: "vence hoy", overdue: false };
+  return { text: `en ${days} ${days === 1 ? "día" : "días"}`, overdue: false };
+}

@@ -235,6 +235,7 @@ class CaseRow(BaseModel):
     deadline_at: str
     approver: str | None
     updated_at: str
+    open: bool = True
 
 
 class DraftResponse(BaseModel):

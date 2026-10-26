@@ -67,7 +67,7 @@ test("la decisión humana y la prórroga se muestran en la hora del navegador", 
   await panel.getByRole("checkbox").check();
   await panel.getByRole("button", { name: "Registrar decisión" }).click();
   await expect(page.getByRole("heading", { name: "Decisión registrada" })).toBeVisible();
-  await expect(page.getByText(/REJECTED por Oficial de Datos Personales \(\d{2}\/\d{2}\/\d{4} \d{2}:\d{2} \(UTC−5\)\)/)).toBeVisible();
+  await expect(page.getByText(/Rechazada por Oficial de Datos Personales, el \d{2}\/\d{2}\/\d{4} \d{2}:\d{2} \(UTC\u22125\)\. Justificación: Prueba de la hora local/)).toBeVisible();
 });
 
 test("la política pide confirmación antes de guardar y Cancelar no guarda nada", async ({ page }) => {
@@ -145,4 +145,39 @@ test("el teclado llega al contenido y cada pantalla tiene un solo encabezado pri
     await page.waitForLoadState("networkidle");
     await expect(page.getByRole("heading", { level: 1 }), route).toHaveCount(1);
   }
+});
+
+test("la bandeja cuenta los días de los expedientes abiertos y no los de los decididos", async ({ page }) => {
+  const open = await loadDemo(page, "identidad-pendiente");
+  const decided = await loadDemo(page, "supresion-y-conservacion");
+  await page.goto(`/casos/${decided}/revision`);
+  const panel = page.getByTestId("panel-decision");
+  await panel.getByLabel("Persona que decide").fill("Oficial DPO");
+  await panel.getByRole("radio", { name: "Aprobar" }).check();
+  await panel.getByLabel("Justificación").fill("Procede");
+  await panel.getByRole("checkbox").check();
+  await panel.getByRole("button", { name: "Registrar decisión" }).click();
+  await expect(page.getByRole("heading", { name: "Decisión registrada" })).toBeVisible();
+  await page.goto("/casos");
+  const rowOf = (id: string) => page.getByTestId("bandeja").getByRole("row").filter({ hasText: id });
+  await expect(rowOf(open).getByTestId("dias-restantes")).toHaveText(/^(en \d+ días?|vence hoy|vencido hace \d+ días?)$/);
+  await expect(rowOf(decided).getByTestId("dias-restantes")).toHaveCount(0);
+});
+
+test("los datos se muestran en español y los handoffs indican su expediente", async ({ page }) => {
+  await loadDemo(page, "identidad-pendiente");
+  await expect(page.getByText("Identidad", { exact: true }).locator("xpath=following-sibling::dd[1]")).toContainText("pendiente");
+  const erasure = await loadDemo(page, "supresion-y-conservacion");
+  await page.goto(`/casos/${erasure}/revision`);
+  const panel = page.getByTestId("panel-decision");
+  await panel.getByLabel("Persona que decide").fill("Oficial DPO");
+  await panel.getByRole("radio", { name: "Aprobar" }).check();
+  await panel.getByLabel("Justificación").fill("Procede");
+  await panel.getByRole("checkbox").check();
+  await panel.getByRole("button", { name: "Registrar decisión" }).click();
+  await expect(page.getByText(/Aprobada por Oficial DPO, el /)).toBeVisible();
+  await page.goto("/auditoria");
+  const handoffs = page.getByTestId("handoffs");
+  await expect(handoffs.getByRole("columnheader", { name: "Caso" })).toBeVisible();
+  await expect(handoffs.getByRole("link", { name: erasure })).toHaveCount(2); // evidencia y terceros (perfil LAB-15-REVIEW)
 });

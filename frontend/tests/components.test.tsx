@@ -219,3 +219,21 @@ describe("Markdown", () => {
     expect(screen.getByRole("heading", { level: 2, name: /Carta al titular/ })).toHaveClass("letter-heading");
   });
 });
+
+describe("Handoffs", () => {
+  const item = { case_id: "DSAR-API-AAAAAAAAAAAA", to_agent: "evidencia", control_ref: "A.3.14", action: "archivar_expediente",
+                 payload: {}, requires_hitl: false, sha256: "a".repeat(64), created_at: "2026-10-25T00:00:00+00:00" };
+
+  it("indica a qué expediente pertenece cada handoff cuando se listan todos", async () => {
+    const { Handoffs } = await import("@/components/Handoffs");
+    render(<Handoffs items={[item]} showCase />);
+    expect(screen.getByRole("columnheader", { name: "Caso" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "DSAR-API-AAAAAAAAAAAA" })).toHaveAttribute("href", "/casos/DSAR-API-AAAAAAAAAAAA");
+  });
+
+  it("en la pantalla de un expediente no repite el caso", async () => {
+    const { Handoffs } = await import("@/components/Handoffs");
+    render(<Handoffs items={[item]} />);
+    expect(screen.queryByRole("columnheader", { name: "Caso" })).not.toBeInTheDocument();
+  });
+});

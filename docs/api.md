@@ -23,7 +23,7 @@ python -m uvicorn dsar.api.main:app --host 127.0.0.1 --port 8000
 | `GET /api/sistema/modelos` | `system.models`: proveedores y modelos de Ollama | 200 (lista vacía + `reason` si Ollama no responde) |
 | `GET /api/catalogo` | `catalog.catalog`: 7 casos de demostración, derechos, perfiles, estados, preguntas rápidas | 200 |
 | `POST /api/casos` | `cases.register` | 201 · 422 |
-| `GET /api/casos?estado=` | `cases.list_cases` | 200 · 422 |
+| `GET /api/casos?estado=` | `cases.list_cases`; cada fila lleva `open` (el expediente aún espera una resolución: no es un estado terminal de `core.states.TERMINAL_STATES`) | 200 · 422 |
 | `GET /api/casos/{id}` | `cases.get` | 200 · 404 · 422 |
 | `GET /api/casos/{id}/controles` | `controls.for_case`: controles ISO/IEC 27701 que cubre el expediente (descriptivo; añadido en la fase 4 para la interfaz) | 200 · 404 · 422 |
 | `POST /api/casos/{id}/borrador` | `drafting.draft` (`mode`: `guided`, `ollama`, `gemini`, `claude_code`; `letter`: en modo guiado añade la carta al titular que redacta el motor con `core.render.guided_letter`, sin LLM) | 200 · 404 · 422 · 502 |

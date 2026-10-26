@@ -45,6 +45,14 @@ def test_two_independent_signals_that_agree_raise_the_level():
     assert [item["relevance"] for item in hits] == ["alta", "media"]
 
 
+def test_visible_chunks_minimum_level():
+    from dsar.rag.relevance import visible_chunks
+    chunks = [{"chunk_id": "a", "rank": 1, "relevance": "media"}, {"chunk_id": "b", "rank": 2, "relevance": "alta"},
+              {"chunk_id": "c", "rank": 3, "relevance": "media"}, {"chunk_id": "d", "rank": 4, "relevance": "baja"}]
+    assert [c["chunk_id"] for c in visible_chunks(chunks)] == ["a", "b", "c"]
+    assert [c["chunk_id"] for c in visible_chunks(chunks, minimum="alta")] == ["a", "b"]  # el primero siempre
+
+
 def test_without_embeddings_it_falls_back_to_relative_score():
     hits = annotate([hit("a-01", 1, 10.0), hit("a-02", 2, 7.0), hit("a-03", 3, 3.0)])
     assert [item["relevance"] for item in hits] == ["alta", "media", "baja"]

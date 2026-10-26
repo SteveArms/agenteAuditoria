@@ -477,6 +477,11 @@ export interface components {
             approver: string | null;
             /** Updated At */
             updated_at: string;
+            /**
+             * Open
+             * @default true
+             */
+            open: boolean;
         };
         /** CatalogResponse */
         CatalogResponse: {

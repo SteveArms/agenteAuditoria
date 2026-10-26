@@ -125,7 +125,8 @@ def _rag_sources(package: dict[str, Any]) -> list[str]:
     if not retrieved:
         return []
     return ["", "## Fundamento recuperado por el RAG", "", *(
-        f"- [{item['chunk_id']}] `{item['source']}` — {item['section']} (relevancia {item['score']})."
+        f"- [{item['chunk_id']}] `{item['source']}` — {item['section']} "
+        f"(relevancia {item.get('relevance') or item['score']})."
         for item in retrieved
     )]
 

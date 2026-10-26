@@ -259,3 +259,27 @@ Resultado: `pnpm run test:e2e` 16 passed; `pytest -q` 359 passed; `pnpm run test
 - La regla `relevant_chunks` pasó a `rag/relevance.py` (`visible_chunks`): `rag` no puede importar `assistant`
   (lo detectó `test_architecture.py`).
 - Pruebas: `pytest -q` 365 passed; `pnpm run test` 52 passed; Playwright 16 passed.
+
+## v5 — revisión de todas las pantallas (2026-10-25)
+
+Se recorrieron con Playwright (escritorio y móvil, con casos abiertos, aprobados, rechazados y con identidad pendiente) la
+bandeja, la solicitud nueva, el detalle, la revisión, la organización y la auditoría. Lo que se vio y se corrigió:
+
+- **Fundamento del expediente con relleno.** Cada expediente guardaba los tres primeros fragmentos recuperados aunque
+  no respondieran; para un caso con identidad pendiente la pantalla mostraba la tabla completa de estados. Ahora
+  `cases.register` conserva los de relevancia **alta** (y siempre el primero); el borrador deja de imprimir el puntaje
+  de fusión como «relevancia 0.0325» y escribe el nivel (`core/render.py`). En el chat se mantiene «alta o media».
+- **Handoffs sin expediente.** En Auditoría dos filas «evidencia · archivar_expediente» no decían a qué caso
+  pertenecían. Nueva columna «Caso» con enlace (`Handoffs showCase`).
+- **Vencimientos.** La bandeja no distinguía un plazo de mañana de uno de dentro de un mes. Cada fila abierta indica
+  «en N días», «vence hoy» o «vencido hace N días» según el día del navegador; `GET /api/casos` devuelve `open`
+  (`core.states.TERMINAL_STATES`) para no contar días de los expedientes ya decididos.
+- **Textos en español.** La identidad se mostraba como `pending · demo` y la decisión como `APPROVED por … (… (UTC−5))`.
+  Ahora «pendiente · demo» y «Aprobada por X, el 25/10/2026 23:20 (UTC−5). Justificación: …» (etiquetas del catálogo).
+- **Etiquetas de `rag-eval-fuentes.json`.** `iso-control-map-04` también responde «¿Se puede cobrar…?» (dice que en Perú
+  es gratuito, art. 67); estaba mal etiquetado. Con la corrección la fuente que responde se ve en 14/14 (antes 13/14,
+  que no era un fallo de recuperación sino de la etiqueta). Fragmentos ajenos mostrados: 2 (sin cambio).
+- **No se cambió** (queda anotado): las etiquetas de los perfiles y los textos del motor sin tildes («Peru», «Politica
+  academica», «mas estricta»), porque las referencias de `tests/golden/` vienen del motor v4; el editor de la política
+  sigue siendo JSON a mano; el borrador sigue editable tras la decisión.
+- Pruebas: `pytest -q` 368 passed; `pnpm run test` 57 passed; Playwright 18 passed.

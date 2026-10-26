@@ -264,3 +264,20 @@ def test_warm_up_preloads_dense_vectors_and_guard_examples(service_ctx, monkeypa
     service_ctx.rag_method = "bm25-stem-syn-title"
     system.warm_up(service_ctx)
     assert calls == ["index"]
+
+
+def test_case_rag_context_keeps_only_fragments_that_answer(service_ctx):
+    package = register(service_ctx, "acceso-con-terceros")
+    chunks = package["rag"]["retrieved_chunks"]
+    assert chunks and chunks[0]["rank"] == 1
+    assert all(chunk["relevance"] == "alta" or chunk["rank"] == 1 for chunk in chunks)
+    assert len(chunks) <= 3
+
+
+def test_list_marks_which_cases_are_still_open(service_ctx):
+    pending = register(service_ctx, "identidad-pendiente")
+    erasure = register(service_ctx, request_types=["erasure"], policy_id="PE-LEY29733")
+    decisions.decide(service_ctx, erasure["case_id"], "Oficial DPO", "APPROVED", "Procede")
+    rows = {row["case_id"]: row for row in cases.list_cases(service_ctx)}
+    assert rows[pending["case_id"]]["open"] is True
+    assert rows[erasure["case_id"]]["open"] is False and rows[erasure["case_id"]]["status"] == "APPROVED"

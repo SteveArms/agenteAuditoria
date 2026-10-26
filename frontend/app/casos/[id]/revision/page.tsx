@@ -53,6 +53,7 @@ function ExtensionForm({ pkg, onDone }: { pkg: CasePackage; onDone: (pkg: CasePa
 
 export default function ReviewPage() {
   const { id } = useParams<{ id: string }>();
+  const { stateLabel } = useCatalog();
   const { mode, model } = useSettings();
   const caseData = useApi(() => api.getCase(id), [id]);
   const handoffs = useApi(() => api.handoffs(id), [id]);
@@ -147,8 +148,8 @@ export default function ReviewPage() {
         <section className="stack" aria-labelledby="decidido">
           <h2 id="decidido">Decisión registrada</h2>
           <Notice kind="ok">
-            {pkg.human_decision?.decision} por {pkg.human_decision?.reviewer} ({formatInstant(pkg.human_decision?.at)}): {pkg.human_decision?.note}.
-            Nada se ejecutó: las acciones siguen siendo propuestas.
+            {stateLabel(pkg.human_decision?.decision ?? "")} por {pkg.human_decision?.reviewer}, el {formatInstant(pkg.human_decision?.at)}.
+            Justificación: {pkg.human_decision?.note}. Nada se ejecutó: las acciones siguen siendo propuestas.
           </Notice>
           <h3>Handoffs a otros agentes</h3>
           <Handoffs items={handoffs.data ?? []} />

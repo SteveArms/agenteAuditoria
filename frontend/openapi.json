@@ -1749,6 +1749,11 @@
           "updated_at": {
             "type": "string",
             "title": "Updated At"
+          },
+          "open": {
+            "type": "boolean",
+            "title": "Open",
+            "default": true
           }
         },
         "type": "object",

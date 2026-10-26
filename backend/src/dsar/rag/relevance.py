@@ -43,6 +43,7 @@ def annotate(hits: list[dict[str, Any]], similarities: dict[str, float] | None =
     return hits
 
 
-def visible_chunks(chunks: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Fragmentos que responden la pregunta: los de relevancia alta o media y, siempre, el primero (con su nivel real)."""
-    return [chunk for chunk in chunks if chunk.get("relevance") != "baja" or chunk["rank"] == 1]
+def visible_chunks(chunks: list[dict[str, Any]], minimum: str = "media") -> list[dict[str, Any]]:
+    """Fragmentos que responden la pregunta: los de relevancia `minimum` o mayor y, siempre, el primero (con su nivel real)."""
+    allowed = LEVELS[: LEVELS.index(minimum) + 1]
+    return [chunk for chunk in chunks if chunk.get("relevance") in allowed or chunk["rank"] == 1]

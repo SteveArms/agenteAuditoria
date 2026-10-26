@@ -86,7 +86,7 @@ export default function AuditPage() {
       <section aria-labelledby="handoffs">
         <h2 id="handoffs">Handoffs a otros agentes del PIMS</h2>
         {handoffs.error && <Notice kind="error">{handoffs.error}</Notice>}
-        <Handoffs items={handoffs.data ?? []} />
+        <Handoffs items={handoffs.data ?? []} showCase />
       </section>
     </div>
   );

@@ -15,11 +15,12 @@ import { TablaPlazos } from "@/components/TablaPlazos";
 import { TablaRegistros } from "@/components/TablaRegistros";
 import { api } from "@/lib/api";
 import { useApi } from "@/lib/hooks";
+import { identityLabel } from "@/lib/labels";
 import { formatInstant } from "@/lib/time";
 
 export default function CasePage() {
   const { id } = useParams<{ id: string }>();
-  const { rightLabel, profileLabel } = useCatalog();
+  const { rightLabel, profileLabel, stateLabel } = useCatalog();
   const caseData = useApi(() => api.getCase(id), [id]);
   const controls = useApi(() => api.controls(id), [id]);
   const pkg = caseData.data;
@@ -42,7 +43,8 @@ export default function CasePage() {
       </header>
       {pkg.human_decision && (
         <Notice kind={pkg.human_decision.decision === "APPROVED" ? "ok" : "info"}>
-          Decisión humana: <strong>{pkg.human_decision.decision}</strong> por {pkg.human_decision.reviewer} ({formatInstant(pkg.human_decision.at)}): {pkg.human_decision.note}
+          Decisión humana: <strong>{stateLabel(pkg.human_decision.decision)}</strong> por {pkg.human_decision.reviewer},
+          el {formatInstant(pkg.human_decision.at)}. Justificación: {pkg.human_decision.note}
         </Notice>
       )}
 
@@ -54,7 +56,7 @@ export default function CasePage() {
             <dt>Derechos</dt><dd>{pkg.request_types.map(rightLabel).join(" + ")}</dd>
             <dt>Perfil</dt><dd>{profileLabel(pkg.policy.policy_id as string)}</dd>
             <dt>Recibida</dt><dd className="num">{pkg.received_at}</dd>
-            <dt>Identidad</dt><dd>{identity.status}{identity.method ? ` · ${identity.method}` : ""}</dd>
+            <dt>Identidad</dt><dd>{identityLabel(identity.status ?? "")}{identity.method ? ` · ${identity.method}` : ""}</dd>
             {organization && (
               <>
                 <dt>Organización</dt>

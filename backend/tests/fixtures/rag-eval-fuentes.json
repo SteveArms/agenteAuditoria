@@ -1,5 +1,5 @@
 {
-  "descripcion": "Conjunto NUEVO (no se usó para fijar los umbrales de relevancia): por pregunta, los fragmentos que la responden (`answers`; basta mostrar uno) y fragmentos sin relación que no deben mostrarse (`unrelated`). Mide si las fuentes del chat son coherentes con lo que se pregunta.",
+  "descripcion": "Conjunto NUEVO (no se usó para fijar los umbrales de relevancia): por pregunta, los fragmentos que la responden (`answers`; basta mostrar uno) y fragmentos sin relación que no deben mostrarse (`unrelated`). Mide si las fuentes del chat son coherentes con lo que se pregunta. Corrección de etiquetas (2026-10-25): iso-control-map-04 también responde f04 (dice que en Perú es gratuito, art. 67); estaba mal etiquetado como no respuesta.",
   "queries": [
     {
       "id": "f01",
@@ -39,7 +39,8 @@
       "id": "f04",
       "query": "¿Se puede cobrar por atender una solicitud?",
       "answers": [
-        "perfil-pe-ley29733-06"
+        "perfil-pe-ley29733-06",
+        "iso-control-map-04"
       ],
       "unrelated": [
         "workflow-and-states-02",

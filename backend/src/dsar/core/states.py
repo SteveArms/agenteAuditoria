@@ -14,6 +14,8 @@ ENGINE_FINAL_STATES = frozenset({"IDENTITY_PENDING", "REVIEW", "APPROVAL_REQUIRE
 # Solo una decisión humana registrada lleva a estos estados.
 HUMAN_ONLY_STATES = frozenset({"APPROVED", "REJECTED", "CANCELLED"})
 DECIDABLE_STATES = frozenset({"REVIEW", "APPROVAL_REQUIRED"})
+# Estados en los que el expediente ya no espera nada: no tiene sentido contar los días que le quedan.
+TERMINAL_STATES = HUMAN_ONLY_STATES | frozenset({"FULFILLED", "CLOSED", "PARTIALLY_FULFILLED"})
 # Estados abiertos en los que se admite prórroga, suspensión u observación.
 OPEN_STATES = ENGINE_FINAL_STATES
 
