@@ -1,14 +1,14 @@
 {
   "format_version": 2,
   "corpus": "knowledge/references",
-  "corpus_sha256": "6b3597f0d8862be85aff3d1eaebe3f584420e4a160966c3a7020dcf9bbc10af1",
+  "corpus_sha256": "016809e4da477bbc7edeab4c49a2f2ef13c662b084960f55a31897de63eccce7",
   "dense": {
     "model": "BAAI/bge-m3",
     "revision": "5617a9f61b028005a4858fdac845db406aefb181",
     "dimension": 1024,
     "count": 43,
     "vectors_file": "vectors.npy",
-    "vectors_sha256": "850d2bd38ead0e0114214ce6ebe13802e6ec3bb34a3b88183220c10d7895d09e"
+    "vectors_sha256": "239ffd4b1459a62608872a38eb7aaef7879c84eed01b588f246b3de933c0f58d"
   },
   "chunks": [
     {

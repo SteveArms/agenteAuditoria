@@ -71,6 +71,10 @@ def normalize(value: str) -> str:
     return "".join(char for char in decomposed if not unicodedata.combining(char))
 
 
+# Cubre el fragmento más largo del corpus (1456 caracteres); un recorte parte las tablas a mitad de fila.
+EXCERPT_CHARS = 1500
+
+
 def format_hit(rank: int, score: float, chunk: dict[str, Any]) -> dict[str, Any]:
     return {
         "rank": rank,
@@ -79,7 +83,7 @@ def format_hit(rank: int, score: float, chunk: dict[str, Any]) -> dict[str, Any]
         "source": chunk["source"],
         "section": chunk["section"],
         "sha256": chunk["sha256"],
-        "excerpt": re.sub(r"\s+", " ", chunk["text"]).strip()[:600],
+        "excerpt": re.sub(r"\s+", " ", chunk["text"]).strip()[:EXCERPT_CHARS],
     }
 
 

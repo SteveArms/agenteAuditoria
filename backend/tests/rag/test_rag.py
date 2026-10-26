@@ -82,7 +82,7 @@ def test_retrieve_keeps_the_v4_output_format(no_dense):
     assert result["vector_store"] == "rag_store/chunks.json"
     assert len(result["vector_store_sha256"]) == 64
     for rank, hit in enumerate(result["retrieved_chunks"], 1):
-        assert hit["rank"] == rank and len(hit["sha256"]) == 64 and len(hit["excerpt"]) <= 600
+        assert hit["rank"] == rank and len(hit["sha256"]) == 64 and len(hit["excerpt"]) <= 1500
 
 
 def test_auto_without_model_falls_back_to_bm25_with_reason(no_dense):

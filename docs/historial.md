@@ -167,3 +167,16 @@ Frontend Next.js en `frontend/`. Ver [interfaz.md](interfaz.md).
   `README.md`, `AGENTS.md`, `docs/interfaz.md` y `docs/fases/fase-5-produccion.md` actualizados.
 - Mismas versiones de dependencias. `pnpm run lint`, `typecheck` y `build` sin errores;
   `pnpm run test`: 14 passed; `pnpm run test:e2e`: 7 passed; `gen:api` sin cambios en los tipos.
+
+## v5 — RAG con contexto del caso y fuentes relevantes (2026-10-22, rama `mejora-rag-contextual`)
+
+- Consulta al RAG con derechos y perfil del caso (`assistant/query.py`); nunca registros ni `request_text`.
+- Fragmentación con solape (`corpus.py`, `MAX_CHARS` 1200 / `OVERLAP_CHARS` 240), sin partir tablas ni código;
+  la firma del corpus incluye los parámetros. Índice sin cambios con el corpus actual (43 fragmentos).
+- Extractos de hasta 1500 caracteres (antes 600): la tabla de `iso-control-map.md` ya no se corta.
+- Fuentes: umbral relativo del 60 %, sin fuentes de relleno en respuestas del motor, «¿Qué fuentes usaste?» con las
+  de la respuesta anterior y sin llamar al modelo; el resumen del caso ya no pide completar una identidad verificada.
+- Pruebas nuevas: `tests/rag/test_chunking.py`, `tests/assistant/test_context_sources.py`.
+  `pytest -q`: 347 passed, 1 failed (`test_rag_works_without_the_dense_extra` también falla sin estos cambios
+  cuando `dsar` no está instalado en el entorno); `pnpm run lint`, `typecheck` y `test`: sin errores, 36 passed.
+

@@ -26,11 +26,16 @@ def load_queries(path: Path) -> list[dict[str, Any]]:
     return json.loads(path.read_text(encoding="utf-8"))["queries"]
 
 
+def base_chunk_id(chunk_id: str) -> str:
+    """Las ventanas de una sección larga (`-03b`) cuentan como la sección (`-03`)."""
+    return chunk_id[:-1] if chunk_id[-1:].isalpha() and chunk_id[-3:-1].isdigit() else chunk_id
+
+
 def evaluate(queries: list[dict[str, Any]], index: dict[str, Any], method: str, top_k: int = 3) -> list[dict[str, Any]]:
     rows = []
     for item in queries:
         ranked = [hit["chunk_id"] for hit in search(item["query"], index, top_k, method)]
-        position = next((i for i, chunk in enumerate(ranked, 1) if chunk in item["relevant"]), None)
+        position = next((i for i, chunk in enumerate(ranked, 1) if base_chunk_id(chunk) in item["relevant"]), None)
         rows.append({"id": item["id"], "query": item["query"], "kind": item["kind"],
                      "position": position, "ranked": ranked})
     return rows

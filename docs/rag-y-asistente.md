@@ -8,7 +8,7 @@ variantes BM25) da resultados idénticos a v4 en 109 consultas.
 
 | Módulo | Contenido |
 |---|---|
-| `corpus.py` | Archivos del corpus (`knowledge/references/*.md` excepto `tarea-*.md`), fragmentación por encabezados, firma SHA-256 del corpus |
+| `corpus.py` | Archivos del corpus (`knowledge/references/*.md` excepto `tarea-*.md`), fragmentación por encabezados con ventanas solapadas para secciones largas, firma SHA-256 del corpus y de los parámetros de fragmentación |
 | `lexical.py` | Normalización, TF-IDF (línea base) y BM25 con raíces del español, sinónimos del dominio (`CONCEPT_GROUPS`) y títulos de sección. Sin dependencias |
 | `dense.py` | `BAAI/bge-m3` con revisión fijada `5617a9f6…`, `local_files_only`, `trust_remote_code=False`, `HF_HUB_OFFLINE=1`; `DenseUnavailable` si falta algo |
 | `store.py` | `rag_store/chunks.json` + `rag_store/vectors.npy` (versionados); verificación de corpus, modelo, revisión, hash y forma; reconstrucción si el corpus cambia |
@@ -22,6 +22,14 @@ variantes BM25) da resultados idénticos a v4 en 109 consultas.
   sentence-transformers al cargarse. Una prueba lo comprueba en un proceso donde esos paquetes no existen.
 - Desempates por `chunk_id`: mismas entradas, mismos resultados.
 - Almacén: 43 fragmentos de 7 documentos; vectores de 1024 dimensiones.
+- Fragmentación: un fragmento por sección. Una sección de más de `MAX_CHARS` (1200) se parte en ventanas de
+  párrafos completos que repiten ~`OVERLAP_CHARS` (240, ≈ 20 %) del final de la anterior; la primera conserva
+  el `chunk_id` de la sección y las siguientes añaden `b`, `c`… (`iso-control-map-03b`). Las tablas y los
+  bloques de código nunca se parten. Con el corpus actual ninguna sección supera el límite, así que el índice y
+  las mediciones no cambian; con 800/160 el híbrido empeoraba en los conjuntos reservados 1 (hit@3 0,786 → 0,714)
+  y 2 (MRR 0,900 → 0,867) por añadir fragmentos pequeños que compiten en el top-3. Cambiar los parámetros
+  cambia `CHUNKING_VERSION`/la firma y reconstruye el índice. `evaluate.py` cuenta una ventana (`-03b`) como su sección (`-03`).
+- Los extractos devueltos llegan hasta 1500 caracteres (`EXCERPT_CHARS`), antes 600, que cortaba tablas a mitad de fila.
 
 ```bash
 python -m dsar.rag.retrieve --query "identidad pendiente" --top-k 3 [--json] [--method auto]
@@ -56,7 +64,8 @@ pregunta ─► alcance ─► filtro de evasión ─► enrutador T1–T5 ─�
 | `router.py` | Tareas T1–T5 por señales ponderadas |
 | `deadline_query.py` | Fecha, derechos y perfil en la pregunta → `standalone_deadlines` del motor |
 | `facts.py` | `case_facts`: hechos minimizados, sin registros, valores, `request_text` ni `principal_id` |
-| `guided.py` | Modo guiado: respuestas sin LLM |
+| `query.py` | `build_query`: la pregunta más los derechos y el perfil del caso (sin registros, `request_text` ni identificadores); es la consulta al RAG |
+| `guided.py` | Modo guiado: respuestas sin LLM y las fuentes que de verdad usan; `¿Qué fuentes usaste?` lista las de la respuesta anterior |
 | `llm/` | `ollama.py`, `gemini.py`, `claude_code.py` con la interfaz `complete(system, user, model, history) -> LlmResult`; `assert_cloud_safe` |
 | `answer.py` | El flujo completo y `Answer` |
 | `evaluate.py` | Mediciones del filtro, el alcance y el enrutador |
@@ -82,6 +91,14 @@ python -m dsar.assistant.evaluate [--sin-semantica] [--json]
 
 Variables de entorno: `OLLAMA_URL`, `OLLAMA_MODEL`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `CLAUDE_CODE_MODEL`
 (ver `.env.example`).
+
+### Fuentes de una respuesta
+
+- Se descartan los fragmentos con menos del 60 % del mejor puntaje (`MIN_RELATIVE_SCORE`).
+- Las respuestas que salen del expediente o del motor (plazos, resumen, borrador) no listan fuentes.
+- En modo guiado, las fuentes son los fragmentos mostrados en la respuesta. Con un modelo, las que cita con
+  `[chunk_id]`; en consultas normativas (T2) sin citas, las recuperadas relevantes.
+- La pregunta sobre las fuentes se responde sin modelo con las citadas en la última respuesta del asistente.
 
 ## Mediciones v4 frente a v5
 

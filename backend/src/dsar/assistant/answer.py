@@ -8,6 +8,7 @@ minimizados y fragmentos normativos; nunca registros ni `request_text`, y a la n
 from __future__ import annotations
 
 import json
+import re
 from collections.abc import Callable, Mapping
 from dataclasses import asdict, dataclass, field
 from datetime import date
@@ -16,15 +17,17 @@ from typing import Any
 from dsar.assistant import guard
 from dsar.assistant.deadline_query import deadline_facts
 from dsar.assistant.facts import case_facts
-from dsar.assistant.guided import guided_answer
+from dsar.assistant.guided import asks_for_sources, guided_reply, sources_reply
 from dsar.assistant.llm import LLMError, Provider, assert_cloud_safe, default_providers
 from dsar.assistant.llm.base import Message, Timer, failure
+from dsar.assistant.query import build_query
 from dsar.assistant.router import classify_task
 from dsar.assistant.scope import reply_for, scope_details
 from dsar.core.profiles import load_profiles
 from dsar.core.render import render_response
 from dsar.paths import KNOWLEDGE_DIR, PROFILES_PATH, SKILL_PATH
 from dsar.rag.retrieve import retrieve
+from dsar.rag.store import load_index
 
 GUIDED = "guided"
 MAX_QUESTION = 2000
@@ -48,6 +51,23 @@ RULES = (
 )
 NO_SOURCES = "No encontré fundamento documental para responder. Reformula la consulta sobre derechos DSAR."
 Retriever = Callable[..., dict[str, Any]]
+# Un fragmento se usa solo si su puntaje alcanza esta fracción del mejor: evita citar relleno sin relación.
+MIN_RELATIVE_SCORE = 0.6
+CITATION = re.compile(r"\[([a-z0-9-]+-\d{2}[a-z]?)\]")
+
+
+def relevant_chunks(chunks: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    best = max((chunk["score"] for chunk in chunks), default=0)
+    return [chunk for chunk in chunks if best > 0 and chunk["score"] / best >= MIN_RELATIVE_SCORE]
+
+
+def previous_sources(history: list[Message] | None) -> list[dict[str, Any]]:
+    """Fragmentos citados en la última respuesta del asistente (el historial solo trae texto)."""
+    last = next((turn["content"] for turn in reversed(history or []) if turn["role"] == "assistant"), "")
+    ids = list(dict.fromkeys(CITATION.findall(last)))
+    by_id = {chunk["chunk_id"]: chunk for chunk in load_index()["chunks"]}
+    return [{"chunk_id": cid, "source": by_id[cid]["source"], "section": by_id[cid]["section"]}
+            for cid in ids if cid in by_id]
 
 
 @dataclass
@@ -137,15 +157,20 @@ def answer(
         return Answer(question=question, answer=reply_for(details), mode="control del skill",
                       scope=details["scope"], scope_basis=details["basis"],
                       evasion_category=details["category"], redirect=details["redirect"])
-    context = retriever(question, top_k=3)
     task = classify_task(question)
+    if asks_for_sources(question):
+        text, used = sources_reply(previous_sources(history))
+        return Answer(question=question, answer=text, mode="control del skill", scope="dsar",
+                      scope_basis=details["basis"], task=task, sources=used)
+    context = retriever(build_query(question, package), top_k=3)
+    context["retrieved_chunks"] = relevant_chunks(context["retrieved_chunks"])
     computed = None
     if task == "T4":
         computed = deadline_facts(question, package, profiles or load_profiles(PROFILES_PATH), organization, today)
     result = Answer(question=question, answer="", mode="guiado", scope="dsar", scope_basis=details["basis"],
                     task=task, sources=context["retrieved_chunks"], rag=context, computed_deadlines=computed)
     if mode == GUIDED:
-        result.answer = guided_answer(question, package, context, computed)
+        result.answer, result.sources = guided_reply(question, package, context, computed)
         if task == "T3" and package:
             result.draft = result.answer
         return result
@@ -158,6 +183,9 @@ def answer(
     llm = _call_model(provider, model, system_prompt(task), user, json.dumps(facts, ensure_ascii=False),
                       package, history)
     result.answer, result.mode, result.model = llm.text, provider.label, llm.model
+    # Fuentes = las que el modelo cita; en consultas normativas (T2), sin citas, las relevantes recuperadas.
+    cited = [chunk for chunk in result.sources if f"[{chunk['chunk_id']}]" in llm.text]
+    result.sources = cited or (result.sources if task == "T2" else [])
     result.llm_call = llm.log_entry() | {"case_id": (package or {}).get("case_id"), "task": task}
     result.warnings = guard.executed_claims(llm.text)
     if task == "T3" and package:

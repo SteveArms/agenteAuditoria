@@ -1,7 +1,7 @@
-// Presentación de fragmentos RAG. El backend aplana los saltos de línea y recorta a 600 caracteres,
+// Presentación de fragmentos RAG. El backend aplana los saltos de línea y recorta a 1500 caracteres,
 // así que aquí se reconstruyen tablas, listas y bloques de código solo para mostrarlos.
 
-export const EXCERPT_LIMIT = 600;
+export const EXCERPT_LIMIT = 1500;
 
 export type Block =
   | { kind: "text"; text: string }
