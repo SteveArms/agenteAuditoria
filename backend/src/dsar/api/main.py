@@ -13,7 +13,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from dsar import __version__
-from dsar.api.errors import register_error_handlers
+from dsar.api.errors import contain_unexpected, register_error_handlers
 from dsar.api.routers import asistente, casos, sistema
 from dsar.services.context import ServiceContext, build_context
 from dsar.services.system import warm_up
@@ -39,6 +39,7 @@ def create_app(ctx: ServiceContext | None = None) -> FastAPI:
                   docs_url="/docs" if development else None, redoc_url=None,
                   openapi_url="/openapi.json" if development else None)
     app.state.ctx = context
+    app.middleware("http")(contain_unexpected)  # antes que CORS: queda dentro y sus respuestas llevan cabeceras CORS
     app.add_middleware(CORSMiddleware, allow_origins=ALLOWED_ORIGINS, allow_credentials=False,
                        allow_methods=["GET", "POST", "PUT"], allow_headers=["Content-Type"])
     register_error_handlers(app)

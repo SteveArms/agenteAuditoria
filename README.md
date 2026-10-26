@@ -42,7 +42,7 @@ Requiere Node ≥ 20.9, pnpm ≥ 11.1.3 y la API en `127.0.0.1:8000`
 pnpm install --frozen-lockfile
 pnpm run dev          # http://127.0.0.1:3000
 pnpm run test         # componentes (Vitest)
-pnpm run test:e2e     # extremo a extremo (Playwright, con el Chrome instalado)
+pnpm run test:e2e     # extremo a extremo (Playwright, con el Chrome instalado; con PLAYWRIGHT_CHANNEL= usa el Chromium de su caché)
 ```
 
 Detalle de las pantallas en [docs/interfaz.md](docs/interfaz.md).

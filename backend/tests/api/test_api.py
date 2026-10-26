@@ -273,6 +273,15 @@ def test_unexpected_errors_are_generic(service_ctx, monkeypatch):
     assert error["mensaje"] == api_errors.GENERIC_ERROR and "secreto" not in error["mensaje"]
 
 
+def test_generic_500_is_readable_by_the_browser(service_ctx, monkeypatch):
+    """Un 500 sin cabeceras CORS el navegador lo muestra como «fallo de CORS» y la interfaz no puede leerlo."""
+    monkeypatch.setattr(cases_service, "list_cases", lambda *args, **kwargs: 1 / 0)
+    with TestClient(create_app(service_ctx), raise_server_exceptions=False) as test_client:
+        response = test_client.get("/api/casos", headers={"Origin": "http://127.0.0.1:3000"})
+    assert response.status_code == 500
+    assert response.headers["access-control-allow-origin"] == "http://127.0.0.1:3000"
+
+
 def test_cors_only_for_the_frontend(client):
     headers = {"Access-Control-Request-Method": "POST"}
     allowed = client.options("/api/casos", headers=headers | {"Origin": "http://127.0.0.1:3000"})
@@ -355,3 +364,16 @@ def test_extension_keeps_utc_instant_next_to_the_date(client):
     extension = response.json()["deadlines"]["access"]["extension"]
     assert datetime.fromisoformat(extension["decided_at_utc"]).utcoffset() == timedelta(0)
     assert extension["decided_at_utc"].startswith(extension["decided_at"])
+
+
+def test_sources_question_returns_complete_sources_over_http(client):
+    """Regresión: «¿Qué fuentes usaste?» con fuentes previas devolvía fragmentos incompletos y la API respondía 500."""
+    from dsar.rag.store import load_index
+    chunk_id = load_index()["chunks"][0]["chunk_id"]
+    history = [{"role": "user", "content": "¿Qué es una solicitud DSAR?"},
+               {"role": "assistant", "content": f"Es una solicitud de derechos [{chunk_id}]."}]
+    response = client.post("/api/chat", json={"question": "¿Qué fuentes usaste?", "mode": "guided", "history": history})
+    assert response.status_code == 200, response.text
+    sources = response.json()["sources"]
+    assert [item["chunk_id"] for item in sources] == [chunk_id]
+    assert set(sources[0]) >= {"rank", "score", "chunk_id", "source", "section", "sha256", "excerpt"}

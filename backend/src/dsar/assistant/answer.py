@@ -26,6 +26,7 @@ from dsar.assistant.scope import reply_for, scope_details
 from dsar.core.profiles import load_profiles
 from dsar.core.render import render_response
 from dsar.paths import KNOWLEDGE_DIR, PROFILES_PATH, SKILL_PATH
+from dsar.rag.lexical import format_hit
 from dsar.rag.retrieve import retrieve
 from dsar.rag.store import load_index
 
@@ -66,8 +67,8 @@ def previous_sources(history: list[Message] | None) -> list[dict[str, Any]]:
     last = next((turn["content"] for turn in reversed(history or []) if turn["role"] == "assistant"), "")
     ids = list(dict.fromkeys(CITATION.findall(last)))
     by_id = {chunk["chunk_id"]: chunk for chunk in load_index()["chunks"]}
-    return [{"chunk_id": cid, "source": by_id[cid]["source"], "section": by_id[cid]["section"]}
-            for cid in ids if cid in by_id]
+    # Mismo formato que una recuperación (la API lo exige). Ya fueron citadas: sin puntaje nuevo, todas al mismo nivel.
+    return [format_hit(rank, 1.0, by_id[cid]) for rank, cid in enumerate((c for c in ids if c in by_id), 1)]
 
 
 @dataclass

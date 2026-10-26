@@ -220,3 +220,25 @@ adelantadas por las noches.
   reciben un parámetro que no declaran (antes `?case_id=` se ignoraba y devolvía todos los handoffs).
 - **Exportación:** un expediente con la identidad sin verificar responde 409 (`core.procedures.ensure_exportable`).
 - Pruebas: `pytest -q` 357 passed; `pnpm run test` 49 passed (zona de pruebas fijada a `America/Lima`).
+
+## v5 — prueba en el navegador con Playwright (2026-10-25)
+
+Se probó la interfaz con Playwright (Chromium de la caché `~/.cache/ms-playwright`, sin descargas) contra la API real
+con base temporal: las 8 pruebas E2E existentes, un recorrido de las 8 pantallas con capturas (escritorio y móvil),
+zonas horarias (Lima, Tokio, Auckland, Los Ángeles), seguridad (CSP, peticiones externas, borrador hostil), teclado y
+accesibilidad, y el chat y la redacción con Claude Code desde la interfaz.
+
+Errores encontrados y corregidos:
+
+- **500 en «¿Qué fuentes usaste?»** (introducido por la mejora del RAG, no lo vieron las pruebas por HTTP porque las
+  respuestas previas no tenían fuentes): `previous_sources` devolvía fragmentos sin `rank`, `score`, `sha256` ni
+  `excerpt` y la API fallaba al validar la respuesta. Ahora usa `format_hit` (puntaje 1.0 para todas: ya fueron
+  citadas). Prueba de regresión por HTTP y en el navegador.
+- **Un 500 se veía como «fallo de CORS»**: el manejador de `Exception` queda fuera de `CORSMiddleware`. Nuevo
+  middleware interno `contain_unexpected`; la interfaz ya puede leer el mensaje del servidor.
+- **Dos `<h1>` en pantallas con Markdown** (Organización y Revisión): el título `# …` del documento baja a `<h2>`.
+
+Nuevo: `frontend/e2e/hora-y-politica.spec.ts` (8 pruebas: hora local y zonas, política con confirmación, 404, aviso de
+error de pantalla, fuentes del chat, borrador hostil inerte, teclado y un solo `<h1>`; falla si hay errores de
+consola o violaciones de CSP). `playwright.config.ts` acepta `PLAYWRIGHT_CHANNEL` (vacío = Chromium de la caché).
+Resultado: `pnpm run test:e2e` 16 passed; `pytest -q` 359 passed; `pnpm run test` 50 passed.

@@ -101,3 +101,9 @@ respuestas reproducen el diccionario del servicio, sin añadir claves opcionales
 La API trabaja siempre en **UTC**: los instantes (`generated_at`, `human_decision.at`, `decided_at_utc`, `now`) llevan
 desfase `+00:00` y los días de los plazos se cuentan desde la fecha de recepción. La conversión a la zona horaria de
 quien mira (en Perú, UTC−5) la hace el navegador (`frontend/lib/time.ts`); los datos y las exportaciones no cambian.
+
+## Errores no controlados
+
+Un error inesperado responde `500` con `{"error": {"codigo": "error_interno", ...}}` sin traza, y **con las cabeceras
+CORS**: `api.errors.contain_unexpected` es un middleware interno a `CORSMiddleware`. Sin él, el manejador de
+`Exception` de Starlette responde fuera de CORS y el navegador muestra un fallo de CORS en vez del error del servidor.

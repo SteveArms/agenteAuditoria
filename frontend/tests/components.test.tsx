@@ -210,3 +210,12 @@ describe("TablaPlazos", () => {
     expect(screen.getByTestId("nota-prorroga")).toHaveTextContent("el 2026-10-26 (UTC)");
   });
 });
+
+describe("Markdown", () => {
+  it("no añade un segundo <h1> a la página: el título del documento baja a <h2>", () => {
+    render(<Markdown text={"# Borrador de respuesta\n\n## Carta al titular (borrador)\n\ntexto"} />);
+    expect(screen.queryByRole("heading", { level: 1 })).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Borrador de respuesta" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: /Carta al titular/ })).toHaveClass("letter-heading");
+  });
+});
