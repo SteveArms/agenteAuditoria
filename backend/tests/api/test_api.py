@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import socket
+from datetime import date
 
 import pytest
 from fastapi.testclient import TestClient
@@ -67,6 +68,7 @@ def test_routes_match_the_documented_table_and_none_executes():
 def test_health_catalog_and_skill(client):
     health = client.get("/api/sistema/salud").json()
     assert health["status"] == "ok" and health["rag"]["method"] == "bm25"
+    assert health["today"] == date.fromisoformat(health["today"]).isoformat()
     catalog = client.get("/api/catalogo").json()
     assert len(catalog["demo_cases"]) == 7 and len(catalog["quick_questions"]) == 8
     skill = client.get("/api/auditoria/skill").json()

@@ -6,6 +6,7 @@ import { useState, type FormEvent } from "react";
 import { Notice } from "@/components/Notice";
 import { useCatalog } from "@/components/Providers";
 import { api, errorMessage, type CaseCreate } from "@/lib/api";
+import { useApi } from "@/lib/hooks";
 import { today } from "@/lib/requests";
 
 type Right = CaseCreate["request_types"][number];
@@ -16,7 +17,10 @@ export default function NewRequestPage() {
   const [principal, setPrincipal] = useState("person-001");
   const [rights, setRights] = useState<Right[]>(["access"]);
   const [profileId, setProfileId] = useState("PE-LEY29733");
-  const [received, setReceived] = useState(today());
+  // Por defecto, la fecha de la API (la que usa el motor); la persona puede cambiarla.
+  const health = useApi(api.health);
+  const [chosenDate, setReceived] = useState<string>();
+  const received = chosenDate ?? health.data?.today ?? today();
   const [verified, setVerified] = useState(false);
   const [text, setText] = useState("");
   const [error, setError] = useState<string>();

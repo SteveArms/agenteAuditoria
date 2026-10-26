@@ -177,6 +177,31 @@ Frontend Next.js en `frontend/`. Ver [interfaz.md](interfaz.md).
 - Fuentes: umbral relativo del 60 %, sin fuentes de relleno en respuestas del motor, «¿Qué fuentes usaste?» con las
   de la respuesta anterior y sin llamar al modelo; el resumen del caso ya no pide completar una identidad verificada.
 - Pruebas nuevas: `tests/rag/test_chunking.py`, `tests/assistant/test_context_sources.py`.
-  `pytest -q`: 347 passed, 1 failed (`test_rag_works_without_the_dense_extra` también falla sin estos cambios
-  cuando `dsar` no está instalado en el entorno); `pnpm run lint`, `typecheck` y `test`: sin errores, 36 passed.
+  `pytest -q`: 347 passed, 1 failed; `pnpm run lint`, `typecheck` y `test`: sin errores, 36 passed.
+  El fallo era de entorno, no de estos cambios: `test_rag_works_without_the_dense_extra` lanza un subproceso
+  con otra carpeta de trabajo y, con `dsar` sin instalar y `PYTHONPATH=src` relativo, el subproceso no
+  encontraba el paquete. Corregido en la entrada siguiente.
 
+
+## v5 — endurecimiento tras la revisión de auditoría (2026-10-25)
+
+Revisión de las fases 0 a 4 con datos ficticios; lo que corresponde a la fase 5 (usuarios, auditoría solo-añadir,
+límite de peticiones, PostgreSQL, Docker, CI) sigue pendiente a propósito.
+
+- **Decisión atómica.** `decisions.decide` guarda expediente, decisión y handoffs en una sola transacción
+  (`SqliteRepository.save_decision`); los archivos de handoffs se escriben solo si la base confirmó. Antes eran tres
+  escrituras separadas y un fallo intermedio dejaba el estado a medias. Prueba:
+  `test_decision_is_atomic_when_a_handoff_cannot_be_saved`.
+- **Fecha de la API.** `GET /api/sistema/salud` devuelve `today` (el reloj que usa el motor). La solicitud nueva y los
+  casos de demostración la usan como fecha de recepción por defecto en lugar de la del navegador. `openapi.json` y
+  `api-types.ts` regenerados.
+- **Frontend:** `app/error.tsx` y `app/not-found.tsx` (un fallo al dibujar ya no deja la pantalla en blanco);
+  confirmación antes de guardar la política de la organización (aviso de versión y de a qué expedientes aplica);
+  cabecera `Content-Security-Policy` sin orígenes externos (`next.config.ts`; scripts y estilos en línea por exigencia
+  de Next.js, `eval` y WebSocket solo en desarrollo); 7 pruebas nuevas en `tests/pages.test.tsx`.
+- **Entorno ya existente.** Los scripts del frontend aceptan `DSAR_PYTHON` (Python de cualquier entorno virtual) y
+  añaden `backend/src` al `PYTHONPATH`, de modo que `gen:api` y `test:e2e` funcionan sin instalar `dsar` ni crear
+  `backend/.venv`. `test_rag_works_without_the_dense_extra` pasa la ruta absoluta de `dsar` a su subproceso y ya no
+  depende de que el paquete esté instalado.
+- **Documentado, sin cambio de código:** la revisión (`/revision`) es simulada y no cambia el estado; la identidad
+  «verificada» del formulario es una simulación; los sistemas consultados (`crm-demo`…) son datos ficticios.

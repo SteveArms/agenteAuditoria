@@ -13,8 +13,22 @@ function PolicyEditor({ initial, onSaved }: { initial: OrgPolicy; onSaved: (valu
   const [json, setJson] = useState(() => JSON.stringify(initial.policy, null, 2));
   const [text, setText] = useState(initial.text ?? "");
   const [feedback, setFeedback] = useState<Feedback>();
+  const [confirming, setConfirming] = useState(false);
+
+  // Primer paso: comprueba que el JSON sea válido y pide confirmación; el guardado real es el segundo.
+  function askConfirmation() {
+    try {
+      JSON.parse(json);
+    } catch {
+      setFeedback({ kind: "error", text: "El JSON de la política no es válido." });
+      return;
+    }
+    setFeedback(undefined);
+    setConfirming(true);
+  }
 
   async function save() {
+    setConfirming(false);
     let policy: Record<string, unknown>;
     try {
       policy = JSON.parse(json) as Record<string, unknown>;
@@ -44,7 +58,23 @@ function PolicyEditor({ initial, onSaved }: { initial: OrgPolicy; onSaved: (valu
         </div>
       </div>
       {feedback && <Notice kind={feedback.kind}>{feedback.text}</Notice>}
-      <div><button type="button" className="primary" onClick={() => void save()}>Validar y guardar</button></div>
+      {confirming ? (
+        <Notice kind="warn">
+          Se guardará esta política y la versión actual (v{String(initial.policy?.version)}) pasará al historial. Aplica a los
+          expedientes que se creen desde ahora; los ya creados conservan la que se les aplicó.
+          Si cambiaste plazos o aprobadores, actualiza también el campo <code>version</code>.
+        </Notice>
+      ) : null}
+      <div className="row">
+        {confirming ? (
+          <>
+            <button type="button" className="primary" onClick={() => void save()}>Confirmar y guardar</button>
+            <button type="button" onClick={() => setConfirming(false)}>Cancelar</button>
+          </>
+        ) : (
+          <button type="button" className="primary" onClick={askConfirmation}>Validar y guardar</button>
+        )}
+      </div>
       <details><summary>Vista previa del procedimiento</summary><Markdown text={text} /></details>
     </div>
   );

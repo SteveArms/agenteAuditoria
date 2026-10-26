@@ -19,7 +19,7 @@ python -m uvicorn dsar.api.main:app --host 127.0.0.1 --port 8000
 
 | Método y ruta | Servicio | Códigos |
 |---|---|---|
-| `GET /api/sistema/salud` | `system.health`: versión y estado del RAG (`fallback_reason`) | 200 |
+| `GET /api/sistema/salud` | `system.health`: versión, fecha de la API (`today`, la que usa el motor) y estado del RAG (`fallback_reason`) | 200 |
 | `GET /api/sistema/modelos` | `system.models`: proveedores y modelos de Ollama | 200 (lista vacía + `reason` si Ollama no responde) |
 | `GET /api/catalogo` | `catalog.catalog`: 7 casos de demostración, derechos, perfiles, estados, preguntas rápidas | 200 |
 | `POST /api/casos` | `cases.register` | 201 · 422 |
@@ -28,8 +28,8 @@ python -m uvicorn dsar.api.main:app --host 127.0.0.1 --port 8000
 | `GET /api/casos/{id}/controles` | `controls.for_case`: controles ISO/IEC 27701 que cubre el expediente (descriptivo; añadido en la fase 4 para la interfaz) | 200 · 404 · 422 |
 | `POST /api/casos/{id}/borrador` | `drafting.draft` (`mode`: `guided`, `ollama`, `gemini`, `claude_code`; `letter`: en modo guiado añade la carta al titular que redacta el motor con `core.render.guided_letter`, sin LLM) | 200 · 404 · 422 · 502 |
 | `POST /api/borradores/avisos` | `drafting.warnings`: frases que afirman acciones ejecutadas | 200 · 422 |
-| `POST /api/casos/{id}/revision` | `decisions.review`: revisión simulada; **no cambia `status`** | 200 · 404 · 422 |
-| `POST /api/casos/{id}/decision` | `decisions.decide`: única vía a `APPROVED`/`REJECTED`/`CANCELLED`; genera handoffs | 200 · 404 · 409 · 422 |
+| `POST /api/casos/{id}/revision` | `decisions.review`: revisión simulada (queda registrada con `simulated: true`); **no cambia `status`** | 200 · 404 · 422 |
+| `POST /api/casos/{id}/decision` | `decisions.decide`: única vía a `APPROVED`/`REJECTED`/`CANCELLED`; genera handoffs. Expediente, decisión y handoffs se guardan en una sola transacción | 200 · 404 · 409 · 422 |
 | `POST /api/casos/{id}/prorroga` | `decisions.extend`: prórroga del art. 71 | 200 · 404 · 409 · 422 |
 | `POST /api/casos/{id}/exportar` | `export.export_case` → `DSAR_EXPORT_DIR/<id>/` | 200 · 404 · 422 |
 | `POST /api/chat` | `chat.ask`: alcance → filtro → enrutador → RAG → LLM; registra la llamada | 200 · 404 · 422 · 502 |

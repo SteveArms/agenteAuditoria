@@ -33,6 +33,7 @@ def warm_up(ctx: ServiceContext) -> None:
 def health(ctx: ServiceContext) -> dict[str, Any]:
     reason = fallback_reason() if ctx.rag_method == "auto" else f"metodo fijado: {ctx.rag_method}"
     return {"status": "ok", "version": __version__, "environment": ctx.settings.environment,
+            "today": ctx.today().isoformat(),
             "rag": {"method": "hybrid" if reason is None else "bm25", "fallback_reason": reason}}
 
 

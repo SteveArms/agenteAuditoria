@@ -207,6 +207,7 @@ python -m dsar.mcp.server                             # fase 3
 # Frontend (desde frontend/, fase 4)
 pnpm install --frozen-lockfile && pnpm run dev       # 127.0.0.1:3000 por defecto, sin telemetría
 pnpm run gen:api                                      # tras cambiar la API: openapi.json + lib/api-types.ts
+# Con un entorno virtual ya existente (sin instalar dsar): DSAR_PYTHON=<ruta-al-python> pnpm run gen:api  (también test:e2e)
 pnpm run lint && pnpm run typecheck && pnpm run test && pnpm run build
 pnpm run test:e2e                                     # arranca la API (BD temporal) y el frontend
 

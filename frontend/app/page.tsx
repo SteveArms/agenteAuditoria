@@ -21,7 +21,9 @@ export default function HomePage() {
     setBusy(demo.id);
     setFailure(undefined);
     try {
-      const created = await api.createCase(demoRequest(demo));
+      // La recepción lleva la fecha de la API, la misma que usa el motor para los plazos.
+      const { today } = await api.health();
+      const created = await api.createCase(demoRequest(demo, today));
       router.push(`/casos/${created.case.case_id}`);
     } catch (reason) {
       setFailure(errorMessage(reason));

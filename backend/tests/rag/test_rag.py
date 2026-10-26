@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ast
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -152,8 +153,11 @@ def test_rag_works_without_the_dense_extra(tmp_path):
         "print(json.dumps({'method': r['retrieval_method'], 'reason': r['fallback_reason'],"
         " 'hits': len(r['retrieved_chunks']), 'hybrid': hybrid}))\n"
     )
+    # Ruta absoluta de `dsar`: sirve con el paquete instalado o con PYTHONPATH relativo (cwd distinto).
+    src = str(Path(dsar.__file__).resolve().parents[1])
+    env = os.environ | {"PYTHONPATH": os.pathsep.join(filter(None, [src, os.environ.get("PYTHONPATH")]))}
     completed = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True, check=True,
-                               cwd=tmp_path, encoding="utf-8")
+                               cwd=tmp_path, encoding="utf-8", env=env)
     result = json.loads(completed.stdout.strip().splitlines()[-1])
     assert result["method"] == BM25 and result["hits"] == 3
     assert "numpy" in result["reason"]

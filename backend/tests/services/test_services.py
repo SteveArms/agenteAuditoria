@@ -103,6 +103,25 @@ def test_decision_approves_and_generates_three_handoffs_without_personal_data(se
     assert cases.get(service_ctx, package["case_id"])["status"] == "APPROVED"
 
 
+def test_decision_is_atomic_when_a_handoff_cannot_be_saved(service_ctx, monkeypatch):
+    package = register(service_ctx, request_types=["erasure"], policy_id="PE-LEY29733")
+    case_id = package["case_id"]
+    before = cases.get(service_ctx, case_id)
+    original = decisions.build_handoffs
+
+    def broken(*args, **kwargs):
+        items = original(*args, **kwargs)
+        del items[-1]["payload"]  # la inserción del último handoff falla dentro de la transacción
+        return items
+
+    monkeypatch.setattr(decisions, "build_handoffs", broken)
+    with pytest.raises(Exception):
+        decisions.decide(service_ctx, case_id, "Oficial DPO", "APPROVED", "Procede")
+    assert cases.get(service_ctx, case_id) == before
+    assert system.handoffs(service_ctx, case_id) == []
+    assert not (service_ctx.settings.handoff_dir / case_id.lower()).exists()
+
+
 def test_decision_errors(service_ctx):
     pending = register(service_ctx, "identidad-pendiente")
     with pytest.raises(TransitionError):

@@ -774,6 +774,8 @@ export interface components {
             version: string;
             /** Environment */
             environment: string;
+            /** Today */
+            today: string;
             rag: components["schemas"]["RagStatus"];
         };
         /** HistoryTurn */
