@@ -1,12 +1,18 @@
 "use client";
 
 import type { Deadline } from "@/lib/api";
-import { formatInstant } from "@/lib/time";
+import { deadlineHint, formatInstant } from "@/lib/time";
 
 import { useCatalog } from "./Providers";
 
 function unit(item: Deadline): string {
   return item.day_type === "business" ? "días hábiles" : "días naturales";
+}
+
+/** «en 5 días», «vence hoy» o «vencido hace 2 días», según el día de quien mira (el plazo lo calcula el motor). */
+export function Remaining({ deadline, todayLocal }: { deadline: string; todayLocal: string }) {
+  const hint = deadlineHint(deadline, todayLocal);
+  return <div className={`small ${hint.overdue ? "overdue" : "muted"}`} data-testid="dias-restantes">{hint.text}</div>;
 }
 
 /** Quién y cuándo decidió la prórroga; el instante UTC se muestra en la zona del navegador. */
@@ -24,11 +30,13 @@ function extensionNote(item: Deadline): string | null {
 interface Props {
   deadlines: Record<string, Deadline>;
   nearest: string;
+  /** Día de hoy (AAAA-MM-DD) para mostrar cuánto falta; solo en expedientes abiertos. */
+  todayLocal?: string;
   /** false cuando la fecha más cercana ya se muestra destacada fuera de la tabla. */
   showNearest?: boolean;
 }
 
-export function TablaPlazos({ deadlines, nearest, showNearest = true }: Props) {
+export function TablaPlazos({ deadlines, nearest, showNearest = true, todayLocal }: Props) {
   const { rightLabel } = useCatalog();
   return (
     <div className="stack">
@@ -49,9 +57,10 @@ export function TablaPlazos({ deadlines, nearest, showNearest = true }: Props) {
                 <td data-label="Plazo">{item.days} {unit(item)}</td>
                 <td data-label="Vence">
                   <strong className="num">{item.deadline_at}</strong>
+                  {todayLocal && <Remaining deadline={item.deadline_at} todayLocal={todayLocal} />}
                   {item.legal_deadline_at && item.legal_deadline_at !== item.deadline_at && (
-                    <div className="small muted">
-                      Plazo legal: {item.legal_days} {unit(item)}, vence {item.legal_deadline_at} ({item.source})
+                    <div className="small muted" data-testid="plazo-legal">
+                      Más estricto que la ley (política interna). Plazo legal: {item.legal_days} {unit(item)}, vence {item.legal_deadline_at}.
                     </div>
                   )}
                   {item.extended && (

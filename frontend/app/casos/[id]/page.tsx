@@ -11,11 +11,12 @@ import { LineaDeTiempo } from "@/components/LineaDeTiempo";
 import { MotivosHitl } from "@/components/MotivosHitl";
 import { Loading, Notice } from "@/components/Notice";
 import { useCatalog } from "@/components/Providers";
-import { TablaPlazos } from "@/components/TablaPlazos";
+import { Remaining, TablaPlazos } from "@/components/TablaPlazos";
 import { TablaRegistros } from "@/components/TablaRegistros";
 import { api } from "@/lib/api";
 import { useApi } from "@/lib/hooks";
 import { identityLabel } from "@/lib/labels";
+import { today as localToday } from "@/lib/requests";
 import { formatInstant } from "@/lib/time";
 
 export default function CasePage() {
@@ -27,6 +28,8 @@ export default function CasePage() {
 
   if (caseData.error) return <Notice kind="error">{caseData.error}</Notice>;
   if (!pkg) return <Loading what="el expediente" />;
+  // Cuánto falta, solo mientras el expediente espera decisión; el día es el de quien mira.
+  const todayLocal = pkg.human_decision ? undefined : localToday();
   const identity = pkg.identity_verification as { status?: string; method?: string; reference?: string };
   const organization = pkg.organization as { name?: string; version?: string; applied?: boolean; warnings?: string[] } | null;
 
@@ -75,8 +78,9 @@ export default function CasePage() {
           <div className="deadline-callout">
             <span className="deadline-label">Fecha límite más cercana</span>
             <strong className="deadline-value num" data-testid="plazo-cercano">{pkg.deadline_at}</strong>
+            {todayLocal && <Remaining deadline={pkg.deadline_at} todayLocal={todayLocal} />}
           </div>
-          <TablaPlazos deadlines={pkg.deadlines} nearest={pkg.deadline_at} showNearest={false} />
+          <TablaPlazos deadlines={pkg.deadlines} nearest={pkg.deadline_at} showNearest={false} todayLocal={todayLocal} />
           <p className="small muted" style={{ margin: 0 }}>{String(pkg.policy.disclaimer ?? "")}</p>
         </section>
       </div>

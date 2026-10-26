@@ -293,3 +293,30 @@ def test_a_lab_case_is_never_grounded_in_the_peruvian_law_nor_in_an_unapplied_or
     peruvian = register(service_ctx, request_types=["erasure"], policy_id="PE-LEY29733")
     assert peruvian["organization"]["applied"] is True
     assert "perfil-lab.md" not in {chunk["source"] for chunk in peruvian["rag"]["retrieved_chunks"]}
+
+
+def test_today_is_the_working_day_in_lima_not_the_utc_day(service_ctx):
+    """A las 22:00 en Lima, UTC ya marca el día siguiente: los plazos y las prórrogas se cuentan por el día de Lima."""
+    from datetime import datetime, timedelta, timezone
+    service_ctx.clock = lambda: datetime(2026, 10, 26, 3, 0, tzinfo=timezone.utc)  # 22:00 del 25 en Lima
+    assert service_ctx.now().date().isoformat() == "2026-10-26"
+    assert service_ctx.today().isoformat() == "2026-10-25"
+    service_ctx.clock = lambda: datetime(2026, 10, 26, 5, 0, tzinfo=timezone.utc)  # 00:00 del 26 en Lima
+    assert service_ctx.today().isoformat() == "2026-10-26"
+    from dataclasses import replace
+    utc = replace(service_ctx.settings, utc_offset_hours=0)
+    service_ctx.settings = utc
+    service_ctx.clock = lambda: datetime(2026, 10, 26, 3, 0, tzinfo=timezone.utc) - timedelta(0)
+    assert service_ctx.today().isoformat() == "2026-10-26"
+
+
+def test_utc_offset_setting_is_validated(monkeypatch):
+    from dsar.services.context import Settings
+    monkeypatch.setenv("DSAR_UTC_OFFSET_HOURS", "-5")
+    assert Settings.from_env().utc_offset_hours == -5
+    for bad in ("cinco", "-13", "15"):
+        monkeypatch.setenv("DSAR_UTC_OFFSET_HOURS", bad)
+        with pytest.raises(ValueError, match="DSAR_UTC_OFFSET_HOURS"):
+            Settings.from_env()
+    monkeypatch.delenv("DSAR_UTC_OFFSET_HOURS")
+    assert Settings.from_env().utc_offset_hours == -5

@@ -72,4 +72,7 @@ apagado a propósito, modo guiado) y el frontend en modo producción. Usan el Ch
 
 Los instantes que devuelve la API (UTC) se muestran en la zona horaria del navegador con su desfase, por ejemplo
 «25/10/2026 22:01 (UTC−5)» en Perú; desde otro país se ve la hora de allí. Afecta a la decisión humana, la prórroga
-y la bitácora de modelos. Las fechas límite y de recepción son días y no se convierten.
+y la bitácora de modelos. Las fechas límite y de recepción son días y no se convierten. En el detalle del expediente y en la bandeja, mientras espera
+decisión, cada plazo indica cuánto falta («en 21 días», «vence hoy», «vencido hace 2 días») según el día del navegador; el plazo
+lo calcula el motor. Cuando la política interna acorta un plazo, la tabla dice «Más estricto que la ley (política interna)» y
+debajo el plazo legal.

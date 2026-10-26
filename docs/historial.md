@@ -299,3 +299,20 @@ recuperación no distinguía el marco del caso.
 - Pruebas: `tests/rag/test_applicability.py`, una de servicios (LAB-30 no cita la ley peruana ni una organización no aplicada;
   PE-LEY29733 no cita el perfil LAB) y una del chat. `pytest -q`: 374 passed. Los expedientes ya creados conservan su
   fundamento anterior.
+
+## v5 — plazos y fechas respecto del día actual (2026-10-26)
+
+Revisando un expediente de acceso + rectificación (Perú, política aplicada): los plazos del motor eran correctos (15 y 7 días
+hábiles desde el día siguiente al 26/10 → 16/11 y 04/11; legales 23/11 y 09/11), pero la pantalla los presentaba mal y el
+sistema no los relacionaba con la fecha actual.
+
+- **Redacción.** La tabla escribía «Plazo legal: 20 días hábiles, vence 2026-11-23 (politica interna (mas estricta que la
+  ley))», como si el plazo legal viniera de la política interna. Ahora: «Más estricto que la ley (política interna). Plazo
+  legal: 20 días hábiles, vence 2026-11-23».
+- **Respecto de hoy.** El detalle y la tabla de plazos indican cuánto falta para cada derecho y para la fecha más cercana («en 9
+  días», «vence hoy», «vencido hace N días») mientras el expediente espera decisión; antes solo la bandeja lo hacía.
+- **«Hoy» del backend.** `ServiceContext.today()` devolvía el día de UTC; entre las 19:00 y las 24:00 en Lima eso es el día
+  siguiente (la prórroga quedaba fechada «el 26» cuando era 25, y «recibida hoy» en el chat contaba los plazos un día
+  corrido). Ahora es el día de trabajo: `DSAR_UTC_OFFSET_HOURS` (por defecto −5, Lima), validado y documentado en
+  `.env.example`. Los instantes siguen en UTC.
+- Pruebas: `pytest -q` 376 passed; `pnpm run test` 59 passed.

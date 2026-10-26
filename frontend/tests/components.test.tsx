@@ -237,3 +237,27 @@ describe("Handoffs", () => {
     expect(screen.queryByRole("columnheader", { name: "Caso" })).not.toBeInTheDocument();
   });
 });
+
+describe("TablaPlazos: plazo legal y días restantes", () => {
+  const base = { days: 15, day_type: "business", deadline_at: "2026-11-16", legal_deadline_at: "2026-11-23", legal_days: 20,
+                 source: "politica interna (mas estricta que la ley)" };
+
+  it("no atribuye el plazo legal a la política interna: dice cuál es el estricto y cuál el legal", async () => {
+    const { TablaPlazos } = await import("@/components/TablaPlazos");
+    render(<TablaPlazos deadlines={{ access: base as never }} nearest="2026-11-16" />);
+    const note = screen.getByTestId("plazo-legal");
+    expect(note).toHaveTextContent("Más estricto que la ley (política interna)");
+    expect(note).toHaveTextContent("Plazo legal: 20 días hábiles, vence 2026-11-23");
+    expect(note).not.toHaveTextContent("(politica interna");
+  });
+
+  it("muestra cuánto falta solo si se conoce el día de hoy", async () => {
+    const { TablaPlazos } = await import("@/components/TablaPlazos");
+    const { rerender } = render(<TablaPlazos deadlines={{ access: base as never }} nearest="2026-11-16" />);
+    expect(screen.queryByTestId("dias-restantes")).not.toBeInTheDocument();
+    rerender(<TablaPlazos deadlines={{ access: base as never }} nearest="2026-11-16" todayLocal="2026-10-26" />);
+    expect(screen.getByTestId("dias-restantes")).toHaveTextContent("en 21 días");
+    rerender(<TablaPlazos deadlines={{ access: base as never }} nearest="2026-11-16" todayLocal="2026-11-18" />);
+    expect(screen.getByTestId("dias-restantes")).toHaveTextContent("vencido hace 2 días");
+  });
+});

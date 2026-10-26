@@ -30,7 +30,7 @@ python -m uvicorn dsar.api.main:app --host 127.0.0.1 --port 8000
 | `POST /api/borradores/avisos` | `drafting.warnings`: frases que afirman acciones ejecutadas | 200 · 422 |
 | `POST /api/casos/{id}/revision` | `decisions.review`: revisión simulada (queda registrada con `simulated: true`); **no cambia `status`** | 200 · 404 · 422 |
 | `POST /api/casos/{id}/decision` | `decisions.decide`: única vía a `APPROVED`/`REJECTED`/`CANCELLED`; genera handoffs. Expediente, decisión y handoffs se guardan en una sola transacción | 200 · 404 · 409 · 422 |
-| `POST /api/casos/{id}/prorroga` | `decisions.extend`: prórroga del art. 71; registra el día (`decided_at`, UTC, el que valida el núcleo) y el instante (`decided_at_utc`) para que la interfaz lo muestre en la zona del navegador | 200 · 404 · 409 · 422 |
+| `POST /api/casos/{id}/prorroga` | `decisions.extend`: prórroga del art. 71; registra el día (`decided_at`: el día de trabajo, ver «Fechas y horas»; el que valida el núcleo) y el instante (`decided_at_utc`) para que la interfaz lo muestre en la zona del navegador | 200 · 404 · 409 · 422 |
 | `POST /api/casos/{id}/exportar` | `export.export_case` → `DSAR_EXPORT_DIR/<id>/`; con la identidad sin verificar responde 409 (`core.procedures.ensure_exportable`) | 200 · 404 · 409 · 422 |
 | `POST /api/chat` | `chat.ask`: alcance → filtro → enrutador → RAG → LLM; registra la llamada | 200 · 404 · 422 · 502 |
 | `GET /api/plazos?derechos=&recepcion=&perfil=` | `cases.deadlines` → `core.engine.standalone_deadlines` | 200 · 422 |
@@ -98,12 +98,10 @@ respuestas reproducen el diccionario del servicio, sin añadir claves opcionales
 
 ## Fechas y horas
 
-La API trabaja siempre en **UTC**: los instantes (`generated_at`, `human_decision.at`, `decided_at_utc`, `now`) llevan
-desfase `+00:00` y los días de los plazos se cuentan desde la fecha de recepción. La conversión a la zona horaria de
-quien mira (en Perú, UTC−5) la hace el navegador (`frontend/lib/time.ts`); los datos y las exportaciones no cambian.
-
-## Errores no controlados
-
-Un error inesperado responde `500` con `{"error": {"codigo": "error_interno", ...}}` sin traza, y **con las cabeceras
-CORS**: `api.errors.contain_unexpected` es un middleware interno a `CORSMiddleware`. Sin él, el manejador de
-`Exception` de Starlette responde fuera de CORS y el navegador muestra un fallo de CORS en vez del error del servidor.
+- Los **instantes** (`generated_at`, `human_decision.at`, `decided_at_utc`, `now`) van siempre en **UTC** (`+00:00`). La
+  conversión a la zona de quien mira (en Perú, UTC−5) la hace el navegador (`frontend/lib/time.ts`).
+- El **«hoy»** con el que se cuentan los plazos y se decide una prórroga (`ServiceContext.today()`: fecha de la prórroga,
+  «hoy» del chat y de la herramienta MCP de plazos) es el **día de trabajo**, no el de UTC: de noche en Lima, UTC ya marca
+  el día siguiente y un plazo saldría un día corrido. Se fija con `DSAR_UTC_OFFSET_HOURS` (por defecto `-5`, Lima, sin
+  horario de verano; entero entre −12 y 14).
+- La fecha de recepción de una solicitud la envía quien la registra; la interfaz propone el día de su navegador.
