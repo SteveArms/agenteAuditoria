@@ -62,6 +62,63 @@ def _shift_deadlines(package: dict[str, Any], days: int, profile: dict[str, Any]
     package["deadline_at"] = nearest_deadline(package["deadlines"])
 
 
+def extension_terms(package: dict[str, Any], profiles: dict[str, Any], right: str) -> dict[str, Any]:
+    """Límites legales de la prórroga de un derecho (D.S. 016-2024-JUS, art. 71.1): una vez y por un plazo igual como máximo.
+
+    El «plazo igual» es el plazo legal (20 días en acceso), no el interno de la organización: la política puede ser más
+    estricta, pero la ley fija el tope. El plazo prorrogado nunca pasa del tope legal (plazo legal + plazo legal).
+    """
+    item = package["deadlines"].get(right)
+    if item is None:
+        raise CaseInputError(f"El expediente no incluye el derecho {right}.")
+    calendar, day_type = holidays(_profile_for(package, profiles)), item["day_type"]
+    legal_days = int(item.get("legal_days", item["days"]))
+    legal_deadline = parse_date(item.get("legal_deadline_at", item["deadline_at"]))
+    current = parse_date(item["deadline_at"])
+    ceiling = add_days(legal_deadline, legal_days, day_type, calendar)
+    max_days = max(0, min(legal_days, count_days(current, ceiling, day_type, calendar)))
+    return {"item": item, "day_type": day_type, "calendar": calendar, "legal_days": legal_days,
+            "legal_deadline": legal_deadline, "current": current, "ceiling": ceiling, "max_days": max_days,
+            "proposed_days": min(int(item["days"]), max_days)}
+
+
+def _check_extension(package: dict[str, Any], right: str, decided_at: date, terms: dict[str, Any]) -> dict[str, Any]:
+    _require_open(package)
+    extension = package["policy"].get("extension") or {}
+    if not extension.get("allowed"):
+        raise CaseInputError(f"El perfil {package['policy']['policy_id']} no admite prorroga.")
+    if right in extension.get("excluded_rights", []):
+        raise CaseInputError(f"La prorroga no aplica al derecho {right}.")
+    if terms["item"].get("extended"):
+        raise CaseInputError(f"El plazo de {right} ya fue prorrogado una vez.")
+    if decided_at > terms["legal_deadline"]:
+        raise CaseInputError(
+            f"La prorroga debe comunicarse dentro del plazo que se amplia (art. 71.2): hasta {terms['legal_deadline']}.")
+    return extension
+
+
+def extension_preview(package: dict[str, Any], profiles: dict[str, Any], right: str, decided_at: date,
+                      days: int | None = None) -> dict[str, Any]:
+    """Lo que aceptaría `extend_deadline`, sin modificar nada: límites, nueva fecha y, si no se puede, el motivo."""
+    terms = extension_terms(package, profiles, right)
+    chosen = terms["proposed_days"] if days is None else days
+    result: dict[str, Any] = {
+        "right": right, "day_type": terms["day_type"], "current_days": terms["item"]["days"],
+        "current_deadline_at": terms["current"].isoformat(), "legal_days": terms["legal_days"],
+        "communicate_before": terms["legal_deadline"].isoformat(), "legal_ceiling_at": terms["ceiling"].isoformat(),
+        "max_days": terms["max_days"], "proposed_days": terms["proposed_days"], "days": chosen,
+        "new_deadline_at": None, "allowed": True, "reason": None,
+    }
+    try:
+        _check_extension(package, right, decided_at, terms)
+        if not isinstance(chosen, int) or chosen <= 0 or chosen > terms["max_days"]:
+            raise CaseInputError(f"La prorroga debe ser de 1 a {terms['max_days']} dias (plazo igual al legal, art. 71.1).")
+        result["new_deadline_at"] = add_days(terms["current"], chosen, terms["day_type"], terms["calendar"]).isoformat()
+    except CaseInputError as exc:
+        result.update(allowed=False, reason=str(exc))
+    return result
+
+
 def extend_deadline(
     package: dict[str, Any],
     profiles: dict[str, Any],
@@ -71,38 +128,34 @@ def extend_deadline(
     decided_at: date,
     days: int | None = None,
 ) -> dict[str, Any]:
-    """Prórroga del art. 71: una vez, hasta un plazo igual, comunicada dentro del original."""
+    """Prórroga del art. 71: una vez, por un plazo igual al legal como máximo, comunicada dentro del plazo que se amplía."""
     decided_by = _require(decided_by, "Indica quien decide la prorroga.")
     reason = _require(reason, "Indica el motivo de la prorroga.")
-    _require_open(package)
-    extension = package["policy"].get("extension") or {}
-    if not extension.get("allowed"):
-        raise CaseInputError(f"El perfil {package['policy']['policy_id']} no admite prorroga.")
-    if right in extension.get("excluded_rights", []):
-        raise CaseInputError(f"La prorroga no aplica al derecho {right}.")
-    item = package["deadlines"].get(right)
-    if item is None:
-        raise CaseInputError(f"El expediente no incluye el derecho {right}.")
-    if item.get("extended"):
-        raise CaseInputError(f"El plazo de {right} ya fue prorrogado una vez.")
-    if decided_at > parse_date(item["deadline_at"]):
-        raise CaseInputError("La prorroga debe comunicarse dentro del plazo original.")
-    days = item["days"] if days is None else days
-    if not isinstance(days, int) or days <= 0 or days > item["days"]:
-        raise CaseInputError(f"La prorroga debe ser de 1 a {item['days']} dias.")
+    terms = extension_terms(package, profiles, right)
+    basis = _check_extension(package, right, decided_at, terms).get("basis")
+    days = terms["proposed_days"] if days is None else days
+    if not isinstance(days, int) or days <= 0 or days > terms["max_days"]:
+        raise CaseInputError(f"La prorroga debe ser de 1 a {terms['max_days']} dias (plazo igual al legal, art. 71.1).")
 
     extended = copy.deepcopy(package)
     target = extended["deadlines"][right]
     original = target["deadline_at"]
-    _shift_deadlines(extended, days, _profile_for(package, profiles), right)
+    target["deadline_at"] = add_days(terms["current"], days, terms["day_type"], terms["calendar"]).isoformat()
+    # Con política aplicada el plazo legal vigente pasa a ser el tope legal; la política solo lo acorta.
+    if "legal_deadline_at" in target:
+        target["legal_deadline_at"] = terms["ceiling"].isoformat()
+    extended["deadline_at"] = nearest_deadline(extended["deadlines"])
     target["extended"] = True
     target["extension"] = {
         "days": days,
+        "max_days": terms["max_days"],
         "original_deadline_at": original,
+        "original_legal_deadline_at": terms["legal_deadline"].isoformat(),
+        "legal_ceiling_at": terms["ceiling"].isoformat(),
         "reason": reason,
         "decided_by": decided_by,
         "decided_at": decided_at.isoformat(),
-        "basis": extension.get("basis"),
+        "basis": basis,
     }
     append_event(extended, extended["status"],
                  f"Prorroga de {right} por {days} dias decidida por {decided_by}; vence {target['deadline_at']}.")

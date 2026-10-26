@@ -950,6 +950,116 @@
         }
       }
     },
+    "/api/casos/{case_id}/prorroga/opciones": {
+      "get": {
+        "tags": [
+          "casos"
+        ],
+        "summary": "Extension Options",
+        "operationId": "extension_options_api_casos__case_id__prorroga_opciones_get",
+        "parameters": [
+          {
+            "name": "case_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^DSAR-(API|MCP)-[0-9A-F]{12}$",
+              "description": "DSAR-API-XXXXXXXXXXXX o DSAR-MCP-XXXXXXXXXXXX",
+              "title": "Case Id"
+            },
+            "description": "DSAR-API-XXXXXXXXXXXX o DSAR-MCP-XXXXXXXXXXXX"
+          },
+          {
+            "name": "derecho",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "information",
+                "access",
+                "portability",
+                "rectification",
+                "erasure",
+                "objection"
+              ],
+              "type": "string",
+              "title": "Derecho"
+            }
+          },
+          {
+            "name": "dias",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 60,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Dias"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExtensionOptions"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        }
+      }
+    },
     "/api/casos/{case_id}/exportar": {
       "post": {
         "tags": [
@@ -2503,6 +2613,97 @@
           "warnings"
         ],
         "title": "ExportResponse"
+      },
+      "ExtensionOptions": {
+        "properties": {
+          "right": {
+            "type": "string",
+            "title": "Right"
+          },
+          "day_type": {
+            "type": "string",
+            "title": "Day Type"
+          },
+          "current_days": {
+            "type": "integer",
+            "title": "Current Days"
+          },
+          "current_deadline_at": {
+            "type": "string",
+            "title": "Current Deadline At"
+          },
+          "legal_days": {
+            "type": "integer",
+            "title": "Legal Days"
+          },
+          "communicate_before": {
+            "type": "string",
+            "title": "Communicate Before"
+          },
+          "legal_ceiling_at": {
+            "type": "string",
+            "title": "Legal Ceiling At"
+          },
+          "max_days": {
+            "type": "integer",
+            "title": "Max Days"
+          },
+          "proposed_days": {
+            "type": "integer",
+            "title": "Proposed Days"
+          },
+          "days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days"
+          },
+          "new_deadline_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "New Deadline At"
+          },
+          "allowed": {
+            "type": "boolean",
+            "title": "Allowed"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "right",
+          "day_type",
+          "current_days",
+          "current_deadline_at",
+          "legal_days",
+          "communicate_before",
+          "legal_ceiling_at",
+          "max_days",
+          "proposed_days",
+          "allowed"
+        ],
+        "title": "ExtensionOptions"
       },
       "ExtensionRequest": {
         "properties": {

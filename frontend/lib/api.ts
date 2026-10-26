@@ -16,6 +16,7 @@ export type DecisionResponse = Schemas["DecisionResponse"];
 export type DraftResponse = Schemas["DraftResponse"];
 export type ExportResponse = Schemas["ExportResponse"];
 export type ExtensionRequest = Schemas["ExtensionRequest"];
+export type ExtensionOptions = Schemas["ExtensionOptions"];
 export type Handoff = Schemas["Handoff"];
 export type Health = Schemas["HealthResponse"];
 export type LlmCall = Schemas["LlmCall"];
@@ -100,6 +101,8 @@ export const api = {
   review: (id: string, body: ReviewRequest) => post<CasePackage>(`${caseUrl(id)}/revision`, body),
   decide: (id: string, body: DecisionRequest) => post<DecisionResponse>(`${caseUrl(id)}/decision`, body),
   extend: (id: string, body: ExtensionRequest) => post<CasePackage>(`${caseUrl(id)}/prorroga`, body),
+  extensionOptions: (id: string, right: string, days?: number) =>
+    request<ExtensionOptions>(`${caseUrl(id)}/prorroga/opciones?derecho=${encodeURIComponent(right)}${days ? `&dias=${days}` : ""}`),
   exportCase: (id: string, draft: string, conversation: Record<string, unknown>[]) =>
     post<ExportResponse>(`${caseUrl(id)}/exportar`, { draft, conversation }),
   chat: (body: ChatRequest) => post<ChatResponse>("/api/chat", body),

@@ -224,9 +224,10 @@ describe("TablaPlazos", () => {
   const base = { days: 15, day_type: "business", deadline_at: "2026-11-16", legal_deadline_at: "2026-11-23", legal_days: 20,
                  source: "politica interna (mas estricta que la ley)", legal_basis: "D.S. 016-2024-JUS, art. 69.2" };
   const extended = {
-    ...base, deadline_at: "2026-12-07", legal_deadline_at: "2026-12-16", extended: true,
-    extension: { days: 15, original_deadline_at: "2026-11-16", reason: "Complejidad de la solicitud", decided_by: "Oficial DPO",
-                 decided_at: "2026-10-26", decided_at_utc: "2026-10-26T03:01:37+00:00", basis: "D.S. 016-2024-JUS, art. 71; la ampliación se comunica dentro del plazo original y requiere HITL" },
+    ...base, deadline_at: "2026-12-07", legal_deadline_at: "2026-12-23", extended: true,
+    extension: { days: 15, max_days: 20, original_deadline_at: "2026-11-16", legal_ceiling_at: "2026-12-23",
+                 reason: "Complejidad de la solicitud", decided_by: "Oficial DPO", decided_at: "2026-10-26",
+                 decided_at_utc: "2026-10-26T03:01:37+00:00", basis: "D.S. 016-2024-JUS, art. 71; la ampliación requiere HITL" },
   };
   const view = async (item: object, todayLocal?: string) => {
     const { TablaPlazos } = await import("@/components/TablaPlazos");
@@ -241,26 +242,28 @@ describe("TablaPlazos", () => {
     expect(screen.getByTestId("mas-estricto")).toHaveTextContent("Más estricto que la ley");
     expect(screen.getByTestId("plazo-legal")).toHaveTextContent("20 días hábiles, vence 2026-11-23");
     expect(screen.queryByText("Prorrogado")).not.toBeInTheDocument();
-    expect(card).not.toHaveTextContent("(politica interna");
   });
 
-  it("con prórroga: explica el antes, el después, quién, cuándo, el motivo y el plazo legal resultante", async () => {
+  it("con prórroga: solo lo necesario para validarla (días y máximo, tope legal y quién la decidió)", async () => {
     await view(extended);
     const card = screen.getByTestId("plazo-access");
     expect(screen.getByText("Prorrogado")).toBeInTheDocument();
-    expect(card).toHaveTextContent("15 días hábiles + 15 de prórroga");
-    expect(card).toHaveTextContent("Vencía 2026-11-16 y pasó al 2026-12-07");
-    expect(card).toHaveTextContent("Base: D.S. 016-2024-JUS, art. 71"); // la nota larga del motor queda en el título
-    expect(card).toHaveTextContent("Motivo: Complejidad de la solicitud");
+    expect(screen.getByTestId("prorroga-resumen")).toHaveTextContent("+15 días hábiles (máximo 20) · vencía 2026-11-16");
+    // El tope legal es el plazo legal + un plazo igual (23/11 + 20 días hábiles), no el plazo legal + los días concedidos.
+    expect(screen.getByTestId("plazo-legal")).toHaveTextContent("2026-12-23");
     expect(screen.getByTestId("nota-prorroga")).toHaveTextContent("Decidida por Oficial DPO el 25/10/2026 22:01 (UTC\u22125)");
-    expect(screen.getByTestId("plazo-legal")).toHaveTextContent("20 días hábiles, vence 2026-12-16 (con la prórroga)");
+    expect(card).not.toHaveTextContent("Complejidad de la solicitud");
+    expect(card).not.toHaveTextContent("requiere HITL");
   });
 
-  it("en expedientes anteriores solo muestra el día de la prórroga, aclarando que es UTC", async () => {
+  it("en expedientes anteriores solo muestra el día de la decisión, aclarando que es UTC", async () => {
     const legacy = { ...extended.extension } as Record<string, unknown>;
     delete legacy.decided_at_utc;
+    delete legacy.max_days;
+    delete legacy.legal_ceiling_at;
     await view({ ...extended, extension: legacy });
     expect(screen.getByTestId("nota-prorroga")).toHaveTextContent("el 2026-10-26 (UTC)");
+    expect(screen.getByTestId("prorroga-resumen")).toHaveTextContent("+15 días hábiles");
   });
 
   it("muestra cuánto falta solo si se conoce el día de hoy", async () => {

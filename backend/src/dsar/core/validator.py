@@ -44,10 +44,12 @@ def _extension_errors(package: dict[str, Any], right: str, item: dict[str, Any])
         errors.append(f"El perfil no admite prorrogar {right}")
     if not extension.get("decided_by") or not extension.get("original_deadline_at"):
         errors.append(f"La prorroga de {right} no registra decision humana")
-    elif not 0 < extension.get("days", 0) <= item["days"]:
-        errors.append(f"La prorroga de {right} supera el plazo original")
-    elif str(extension.get("decided_at", "")) > extension["original_deadline_at"]:
-        errors.append(f"La prorroga de {right} se decidio fuera del plazo original")
+    elif not 0 < extension.get("days", 0) <= item.get("legal_days", item["days"]):
+        errors.append(f"La prorroga de {right} supera el plazo igual al legal (art. 71.1)")
+    elif str(extension.get("decided_at", "")) > extension.get("original_legal_deadline_at", extension["original_deadline_at"]):
+        errors.append(f"La prorroga de {right} se decidio fuera del plazo que se amplia (art. 71.2)")
+    elif extension.get("legal_ceiling_at") and item["deadline_at"] > extension["legal_ceiling_at"]:
+        errors.append(f"El plazo prorrogado de {right} pasa del tope legal")
     return errors
 
 

@@ -82,6 +82,22 @@ class ExtensionRequest(Input):
     days: int | None = Field(default=None, ge=1, le=60)
 
 
+class ExtensionOptions(BaseModel):
+    right: str
+    day_type: str
+    current_days: int
+    current_deadline_at: str
+    legal_days: int
+    communicate_before: str
+    legal_ceiling_at: str
+    max_days: int
+    proposed_days: int
+    days: int | None = None
+    new_deadline_at: str | None = None
+    allowed: bool
+    reason: str | None = None
+
+
 class ExportRequest(Input):
     draft: str = Field(max_length=200_000)
     conversation: list[dict[str, Any]] = Field(default_factory=list, max_length=200)

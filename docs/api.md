@@ -30,6 +30,7 @@ python -m uvicorn dsar.api.main:app --host 127.0.0.1 --port 8000
 | `POST /api/borradores/avisos` | `drafting.warnings`: frases que afirman acciones ejecutadas | 200 · 422 |
 | `POST /api/casos/{id}/revision` | `decisions.review`: revisión simulada (queda registrada con `simulated: true`); **no cambia `status`** | 200 · 404 · 422 |
 | `POST /api/casos/{id}/decision` | `decisions.decide`: única vía a `APPROVED`/`REJECTED`/`CANCELLED`; genera handoffs. Expediente, decisión y handoffs se guardan en una sola transacción | 200 · 404 · 409 · 422 |
+| `GET /api/casos/{id}/prorroga/opciones?derecho=&dias=` | `decisions.extension_options`: límites de la prórroga (días máximos = plazo igual al legal, art. 71.1), días propuestos, nueva fecha, tope legal y fecha límite para comunicarla; `allowed` y `reason` si no se puede. No guarda nada | 200 · 404 · 422 |
 | `POST /api/casos/{id}/prorroga` | `decisions.extend`: prórroga del art. 71; registra el día (`decided_at`: el día de trabajo, ver «Fechas y horas»; el que valida el núcleo) y el instante (`decided_at_utc`) para que la interfaz lo muestre en la zona del navegador | 200 · 404 · 409 · 422 |
 | `POST /api/casos/{id}/exportar` | `export.export_case` → `DSAR_EXPORT_DIR/<id>/`; con la identidad sin verificar responde 409 (`core.procedures.ensure_exportable`) | 200 · 404 · 409 · 422 |
 | `POST /api/chat` | `chat.ask`: alcance → filtro → enrutador → RAG → LLM; registra la llamada | 200 · 404 · 422 · 502 |

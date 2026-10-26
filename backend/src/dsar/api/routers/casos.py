@@ -19,6 +19,8 @@ from dsar.api.schemas import (
     DraftResponse,
     ErrorResponse,
     ExportRequest,
+    ExtensionOptions,
+    Right,
     ExportResponse,
     ExtensionRequest,
     ReviewRequest,
@@ -68,6 +70,12 @@ def decide(case_id: CaseId, body: DecisionRequest, ctx: Ctx) -> dict[str, Any]:
 @router.post("/{case_id}/prorroga", response_model=CasePackage, response_model_exclude_unset=True)
 def extend(case_id: CaseId, body: ExtensionRequest, ctx: Ctx) -> dict[str, Any]:
     return decisions.extend(ctx, case_id, body.right, body.reason, body.reviewer, body.days)
+
+
+@router.get("/{case_id}/prorroga/opciones", response_model=ExtensionOptions, response_model_exclude_unset=True,
+            dependencies=[strict_query("derecho", "dias")])
+def extension_options(case_id: CaseId, ctx: Ctx, derecho: Right = Query(), dias: int | None = Query(default=None, ge=1, le=60)) -> dict[str, Any]:
+    return decisions.extension_options(ctx, case_id, derecho, dias)
 
 
 @router.post("/{case_id}/exportar", response_model=ExportResponse, response_model_exclude_unset=True)

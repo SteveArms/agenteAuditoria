@@ -181,3 +181,37 @@ test("los datos se muestran en español y los handoffs indican su expediente", a
   await expect(handoffs.getByRole("columnheader", { name: "Caso" })).toBeVisible();
   await expect(handoffs.getByRole("link", { name: erasure })).toHaveCount(2); // evidencia y terceros (perfil LAB-15-REVIEW)
 });
+
+test("la prórroga muestra sus límites (art. 71) y la ficha solo lo necesario para validarla", async ({ page }) => {
+  const caseId = await loadDemo(page, "pe-acceso-y-rectificacion");
+  await page.goto(`/casos/${caseId}/revision`);
+  await page.getByText("Solicitar prórroga (D.S. 016-2024-JUS, art. 71)").click();
+  const limits = page.getByTestId("prorroga-limites");
+  // Acceso: plazo interno de 15 días hábiles y prórroga máxima igual al plazo legal (20).
+  await expect(limits).toContainText("15 días hábiles");
+  await expect(limits).toContainText("20 días hábiles");
+  await expect(page.locator("#pro-dias")).toHaveValue("15");
+  await expect(page.getByTestId("prorroga-resultado")).toContainText("tope legal");
+  // Pasarse del máximo avisa y no deja registrar.
+  await page.locator("#pro-dias").fill("21");
+  await expect(page.getByRole("alert").filter({ hasText: "de 1 a 20 dias" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Registrar prórroga" })).toBeDisabled();
+  // Rectificación: otro plazo y otro máximo (10).
+  await page.getByLabel("Derecho").selectOption("rectification");
+  await expect(limits).toContainText("10 días hábiles");
+  await expect(page.locator("#pro-dias")).toHaveValue("7");
+  await page.getByLabel("Derecho").selectOption("access");
+  await page.locator("#pro-dias").fill("10");
+  await expect(page.getByTestId("prorroga-resultado")).toContainText("Nuevo vencimiento");
+  await page.locator("#pro-quien").fill("Oficial DPO");
+  await page.locator("#pro-motivo").fill("Complejidad");
+  await page.getByRole("button", { name: "Registrar prórroga" }).click();
+  await expect(page.getByText("Prórroga registrada.")).toBeVisible();
+
+  await page.goto(`/casos/${caseId}`);
+  const card = page.getByTestId("plazo-access");
+  await expect(card.getByTestId("prorroga-resumen")).toContainText("+10 días hábiles (máximo 20)");
+  await expect(card.getByTestId("plazo-legal")).toContainText("art. 71");
+  await expect(card.getByTestId("nota-prorroga")).toContainText("Decidida por Oficial DPO");
+  await expect(card).not.toContainText("Complejidad");
+});

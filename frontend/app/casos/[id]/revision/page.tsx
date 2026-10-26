@@ -20,33 +20,54 @@ type Feedback = { kind: "ok" | "error" | "warn"; text: string } | undefined;
 function ExtensionForm({ pkg, onDone }: { pkg: CasePackage; onDone: (pkg: CasePackage) => void }) {
   const { rightLabel } = useCatalog();
   const [right, setRight] = useState(pkg.request_types[0] ?? "access");
+  const [days, setDays] = useState<number>();
   const [reason, setReason] = useState("");
   const [reviewer, setReviewer] = useState("");
   const [feedback, setFeedback] = useState<Feedback>();
+  // El motor dice los límites y la fecha resultante; aquí solo se muestran.
+  const options = useApi(() => api.extensionOptions(pkg.case_id, right, days), [pkg.case_id, right, days]);
+  const info = options.data;
+  const unit = info?.day_type === "business" ? "días hábiles" : "días naturales";
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     try {
-      onDone(await api.extend(pkg.case_id, { right: right as ExtensionRequest["right"], reason, reviewer }));
+      onDone(await api.extend(pkg.case_id, { right: right as ExtensionRequest["right"], reason, reviewer, days: info?.days ?? undefined }));
       setFeedback({ kind: "ok", text: "Prórroga registrada." });
-    } catch (reason) {
-      setFeedback({ kind: "error", text: errorMessage(reason) });
+    } catch (failure) {
+      setFeedback({ kind: "error", text: errorMessage(failure) });
     }
   }
 
   return (
     <form className="stack" onSubmit={submit}>
-      <p className="small muted" style={{ margin: 0 }}>Una sola vez, por un plazo igual como máximo, decidida dentro del plazo original.</p>
       <div className="field"><label htmlFor="pro-derecho">Derecho</label>
-        <select id="pro-derecho" value={right} onChange={(e) => setRight(e.target.value as typeof right)}>
+        <select id="pro-derecho" value={right} onChange={(e) => { setRight(e.target.value as typeof right); setDays(undefined); }}>
           {pkg.request_types.map((item) => <option key={item} value={item}>{rightLabel(item)}</option>)}
         </select></div>
+      {info && (
+        <dl className="extension-facts" data-testid="prorroga-limites">
+          <dt>Plazo vigente</dt><dd>{info.current_days} {unit}, vence <span className="num">{info.current_deadline_at}</span></dd>
+          <dt>Prórroga máxima</dt>
+          <dd>{info.max_days} {unit} <span className="muted">(una sola vez, por un plazo igual al legal; D.S. 016-2024-JUS, art. 71.1)</span></dd>
+        </dl>
+      )}
+      <div className="field"><label htmlFor="pro-dias">Días de prórroga ({unit})</label>
+        <input id="pro-dias" type="number" inputMode="numeric" min={1} max={info?.max_days} value={info?.days ?? ""}
+               onChange={(e) => setDays(e.target.value ? Number(e.target.value) : undefined)} required /></div>
+      {info && info.allowed && (
+        <p className="extension-result" data-testid="prorroga-resultado">
+          Nuevo vencimiento: <strong className="num">{info.new_deadline_at}</strong>
+          <span className="muted"> · tope legal {info.legal_ceiling_at} · comunicar al titular antes del {info.communicate_before} (art. 71.2)</span>
+        </p>
+      )}
+      {info && !info.allowed && <Notice kind="warn">{info.reason}</Notice>}
       <div className="field"><label htmlFor="pro-quien">Persona que decide</label>
         <input id="pro-quien" value={reviewer} onChange={(e) => setReviewer(e.target.value)} required maxLength={200} /></div>
       <div className="field"><label htmlFor="pro-motivo">Motivo</label>
         <textarea id="pro-motivo" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} required maxLength={2000} /></div>
       {feedback && <Notice kind={feedback.kind}>{feedback.text}</Notice>}
-      <div><button type="submit">Registrar prórroga</button></div>
+      <div><button type="submit" disabled={!info?.allowed}>Registrar prórroga</button></div>
     </form>
   );
 }

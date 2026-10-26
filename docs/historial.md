@@ -330,3 +330,22 @@ con una frase larga del motor.
 - Probado en el navegador con un expediente real con prórroga (escritorio y móvil). `pnpm run test`: 59 passed.
 - Se arregló además un `}` sobrante que este cambio había dejado en `globals.css` y que provocaba error 500 en el servidor de
   desarrollo hasta corregirlo.
+
+## v5 — prórroga conforme al art. 71 y formulario con límites (2026-10-26)
+
+Se consultó el texto oficial del D.S. 016-2024-JUS (arts. 69 a 71 y la definición «Días: Días hábiles»; ver `docs/motor.md`).
+
+- **Corrección legal.** La prórroga puede ser «por un plazo igual, como máximo»: el plazo **legal** (20 días en acceso), no el
+  interno. El motor la limitaba al interno (15) y movía el plazo legal esos mismos días, mostrando 16/12 como «plazo legal con
+  prórroga»; el tope legal real es 23/12 (23/11 + 20 días hábiles). Ahora: máximo = plazo legal; el plazo vigente avanza los días
+  concedidos; `legal_deadline_at` pasa a ser el tope legal; se guardan `max_days`, `original_legal_deadline_at` y
+  `legal_ceiling_at`. La comunicación al titular se valida contra el plazo legal que se amplía (art. 71.2) y el validador rechaza
+  una prórroga que pase del tope. Cambio intencional y sin referencias `golden` afectadas (las prórrogas no existen en v4).
+- **Formulario.** Nuevo `GET /api/casos/{id}/prorroga/opciones` (sin guardar nada): la pantalla muestra el plazo vigente, la
+  prórroga máxima y su fundamento, un campo de días (propuesto: los del plazo vigente), el nuevo vencimiento, el tope legal y la fecha
+  límite para comunicarla; no deja registrar más del máximo.
+- **Ficha de plazos simplificada.** Con prórroga solo muestra «+N días hábiles (máximo M) · vencía …», el tope legal y quién la
+  decidió y cuándo; el motivo y la base larga salen de la ficha.
+- Probado en el navegador (formulario y ficha, con un expediente peruano con política aplicada). Pruebas: `pytest -q` 383 passed;
+  `pnpm run test` 59 passed; Playwright: se añadió una prueba del formulario, no ejecutada aquí porque los puertos 3000 y 8000
+  estaban ocupados por otros procesos del equipo.

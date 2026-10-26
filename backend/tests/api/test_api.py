@@ -22,7 +22,7 @@ EXPECTED_ROUTES = {
     ("POST", "/api/casos"), ("GET", "/api/casos"), ("GET", "/api/casos/{case_id}"), ("GET", "/api/casos/{case_id}/controles"),
     ("POST", "/api/casos/{case_id}/borrador"), ("POST", "/api/borradores/avisos"),
     ("POST", "/api/casos/{case_id}/revision"), ("POST", "/api/casos/{case_id}/decision"),
-    ("POST", "/api/casos/{case_id}/prorroga"), ("POST", "/api/casos/{case_id}/exportar"),
+    ("POST", "/api/casos/{case_id}/prorroga"), ("GET", "/api/casos/{case_id}/prorroga/opciones"), ("POST", "/api/casos/{case_id}/exportar"),
     ("POST", "/api/chat"), ("GET", "/api/plazos"), ("GET", "/api/rag/buscar"),
     ("GET", "/api/organizacion/politica"), ("PUT", "/api/organizacion/politica"),
     ("GET", "/api/auditoria/llm"), ("GET", "/api/auditoria/skill"), ("GET", "/api/handoffs"),
@@ -377,3 +377,37 @@ def test_sources_question_returns_complete_sources_over_http(client):
     sources = response.json()["sources"]
     assert [item["chunk_id"] for item in sources] == [chunk_id]
     assert set(sources[0]) >= {"rank", "score", "chunk_id", "source", "section", "sha256", "excerpt"}
+
+
+# --- Prórroga: límites del art. 71 y vista previa del formulario ---
+
+def test_extension_options_report_limits_and_the_resulting_date(client):
+    package = create(client, request_types=["access"], policy_id="PE-LEY29733")
+    url = f"/api/casos/{package['case_id']}/prorroga/opciones"
+    options = client.get(url, params={"derecho": "access"}).json()
+    assert options["allowed"] is True and options["max_days"] == 20 and options["legal_days"] == 20
+    assert options["proposed_days"] == 15 and options["days"] == 15 and options["new_deadline_at"] > options["current_deadline_at"]
+    assert options["legal_ceiling_at"] >= options["new_deadline_at"]
+    short = client.get(url, params={"derecho": "access", "dias": 5}).json()
+    assert short["days"] == 5 and short["new_deadline_at"] < options["new_deadline_at"]
+    over = client.get(url, params={"derecho": "access", "dias": 21}).json()
+    assert over["allowed"] is False and "de 1 a 20 dias" in over["reason"] and over["new_deadline_at"] is None
+    assert client.get(f"/api/casos/{package['case_id']}", ).json()["deadlines"]["access"].get("extended") is None
+    assert_error(client.get(url, params={"derecho": "access", "otro": 1}), 422, "entrada_invalida")
+    assert_error(client.get(url), 422, "entrada_invalida")
+
+
+def test_extension_options_say_why_a_right_cannot_be_extended(client):
+    package = create(client, request_types=["information"], policy_id="PE-LEY29733")
+    options = client.get(f"/api/casos/{package['case_id']}/prorroga/opciones", params={"derecho": "information"}).json()
+    assert options["allowed"] is False and "no aplica" in options["reason"]
+
+
+def test_extension_accepts_up_to_the_legal_term_and_records_the_ceiling(client):
+    package = create(client, request_types=["access"], policy_id="PE-LEY29733")
+    url = f"/api/casos/{package['case_id']}/prorroga"
+    assert client.post(url, json={"right": "access", "reason": "Complejidad", "reviewer": "DPO", "days": 21}).status_code == 422
+    done = client.post(url, json={"right": "access", "reason": "Complejidad", "reviewer": "DPO", "days": 20})
+    assert done.status_code == 200, done.text
+    extension = done.json()["deadlines"]["access"]["extension"]
+    assert extension["days"] == 20 and extension["max_days"] == 20 and extension["legal_ceiling_at"]

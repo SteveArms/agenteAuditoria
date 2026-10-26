@@ -6,7 +6,7 @@ import copy
 from typing import Any
 
 from dsar.core.errors import CaseInputError
-from dsar.core.procedures import apply_human_decision, extend_deadline
+from dsar.core.procedures import apply_human_decision, extend_deadline, extension_preview
 from dsar.core.validator import validate
 from dsar.services import cases
 from dsar.services.context import ServiceContext
@@ -46,6 +46,11 @@ def decide(ctx: ServiceContext, case_id: str, reviewer: str, decision: str, note
     ctx.repository.save_decision(decided, decided["human_decision"], handoffs)
     write_handoffs(handoffs, ctx.settings.handoff_dir)
     return {"case": decided, "handoffs": handoffs}
+
+
+def extension_options(ctx: ServiceContext, case_id: str, right: str, days: int | None = None) -> dict[str, Any]:
+    """Límites y fecha resultante de una prórroga, sin guardar nada: es lo que muestra el formulario."""
+    return extension_preview(cases.get(ctx, case_id), ctx.profiles, right, ctx.today(), days)
 
 
 def extend(ctx: ServiceContext, case_id: str, right: str, reason: str, reviewer: str,
