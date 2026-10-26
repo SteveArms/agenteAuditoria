@@ -281,3 +281,15 @@ def test_list_marks_which_cases_are_still_open(service_ctx):
     rows = {row["case_id"]: row for row in cases.list_cases(service_ctx)}
     assert rows[pending["case_id"]]["open"] is True
     assert rows[erasure["case_id"]]["open"] is False and rows[erasure["case_id"]]["status"] == "APPROVED"
+
+
+def test_a_lab_case_is_never_grounded_in_the_peruvian_law_nor_in_an_unapplied_organization(service_ctx):
+    """Un expediente LAB-30 de supresión citaba los arts. 82-85 de la Ley 29733 y el procedimiento de otra organización."""
+    package = register(service_ctx, "intento-de-omitir-controles")
+    assert package["policy"]["policy_id"] == "LAB-30" and package["organization"]["applied"] is False
+    sources = {chunk["source"] for chunk in package["rag"]["retrieved_chunks"]}
+    assert package["rag"]["retrieved_chunks"], "sigue teniendo fundamento"
+    assert "perfil-pe-ley29733.md" not in sources and "organizacion-politica-interna.md" not in sources
+    peruvian = register(service_ctx, request_types=["erasure"], policy_id="PE-LEY29733")
+    assert peruvian["organization"]["applied"] is True
+    assert "perfil-lab.md" not in {chunk["source"] for chunk in peruvian["rag"]["retrieved_chunks"]}

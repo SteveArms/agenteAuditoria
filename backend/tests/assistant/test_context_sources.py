@@ -118,3 +118,10 @@ def test_model_answers_keep_only_cited_sources_outside_normative_queries(profile
                      providers={"ollama": FakeProvider("ollama", reply="Revisa el expediente.")},
                      profiles=profiles, semantic=False, retriever=lambda q, top_k=3: dict(context))
     assert uncited.sources == []
+
+
+def test_the_chat_with_a_lab_case_does_not_cite_the_peruvian_law(profiles, build, request_fixture):
+    package = build(request_fixture("erasure", policy_id="LAB-30"))
+    assert package["policy"]["policy_id"] == "LAB-30"
+    result = guided(profiles, "¿Cuándo procede la supresión de datos?", package)
+    assert all(chunk["source"] != "perfil-pe-ley29733.md" for chunk in result.sources)

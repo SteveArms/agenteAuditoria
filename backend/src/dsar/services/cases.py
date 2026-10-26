@@ -16,6 +16,7 @@ from dsar.core.render import render_response
 from dsar.core.states import ALLOWED_STATES, TERMINAL_STATES
 from dsar.core.validator import validate
 from dsar.paths import SKILL_PATH, display_path
+from dsar.rag.applicability import applicable_chunks
 from dsar.rag.relevance import visible_chunks
 from dsar.services.context import ServiceContext
 from dsar.services.errors import NotFoundError, check_case_id
@@ -54,11 +55,20 @@ def skill_applied(package: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+CASE_CANDIDATES = 8
+CASE_SOURCES = 3
+
+
 def _case_rag_context(ctx: ServiceContext, payload: dict[str, Any]) -> dict[str, Any]:
     """Fundamento del expediente: solo los de relevancia alta (y el primero). En el chat basta «media»; aquí se queda
     en el expediente y en el borrador, y un fragmento a medias (p. ej. la tabla de estados) es ruido."""
-    context = ctx.retrieve(rag_query(payload))
-    context["retrieved_chunks"] = visible_chunks(context["retrieved_chunks"], minimum="alta")
+    policy_id = payload.get("policy_id")
+    organization = ctx.organization()
+    applied = bool(organization) and organization.get("legal_profile") == policy_id
+    # Se recupera de más para que, al quitar los fragmentos de otro perfil, queden tres que aplican.
+    context = ctx.retrieve(rag_query(payload), top_k=CASE_CANDIDATES)
+    applicable = applicable_chunks(context["retrieved_chunks"], policy_id, applied)
+    context["retrieved_chunks"] = visible_chunks(applicable, minimum="alta")[:CASE_SOURCES]
     return context
 
 

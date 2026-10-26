@@ -26,6 +26,7 @@ from dsar.assistant.scope import reply_for, scope_details
 from dsar.core.profiles import load_profiles
 from dsar.core.render import render_response
 from dsar.paths import KNOWLEDGE_DIR, PROFILES_PATH, SKILL_PATH
+from dsar.rag.applicability import applicable_chunks
 from dsar.rag.lexical import format_hit
 from dsar.rag.relevance import annotate
 from dsar.rag.relevance import visible_chunks as relevant_chunks  # el filtro vive en rag; aquí se usa con este nombre
@@ -54,6 +55,7 @@ RULES = (
     "Si la pregunta está fuera de tu alcance (otro tema, incidentes, DPIA, contratos u otras normas), "
     "dilo en una frase, indica a qué agente derivarla y no la respondas."
 )
+CASE_CANDIDATES = 8  # con expediente se recupera de más: los fragmentos de otro perfil se descartan
 NO_SOURCES = "No encontré fundamento documental para responder. Reformula la consulta sobre derechos DSAR."
 Retriever = Callable[..., dict[str, Any]]
 CITATION = re.compile(r"\[([a-z0-9-]+-\d{2}[a-z]?)\]")
@@ -163,7 +165,12 @@ def answer(
         text, used = sources_reply(previous_sources(history))
         return Answer(question=question, answer=text, mode="control del skill", scope="dsar",
                       scope_basis=details["basis"], task=task, sources=used)
-    context = retriever(build_query(question, package), top_k=3)
+    context = retriever(build_query(question, package), top_k=CASE_CANDIDATES if package else 3)
+    if package:
+        # Un expediente solo se fundamenta con su perfil y, si se aplicó, con el procedimiento de su organización.
+        context["retrieved_chunks"] = applicable_chunks(
+            context["retrieved_chunks"], (package.get("policy") or {}).get("policy_id"),
+            bool((package.get("organization") or {}).get("applied")), limit=3)
     context["retrieved_chunks"] = relevant_chunks(context["retrieved_chunks"])
     computed = None
     if task == "T4":

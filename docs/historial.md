@@ -283,3 +283,19 @@ bandeja, la solicitud nueva, el detalle, la revisión, la organización y la aud
   academica», «mas estricta»), porque las referencias de `tests/golden/` vienen del motor v4; el editor de la política
   sigue siendo JSON a mano; el borrador sigue editable tras la decisión.
 - Pruebas: `pytest -q` 368 passed; `pnpm run test` 57 passed; Playwright 18 passed.
+
+## v5 — fundamento del expediente según su perfil y su organización (2026-10-26)
+
+Un expediente `LAB-30` de supresión (identidad pendiente) citaba como «Fuentes normativas» los arts. 82-85 de la Ley 29733
+(perfil Perú), aunque su perfil era la política académica de 30 días; y un expediente cuya política de la organización no
+se aplicó podía citar el procedimiento interno de esa organización. Causa: el corpus del RAG reúne todos los perfiles y la
+recuperación no distinguía el marco del caso.
+
+- Nuevo `rag/applicability.py`: `perfil-<x>.md` solo fundamenta los expedientes de ese perfil (`perfil-pe-ley29733.md` →
+  `PE-LEY29733`; `perfil-lab.md` → `LAB-30` y `LAB-15-REVIEW`) y `organizacion-politica-interna.md` solo si la política de la
+  organización se aplicó al expediente. Los demás documentos (preguntas, mapa ISO, estados) valen para todos.
+- Se aplica al crear el expediente (`cases.register`, que recupera 8 candidatos y se queda con 3) y en el chat cuando hay un
+  expediente elegido. Sin expediente (consultas generales) no se filtra: se puede preguntar por cualquier perfil.
+- Pruebas: `tests/rag/test_applicability.py`, una de servicios (LAB-30 no cita la ley peruana ni una organización no aplicada;
+  PE-LEY29733 no cita el perfil LAB) y una del chat. `pytest -q`: 374 passed. Los expedientes ya creados conservan su
+  fundamento anterior.
