@@ -74,5 +74,7 @@ Los instantes que devuelve la API (UTC) se muestran en la zona horaria del naveg
 «25/10/2026 22:01 (UTC−5)» en Perú; desde otro país se ve la hora de allí. Afecta a la decisión humana, la prórroga
 y la bitácora de modelos. Las fechas límite y de recepción son días y no se convierten. En el detalle del expediente y en la bandeja, mientras espera
 decisión, cada plazo indica cuánto falta («en 21 días», «vence hoy», «vencido hace 2 días») según el día del navegador; el plazo
-lo calcula el motor. Cuando la política interna acorta un plazo, la tabla dice «Más estricto que la ley (política interna)» y
-debajo el plazo legal.
+lo calcula el motor. Los plazos se presentan como **una ficha por derecho** (`TablaPlazos`): fecha vigente y cuánto falta; plazo («15 días
+hábiles» o «15 días hábiles + 15 de prórroga»); si la política interna acorta la ley, la etiqueta «Más estricto que la ley» y el
+**plazo legal** aparte; si hay prórroga, una fila que dice cuándo vencía y a qué fecha pasó, quién la decidió y cuándo (hora del
+navegador), el motivo y la base (art. 71), y el plazo legal «con la prórroga»; la suspensión, si existe; y la base legal.

@@ -316,3 +316,17 @@ sistema no los relacionaba con la fecha actual.
   corrido). Ahora es el día de trabajo: `DSAR_UTC_OFFSET_HOURS` (por defecto −5, Lima), validado y documentado en
   `.env.example`. Los instantes siguen en UTC.
 - Pruebas: `pytest -q` 376 passed; `pnpm run test` 59 passed.
+
+## v5 — ficha de plazos con prórroga rediseñada (2026-10-26)
+
+Con una prórroga aplicada, la tabla de plazos mezclaba tres fechas sin explicación (el plazo original 16/11, el nuevo 07/12 y el
+legal 16/12), seguía diciendo «15 días hábiles» junto a una fecha 42 días después, y la nota de la prórroga quedaba en una línea
+con una frase larga del motor.
+
+- `TablaPlazos` pasa de tabla a **una ficha por derecho**: fecha vigente y días que faltan; «Plazo: 15 días hábiles + 15 de
+  prórroga»; fila «Prórroga» con «Vencía ~~16/11~~ y pasó al 07/12», quién y cuándo (hora del navegador), motivo y base (art. 71,
+  la nota larga del motor queda en el título); «Plazo legal: 20 días hábiles, vence 16/12 (con la prórroga)»; etiquetas «Más
+  estricto que la ley» y «Prorrogado» (borde de color). En móvil las filas se apilan.
+- Probado en el navegador con un expediente real con prórroga (escritorio y móvil). `pnpm run test`: 59 passed.
+- Se arregló además un `}` sobrante que este cambio había dejado en `globals.css` y que provocaba error 500 en el servidor de
+  desarrollo hasta corregirlo.

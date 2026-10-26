@@ -193,24 +193,6 @@ describe("MotivosHitl", () => {
   });
 });
 
-describe("TablaPlazos", () => {
-  const base = { days: 15, day_type: "business", deadline_at: "2026-12-07", legal_deadline_at: "2026-12-16", legal_days: 15 };
-
-  it("muestra quién y cuándo decidió la prórroga, en la hora del navegador", async () => {
-    const { TablaPlazos } = await import("@/components/TablaPlazos");
-    const extension = { decided_by: "Oficial DPO", decided_at: "2026-10-26", decided_at_utc: "2026-10-26T03:01:37+00:00" };
-    render(<TablaPlazos deadlines={{ access: { ...base, extended: true, extension } as never }} nearest="2026-12-07" />);
-    expect(screen.getByTestId("nota-prorroga")).toHaveTextContent("Decidida por Oficial DPO el 25/10/2026 22:01 (UTC−5)");
-  });
-
-  it("en expedientes anteriores solo muestra el día, aclarando que es UTC", async () => {
-    const { TablaPlazos } = await import("@/components/TablaPlazos");
-    const extension = { decided_by: "Oficial DPO", decided_at: "2026-10-26" };
-    render(<TablaPlazos deadlines={{ access: { ...base, extended: true, extension } as never }} nearest="2026-12-07" />);
-    expect(screen.getByTestId("nota-prorroga")).toHaveTextContent("el 2026-10-26 (UTC)");
-  });
-});
-
 describe("Markdown", () => {
   it("no añade un segundo <h1> a la página: el título del documento baja a <h2>", () => {
     render(<Markdown text={"# Borrador de respuesta\n\n## Carta al titular (borrador)\n\ntexto"} />);
@@ -238,17 +220,47 @@ describe("Handoffs", () => {
   });
 });
 
-describe("TablaPlazos: plazo legal y días restantes", () => {
+describe("TablaPlazos", () => {
   const base = { days: 15, day_type: "business", deadline_at: "2026-11-16", legal_deadline_at: "2026-11-23", legal_days: 20,
-                 source: "politica interna (mas estricta que la ley)" };
-
-  it("no atribuye el plazo legal a la política interna: dice cuál es el estricto y cuál el legal", async () => {
+                 source: "politica interna (mas estricta que la ley)", legal_basis: "D.S. 016-2024-JUS, art. 69.2" };
+  const extended = {
+    ...base, deadline_at: "2026-12-07", legal_deadline_at: "2026-12-16", extended: true,
+    extension: { days: 15, original_deadline_at: "2026-11-16", reason: "Complejidad de la solicitud", decided_by: "Oficial DPO",
+                 decided_at: "2026-10-26", decided_at_utc: "2026-10-26T03:01:37+00:00", basis: "D.S. 016-2024-JUS, art. 71; la ampliación se comunica dentro del plazo original y requiere HITL" },
+  };
+  const view = async (item: object, todayLocal?: string) => {
     const { TablaPlazos } = await import("@/components/TablaPlazos");
-    render(<TablaPlazos deadlines={{ access: base as never }} nearest="2026-11-16" />);
-    const note = screen.getByTestId("plazo-legal");
-    expect(note).toHaveTextContent("Más estricto que la ley (política interna)");
-    expect(note).toHaveTextContent("Plazo legal: 20 días hábiles, vence 2026-11-23");
-    expect(note).not.toHaveTextContent("(politica interna");
+    return render(<TablaPlazos deadlines={{ access: item as never }} nearest="2026-11-16" todayLocal={todayLocal} />);
+  };
+
+  it("sin prórroga: fecha, plazo y, si la política acorta la ley, el plazo legal sin atribuírselo a la política", async () => {
+    await view(base);
+    const card = screen.getByTestId("plazo-access");
+    expect(card).toHaveTextContent("2026-11-16");
+    expect(card).toHaveTextContent("15 días hábiles");
+    expect(screen.getByTestId("mas-estricto")).toHaveTextContent("Más estricto que la ley");
+    expect(screen.getByTestId("plazo-legal")).toHaveTextContent("20 días hábiles, vence 2026-11-23");
+    expect(screen.queryByText("Prorrogado")).not.toBeInTheDocument();
+    expect(card).not.toHaveTextContent("(politica interna");
+  });
+
+  it("con prórroga: explica el antes, el después, quién, cuándo, el motivo y el plazo legal resultante", async () => {
+    await view(extended);
+    const card = screen.getByTestId("plazo-access");
+    expect(screen.getByText("Prorrogado")).toBeInTheDocument();
+    expect(card).toHaveTextContent("15 días hábiles + 15 de prórroga");
+    expect(card).toHaveTextContent("Vencía 2026-11-16 y pasó al 2026-12-07");
+    expect(card).toHaveTextContent("Base: D.S. 016-2024-JUS, art. 71"); // la nota larga del motor queda en el título
+    expect(card).toHaveTextContent("Motivo: Complejidad de la solicitud");
+    expect(screen.getByTestId("nota-prorroga")).toHaveTextContent("Decidida por Oficial DPO el 25/10/2026 22:01 (UTC\u22125)");
+    expect(screen.getByTestId("plazo-legal")).toHaveTextContent("20 días hábiles, vence 2026-12-16 (con la prórroga)");
+  });
+
+  it("en expedientes anteriores solo muestra el día de la prórroga, aclarando que es UTC", async () => {
+    const legacy = { ...extended.extension } as Record<string, unknown>;
+    delete legacy.decided_at_utc;
+    await view({ ...extended, extension: legacy });
+    expect(screen.getByTestId("nota-prorroga")).toHaveTextContent("el 2026-10-26 (UTC)");
   });
 
   it("muestra cuánto falta solo si se conoce el día de hoy", async () => {
