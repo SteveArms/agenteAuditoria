@@ -15,6 +15,13 @@ from datetime import date
 from typing import Any
 
 from dsar.assistant import guard
+from dsar.assistant.case_intents import (
+    asks_for_personal_data,
+    case_vocabulary,
+    detect_intent,
+    intent_data,
+    personal_data_reply,
+)
 from dsar.assistant.deadline_query import deadline_facts
 from dsar.assistant.facts import case_facts
 from dsar.assistant.guided import asks_for_sources, guided_reply, sources_reply
@@ -26,7 +33,7 @@ from dsar.assistant.scope import reply_for, scope_details
 from dsar.core.profiles import load_profiles
 from dsar.core.render import render_response
 from dsar.paths import KNOWLEDGE_DIR, PROFILES_PATH, SKILL_PATH
-from dsar.rag.applicability import applicable_chunks
+from dsar.rag.applicability import applicable_chunks, drop_technical
 from dsar.rag.lexical import format_hit
 from dsar.rag.relevance import annotate
 from dsar.rag.relevance import visible_chunks as relevant_chunks  # el filtro vive en rag; aquí se usa con este nombre
@@ -44,6 +51,9 @@ TASK_FILES = {
     "T5": ("references/tarea-explicar-caso.md",),
 }
 RULES = (
+    "Responde solo lo que se pregunta, breve y directo (la respuesta en la primera frase); no resumas el expediente "
+    "completo si no te lo piden ni añadas una lista de fuentes al final: cita en línea con [chunk_id]. "
+    "No menciones nombres internos de campos o datos (approver, datos_calculados_por_motor): di «según el expediente». "
     "Los hechos del expediente son autoritativos. No cambies estados, plazos ni conteos. "
     "La fecha de hoy es fecha_actual_utc (UTC); las fechas y horas del expediente también van en UTC. "
     "No las compares con otra fecha ni marques como inconsistente una fecha por diferencia horaria. "
@@ -107,13 +117,15 @@ def system_prompt(task: str) -> str:
 
 
 def model_facts(question: str, package: dict[str, Any] | None, computed: dict[str, Any] | None,
-                today: date | None = None) -> dict[str, Any]:
+                today: date | None = None, intent_facts: dict[str, Any] | None = None) -> dict[str, Any]:
     """Lo que puede arrastrar datos del caso: pregunta, hechos minimizados, plazos del motor y la fecha de hoy (UTC)."""
     facts = {"pregunta": question, "hechos_expediente": case_facts(package)}
     if today is not None:
         facts["fecha_actual_utc"] = today.isoformat()
     if computed:
         facts["plazos_calculados_por_motor"] = computed
+    if intent_facts:
+        facts["datos_calculados_por_motor"] = intent_facts
     return facts
 
 
@@ -149,13 +161,21 @@ def answer(
     today: date | None = None,
     semantic: bool = True,
     retriever: Retriever = retrieve,
+    controls: list[dict[str, str]] | None = None,
 ) -> Answer:
     """Responde una pregunta aplicando todos los controles. Los errores del modelo se propagan."""
     question = _validate_question(question)
     providers = default_providers() if providers is None else providers
     if mode != GUIDED and mode not in providers:
         raise ValueError("Modo de respuesta desconocido")
-    details = scope_details(question, has_case=package is not None, semantic=semantic)
+    details = scope_details(question, has_case=package is not None, semantic=semantic,
+                            case_terms=case_vocabulary(package))
+    # «Muéstrame el nombre del titular» también activa el filtro de terceros, cuyo mensaje habla de otras personas.
+    if (details["scope"] in ("dsar", "out_of_scope") or details.get("category") == "terceros") \
+            and asks_for_personal_data(question):
+        # Los valores de los registros no salen por el chat ni llegan a ningún modelo, aunque la frase no nombre el caso.
+        return Answer(question=question, answer=personal_data_reply(package), mode="control del skill", scope="dsar",
+                      scope_basis="pedido de datos personales del titular", task=classify_task(question))
     if details["scope"] != "dsar":
         return Answer(question=question, answer=reply_for(details), mode="control del skill",
                       scope=details["scope"], scope_basis=details["basis"],
@@ -171,14 +191,20 @@ def answer(
         context["retrieved_chunks"] = applicable_chunks(
             context["retrieved_chunks"], (package.get("policy") or {}).get("policy_id"),
             bool((package.get("organization") or {}).get("applied")), limit=3)
-    context["retrieved_chunks"] = relevant_chunks(context["retrieved_chunks"])
+    context["retrieved_chunks"] = relevant_chunks(drop_technical(context["retrieved_chunks"], question))
+    # Preguntas puntuales sobre el expediente: el motor aporta los datos; el modelo (o la plantilla) solo los cuenta.
+    intent = detect_intent(question) if package else None
+    if intent:
+        task = "T4" if intent == "extension" else "T5"  # la pregunta puntual sobre el expediente, no «consultar la norma»
+    intent_facts = (intent_data(intent, package, profiles or load_profiles(PROFILES_PATH), today, controls)
+                    if intent else None)
     computed = None
     if task == "T4":
         computed = deadline_facts(question, package, profiles or load_profiles(PROFILES_PATH), organization, today)
     result = Answer(question=question, answer="", mode="guiado", scope="dsar", scope_basis=details["basis"],
                     task=task, sources=context["retrieved_chunks"], rag=context, computed_deadlines=computed)
     if mode == GUIDED:
-        result.answer, result.sources = guided_reply(question, package, context, computed)
+        result.answer, result.sources = guided_reply(question, package, context, computed, intent, intent_facts)
         if task == "T3" and package:
             result.draft = result.answer
         return result
@@ -186,13 +212,15 @@ def answer(
         result.answer = NO_SOURCES
         return result
     provider = providers[mode]
-    facts = model_facts(question, package, computed, today)
-    user = json.dumps(facts | {"contexto_documental": context["retrieved_chunks"]}, ensure_ascii=False)
+    facts = model_facts(question, package, computed, today, intent_facts)
+    # Si los datos del expediente ya responden la pregunta, no hay fuentes que citar (la ley solo en prórroga y controles).
+    documents = [] if intent in ("approver", "redacted", "coverage") else context["retrieved_chunks"]
+    user = json.dumps(facts | {"contexto_documental": documents}, ensure_ascii=False)
     llm = _call_model(provider, model, system_prompt(task), user, json.dumps(facts, ensure_ascii=False),
                       package, history)
     result.answer, result.mode, result.model = llm.text, provider.label, llm.model
     # Fuentes = las que el modelo cita; en consultas normativas (T2), sin citas, las relevantes recuperadas.
-    cited = [chunk for chunk in result.sources if f"[{chunk['chunk_id']}]" in llm.text]
+    cited = [chunk for chunk in result.sources if f"[{chunk['chunk_id']}]" in llm.text and chunk in documents]
     result.sources = cited or (result.sources if task == "T2" else [])
     result.llm_call = llm.log_entry() | {"case_id": (package or {}).get("case_id"), "task": task}
     result.warnings = guard.executed_claims(llm.text)

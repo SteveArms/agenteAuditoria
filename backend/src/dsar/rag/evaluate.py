@@ -15,6 +15,7 @@ from typing import Any
 from dsar.paths import FIXTURES_DIR
 from dsar.rag.dense import DenseUnavailable
 from dsar.rag.lexical import LEXICAL_VARIANTS
+from dsar.rag.applicability import drop_technical
 from dsar.rag.relevance import visible_chunks
 from dsar.rag.retrieve import search
 from dsar.rag.store import load_index
@@ -77,7 +78,7 @@ def evaluate_sources(path: Path | None = None, method: str = "hybrid", top_k: in
     queries = json.loads((path or FIXTURES_DIR / "rag-eval-fuentes.json").read_text(encoding="utf-8"))["queries"]
     rows = []
     for item in queries:
-        shown = [hit["chunk_id"] for hit in visible_chunks(search(item["query"], index, top_k, method))]
+        shown = [hit["chunk_id"] for hit in visible_chunks(drop_technical(search(item["query"], index, top_k, method), item["query"]))]
         rows.append({"id": item["id"], "query": item["query"], "shown": shown,
                      "answered": any(base_chunk_id(c) in item["answers"] for c in shown),
                      "unrelated_shown": [c for c in shown if base_chunk_id(c) in item["unrelated"]]})

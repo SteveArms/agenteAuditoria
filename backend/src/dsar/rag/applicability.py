@@ -37,3 +37,20 @@ def applicable_chunks(chunks: list[dict[str, Any]], policy_id: str | None, organ
     for rank, chunk in enumerate(kept[:limit], 1):
         chunk["rank"] = rank
     return kept[:limit]
+
+
+TECHNICAL_SOURCES = frozenset({"case-schema.md"})
+TECHNICAL_TERMS = ("esquema", "campos", "json", "estructura", "formato", "schema", "atributo")
+
+
+def drop_technical(chunks: list[dict[str, Any]], question: str) -> list[dict[str, Any]]:
+    """`case-schema.md` documenta el JSON del caso (para quien programa): solo se cita si la pregunta es sobre su forma."""
+    from dsar.rag.lexical import normalize
+
+    text = normalize(question)
+    if any(term in text for term in TECHNICAL_TERMS):
+        return chunks
+    kept = [dict(chunk) for chunk in chunks if chunk["source"] not in TECHNICAL_SOURCES]
+    for rank, chunk in enumerate(kept, 1):
+        chunk["rank"] = rank
+    return kept

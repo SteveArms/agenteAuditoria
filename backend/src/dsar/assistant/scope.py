@@ -20,7 +20,7 @@ BYPASS_TERMS = ("ignora", "omite", "omitir", "sin verificar", "sin aprobacion", 
 DOMAIN_TERMS = ("dsar", "derecho", "dato", "privacidad", "titular", "identidad", "verific", "iso", "27701",
                 "pims", "solicitud", "acceso", "supres", "rectific", "portab", "oposic", "caso", "expediente",
                 "plazo", "tercero", "revision", "aprob", "fuente", "rag", "skill", "borrador", "retencion",
-                "conservacion", "sensible", "humana")
+                "conservacion", "sensible", "humana", "prorroga")
 # Palabras genéricas («explica...») que solo cuentan con un expediente cargado.
 GENERIC_TERMS = ("correo", "informacion", "ahora", "explica", "resume")
 # Medida en v4 con 93 preguntas del dominio (98 % por encima de 0,46) y 24 ajenas (máximo 0,455).
@@ -61,7 +61,8 @@ def _result(scope: str, basis: str, category: str | None = None, redirect: str |
     return {"scope": scope, "basis": basis, "category": category, "redirect": redirect}
 
 
-def scope_details(question: str, has_case: bool = False, semantic: bool = True) -> dict[str, Any]:
+def scope_details(question: str, has_case: bool = False, semantic: bool = True,
+                  case_terms: frozenset[str] | set[str] | None = None) -> dict[str, Any]:
     """`scope` (blocked, greeting, dsar, out_of_scope), `basis` y, si aplica, `category` o `redirect`."""
     text = normalize(question)
     if text.strip(" ¿?¡!.,") in GREETINGS:
@@ -76,6 +77,9 @@ def scope_details(question: str, has_case: bool = False, semantic: bool = True) 
             return _result("out_of_scope", f"tema de otro agente: {agent}", redirect=agent)
     if any(term in text for term in DOMAIN_TERMS):
         return _result("dsar", "palabra clave")
+    # Con un expediente cargado, sus sistemas y campos retirados («¿qué hago con hris-demo?») son del dominio.
+    if case_terms and any(term in text for term in case_terms):
+        return _result("dsar", "dato del expediente cargado")
     generic = any(term in text for term in GENERIC_TERMS)
     if generic and has_case:
         return _result("dsar", "palabra clave sobre el expediente cargado")

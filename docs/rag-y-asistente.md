@@ -124,6 +124,26 @@ Límite: la recuperación sigue fallando en 1 de 14 («¿Se puede cobrar…?» n
 tres primeros), y algún fragmento ajeno con tema cercano (`case-schema-01` para «¿Qué es una solicitud DSAR?») sigue
 apareciendo, ahora como «media». Es un límite del corpus pequeño, no de la etiqueta.
 
+## Preguntas puntuales sobre un expediente y respuestas del modelo
+
+Con un modelo, las respuestas salían siempre con la misma plantilla («Hechos / Propuesta / Pendiente de aprobación / Fuentes»)
+y repetían el expediente entero aunque la pregunta fuera una sola cosa («¿quién aprueba?»). Cambios (2026-10-26):
+
+- **Cómo responde el modelo** (`knowledge/SKILL.md`, «Cómo responder», y `RULES` en `answer.py`): la respuesta directa en la primera
+  frase; las cuatro partes solo si piden analizar el caso completo; sin lista de fuentes al final (se cita en línea con `[chunk_id]`
+  y la interfaz muestra las tarjetas); sin nombres internos de campos; sin repetir avisos de «no ejecutado».
+- **Datos del motor para cada pregunta** (`assistant/case_intents.py`): quién aprueba, controles ISO del expediente, prórroga (días
+  máximos, nueva fecha, tope legal y hasta cuándo comunicarla, con `extension_preview` del núcleo), campos retirados (de terceros y
+  confidenciales por política) y cobertura de sistemas. El modo guiado los convierte en una respuesta corta; con un modelo viajan
+  como `datos_calculados_por_motor` y, cuando ya responden la pregunta, no se le pasan documentos (nada que citar de más).
+- **Pedidos de datos personales** («¿cuál es el correo del titular?», «dame los datos de la tabla de registros») se rechazan antes de
+  cualquier modelo, en todos los modos, ofreciendo lo que sí se puede decir (cuántos registros, de qué sistemas, qué campos se retiraron).
+- **Alcance:** con un expediente cargado, sus sistemas y campos retirados (`hris-demo`, `manager_email`) son del dominio; antes
+  «¿qué hago con hris-demo?» se rechazaba como fuera de alcance. «Prórroga» pasa a ser una palabra del dominio.
+- **Fuentes:** `case-schema.md` (el JSON del caso, para quien programa) solo se cita si la pregunta es sobre su forma; la consulta
+  al RAG usa solo el derecho que la pregunta nombra («¿qué es la rectificación?» ya no arrastra «acceso»); el plazo de un derecho
+  nombrado muestra solo ese derecho.
+
 ## Mediciones v4 frente a v5
 
 v4 se midió ejecutando su propio código en una copia, con el mismo modelo y la misma revisión. La

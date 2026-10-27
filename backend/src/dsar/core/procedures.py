@@ -75,6 +75,11 @@ def extension_terms(package: dict[str, Any], profiles: dict[str, Any], right: st
     legal_days = int(item.get("legal_days", item["days"]))
     legal_deadline = parse_date(item.get("legal_deadline_at", item["deadline_at"]))
     current = parse_date(item["deadline_at"])
+    if item.get("extended"):
+        # Ya prorrogado: el tope quedó guardado (volver a sumar el plazo igual saldría del calendario y no hay nada que decidir).
+        ceiling = parse_date((item.get("extension") or {}).get("legal_ceiling_at") or item.get("legal_deadline_at", item["deadline_at"]))
+        return {"item": item, "day_type": day_type, "calendar": calendar, "legal_days": legal_days,
+                "legal_deadline": legal_deadline, "current": current, "ceiling": ceiling, "max_days": 0, "proposed_days": 0}
     ceiling = add_days(legal_deadline, legal_days, day_type, calendar)
     max_days = max(0, min(legal_days, count_days(current, ceiling, day_type, calendar)))
     return {"item": item, "day_type": day_type, "calendar": calendar, "legal_days": legal_days,
@@ -126,7 +131,16 @@ def upgrade_legacy_extensions(package: dict[str, Any], profiles: dict[str, Any])
 def extension_preview(package: dict[str, Any], profiles: dict[str, Any], right: str, decided_at: date,
                       days: int | None = None) -> dict[str, Any]:
     """Lo que aceptaría `extend_deadline`, sin modificar nada: límites, nueva fecha y, si no se puede, el motivo."""
-    terms = extension_terms(package, profiles, right)
+    try:
+        terms = extension_terms(package, profiles, right)
+    except CaseInputError as exc:
+        # Sin calendario para contar el tope (p. ej. cae en un año sin feriados definidos): se explica, no se rompe.
+        item = package["deadlines"].get(right) or {}
+        return {"right": right, "day_type": item.get("day_type", "business"), "current_days": item.get("days", 0),
+                "current_deadline_at": item.get("deadline_at", ""), "legal_days": item.get("legal_days", item.get("days", 0)),
+                "communicate_before": item.get("legal_deadline_at", item.get("deadline_at")), "legal_ceiling_at": None,
+                "max_days": 0, "proposed_days": 0, "days": None, "new_deadline_at": None, "allowed": False,
+                "reason": str(exc)}
     chosen = terms["proposed_days"] if days is None else days
     result: dict[str, Any] = {
         "right": right, "day_type": terms["day_type"], "current_days": terms["item"]["days"],

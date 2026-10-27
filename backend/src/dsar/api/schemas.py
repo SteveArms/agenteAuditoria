@@ -88,8 +88,8 @@ class ExtensionOptions(BaseModel):
     current_days: int
     current_deadline_at: str
     legal_days: int
-    communicate_before: str
-    legal_ceiling_at: str
+    communicate_before: str | None = None
+    legal_ceiling_at: str | None = None
     max_days: int
     proposed_days: int
     days: int | None = None

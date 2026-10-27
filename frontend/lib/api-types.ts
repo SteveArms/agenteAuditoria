@@ -745,9 +745,9 @@ export interface components {
             /** Legal Days */
             legal_days: number;
             /** Communicate Before */
-            communicate_before: string;
+            communicate_before?: string | null;
             /** Legal Ceiling At */
-            legal_ceiling_at: string;
+            legal_ceiling_at?: string | null;
             /** Max Days */
             max_days: number;
             /** Proposed Days */

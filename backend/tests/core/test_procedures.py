@@ -310,3 +310,18 @@ def test_legacy_extension_gets_the_legal_ceiling_without_changing_the_granted_de
     assert legacy["deadlines"]["access"]["legal_deadline_at"] == "2026-11-20", "no modifica el expediente recibido"
     assert upgrade_legacy_extensions(modern, profiles) is modern, "lo ya correcto no se toca"
     assert validate(fixed) == []
+
+
+def test_preview_of_an_already_extended_right_says_so_instead_of_recomputing_the_ceiling(build, peru_request, org, profiles):
+    """Regresión: recalcular legal + plazo igual sobre el tope ya guardado salía del calendario (2027) y daba error."""
+    package = build(peru_request(["access"]), org)
+    extended = extend_deadline(package, profiles, "access", "Motivo", REVIEWER, date(2026, 10, 20), days=20)
+    preview = extension_preview(extended, profiles, "access", date(2026, 10, 21))
+    assert preview["allowed"] is False and "ya fue prorrogado" in preview["reason"]
+    assert preview["legal_ceiling_at"] == extended["deadlines"]["access"]["extension"]["legal_ceiling_at"]
+
+
+def test_preview_explains_when_the_calendar_cannot_count_the_ceiling(build, peru_request, profiles):
+    package = build(peru_request(["access"]) | {"received_at": "2026-11-20"})
+    preview = extension_preview(package, profiles, "access", date(2026, 11, 23))
+    assert preview["allowed"] is False and "2027" in preview["reason"] and preview["legal_ceiling_at"] is None

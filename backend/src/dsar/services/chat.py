@@ -8,6 +8,7 @@ from dsar.assistant.answer import Answer, answer
 from dsar.assistant.llm import LLMError
 from dsar.assistant.llm.base import Message
 from dsar.services import cases
+from dsar.services.controls import applied_controls
 from dsar.services.context import ServiceContext
 
 
@@ -17,7 +18,8 @@ def run_answer(ctx: ServiceContext, question: str, package: dict[str, Any] | Non
     try:
         result = answer(question, package, mode, model, history, profiles=ctx.profiles,
                         organization=ctx.organization(), providers=ctx.providers, today=ctx.today(),
-                        semantic=ctx.semantic, retriever=ctx.retrieve)
+                        semantic=ctx.semantic, retriever=ctx.retrieve,
+                        controls=applied_controls(package) if package else None)
     except LLMError as exc:
         if exc.entry:
             ctx.repository.log_llm_call(exc.entry | {"case_id": (package or {}).get("case_id")})

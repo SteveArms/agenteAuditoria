@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from typing import Any
 
+from dsar.assistant.case_intents import guided_text
 from dsar.assistant.facts import case_facts
+from dsar.assistant.query import RIGHT_LABELS, RIGHT_WORDS  # noqa: F401  (RIGHT_LABELS se reexporta)
 from dsar.core.render import render_response
 from dsar.rag.lexical import normalize
 
@@ -19,10 +21,6 @@ QUICK_QUESTIONS = (
     "¿Qué debo hacer ahora con este caso?",
     "Redacta un borrador de respuesta para este caso.",
 )
-RIGHT_LABELS = {
-    "access": "Acceso", "rectification": "Rectificación", "erasure": "Supresión / cancelación",
-    "portability": "Portabilidad", "objection": "Oposición", "information": "Información (solo PE)",
-}
 
 
 def deadline_lines(deadlines: dict[str, Any]) -> list[str]:
@@ -47,6 +45,19 @@ def _computed(computed: dict[str, Any]) -> str:
          f"perfil **{computed['policy_id']}** (se cuenta desde el día siguiente):"]
         + deadline_lines(computed["deadlines"])
         + [f"Plazo más cercano: **{computed['deadline_at']}**. {computed['disclaimer']}"])
+
+
+def named_rights(question: str, package: dict[str, Any]) -> list[str]:
+    """Derechos del expediente que la pregunta nombra («el plazo de la rectificación»)."""
+    text = normalize(question)
+    return [right for right in package.get("deadlines", {}) if any(word in text for word in RIGHT_WORDS.get(right, ()))]
+
+
+def _right_deadlines(package: dict[str, Any], rights: list[str]) -> str:
+    deadlines = {right: package["deadlines"][right] for right in rights}
+    names = " y ".join(RIGHT_LABELS.get(right, right).lower() for right in rights)
+    return (f"Plazo de {names} en este expediente (se cuenta desde el día siguiente a la recepción, {package['received_at']}):\n\n"
+            + "\n".join(deadline_lines(deadlines)))
 
 
 def _case_deadlines(package: dict[str, Any]) -> str:
@@ -88,15 +99,19 @@ def sources_reply(previous: list[dict[str, Any]]) -> tuple[str, list[dict[str, A
 
 
 def guided_reply(question: str, package: dict[str, Any] | None, context: dict[str, Any],
-                 computed: dict[str, Any] | None = None) -> tuple[str, list[dict[str, Any]]]:
+                 computed: dict[str, Any] | None = None, intent: str | None = None,
+                 intent_facts: dict[str, Any] | None = None) -> tuple[str, list[dict[str, Any]]]:
     """Respuesta y fuentes realmente usadas: lo que sale del expediente o del motor no lleva fuentes."""
     text = normalize(question)
     if "borrador" in text or "redacta" in text:
         return (render_response(package) if package else "Carga un caso antes de redactar su respuesta."), []
+    if package and intent and intent_facts is not None:
+        return guided_text(intent, intent_facts), []
     if computed:
         return _computed(computed), []
     if any(word in text for word in ("plazo", "fecha", "dias")) and package:
-        return _case_deadlines(package), []
+        rights = named_rights(question, package)
+        return (_right_deadlines(package, rights) if rights else _case_deadlines(package)), []
     if any(word in text for word in ("este caso", "expediente", "ahora")) and package:
         return _case_summary(package), []
     chunks = context["retrieved_chunks"]

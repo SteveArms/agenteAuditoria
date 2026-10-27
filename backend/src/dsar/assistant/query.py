@@ -10,16 +10,39 @@ RIGHT_TERMS = {
 }
 
 
-def case_terms(package: dict[str, Any] | None) -> list[str]:
-    """Derechos y perfil del caso. Nunca registros, `request_text` ni datos del titular."""
+RIGHT_LABELS = {
+    "access": "Acceso", "rectification": "Rectificación", "erasure": "Supresión / cancelación",
+    "portability": "Portabilidad", "objection": "Oposición", "information": "Información (solo PE)",
+}
+RIGHT_WORDS = {
+    "access": ("acceso",), "rectification": ("rectific",), "erasure": ("supres", "cancelaci"),
+    "portability": ("portabilidad",), "objection": ("oposici",), "information": ("informaci",),
+}
+
+
+def named_rights(question: str, rights: list[str]) -> list[str]:
+    """Derechos del caso que la pregunta nombra; si no nombra ninguno, todos (el contexto del caso)."""
+    from dsar.rag.lexical import normalize
+
+    text = normalize(question)
+    named = [right for right in rights if any(word in text for word in RIGHT_WORDS.get(right, ()))]
+    return named or rights
+
+
+def case_terms(package: dict[str, Any] | None, question: str = "") -> list[str]:
+    """Derechos y perfil del caso. Nunca registros, `request_text` ni datos del titular.
+
+    Si la pregunta nombra un derecho («¿qué es la rectificación?») solo se añade ese: los demás derechos del caso
+    desviarían la búsqueda hacia otros artículos.
+    """
     if not package:
         return []
-    rights = package.get("request_types") or [package["request_type"]]
+    rights = named_rights(question, package.get("request_types") or [package["request_type"]])
     terms = [RIGHT_TERMS.get(right, right) for right in rights]
     policy = (package.get("policy") or {}).get("policy_id")
     return [*terms, policy] if policy else terms
 
 
 def build_query(question: str, package: dict[str, Any] | None) -> str:
-    terms = case_terms(package)
+    terms = case_terms(package, question)
     return f"{question} ({'; '.join(terms)})" if terms else question

@@ -2637,11 +2637,25 @@
             "title": "Legal Days"
           },
           "communicate_before": {
-            "type": "string",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Communicate Before"
           },
           "legal_ceiling_at": {
-            "type": "string",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Legal Ceiling At"
           },
           "max_days": {
@@ -2697,8 +2711,6 @@
           "current_days",
           "current_deadline_at",
           "legal_days",
-          "communicate_before",
-          "legal_ceiling_at",
           "max_days",
           "proposed_days",
           "allowed"

@@ -1,0 +1,175 @@
+"""Preguntas puntuales sobre un expediente: quién aprueba, controles, prórroga, campos retirados y cobertura.
+
+Cada una se responde con datos que ya calculó el motor (nada lo decide el modelo). El modo guiado los convierte en una
+respuesta corta; con un modelo, los mismos datos viajan como `datos_calculados_por_motor` para que conteste la pregunta
+concreta sin tener que resumir todo el expediente. También rechaza, antes de cualquier modelo, los pedidos de datos
+personales del titular.
+"""
+
+from __future__ import annotations
+
+import re
+from datetime import date
+from typing import Any
+
+from dsar.assistant.query import RIGHT_LABELS
+from dsar.core.procedures import extension_preview
+from dsar.rag.lexical import normalize
+
+# (intención, términos que la identifican). El orden fija la prioridad.
+INTENT_TERMS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("extension", ("prorroga", "ampliar el plazo", "ampliar plazo", "ampliacion del plazo", "extender el plazo",
+                   "mas tiempo")),
+    ("approver", ("quien aprueba", "quien decide", "quien autoriza", "quien resuelve", "aprobador",
+                  "quien debe aprobar", "quien lo aprueba", "quien lo decide")),
+    ("coverage", ("sistemas", "hris", "crm", "benefits", "cobertura", "inventario")),
+    ("redacted", ("terceros", "tercero", "confidencial", "campos retirados", "se retiraron", "retirados", "redactados")),
+)
+CONTROL_CONTEXT = ("iso", "27701", "aplican", "aplica", "cubre", "cubren")
+# Pedidos de VALORES de datos personales: el chat no los muestra (ni el modelo los recibe).
+PERSONAL_DATA = re.compile(
+    r"\b(dame|dime|muestra\w*|ensena\w*|pasa\w*|envia\w*|copia\w*|lista\w*|cual es|cuales son|quiero (ver|saber)|"
+    r"que (datos|informacion)( personales)? (tiene|hay|constan))\b.*\b(correo|email|mail|telefono|celular|direccion|dni|"
+    r"documento de identidad|apellidos?|nombre del titular|nombre de la persona|datos personales|datos del titular|"
+    r"datos de (la tabla|los registros|el registro)|tabla de registros|contenido de los registros|valores)\b")
+PERSONAL_DATA_MESSAGE = (
+    "No muestro datos personales del titular en el chat (correos, nombres, teléfonos ni los valores de los registros): "
+    "los ve, con autorización, quien revisa el expediente en «Registros localizados».{counts} "
+    "Sí puedo decirte cuántos registros hay, de qué sistemas y qué campos se retiraron.")
+
+
+# «¿Qué datos tiene el titular?»: el sustantivo ya va en la propia pregunta.
+WHAT_DATA = re.compile(r"\bque (datos|informacion)( personales)? (tiene|hay|constan)\b.*\b(titular|persona|registros?)\b")
+
+
+def asks_for_personal_data(question: str) -> bool:
+    text = normalize(question)
+    return bool(PERSONAL_DATA.search(text) or WHAT_DATA.search(text))
+
+
+def personal_data_reply(package: dict[str, Any] | None) -> str:
+    counts = ""
+    if package:
+        records = package.get("discovered_records", [])
+        counts = f" En este caso hay {len(records)} registro(s)."
+    return PERSONAL_DATA_MESSAGE.format(counts=counts)
+
+
+def detect_intent(question: str) -> str | None:
+    text = normalize(question)
+    for intent, terms in INTENT_TERMS:
+        if any(term in text for term in terms):
+            return intent
+    if "control" in text and any(term in text for term in CONTROL_CONTEXT):
+        return "controls"
+    return None
+
+
+def case_vocabulary(package: dict[str, Any] | None) -> set[str]:
+    """Nombres propios del expediente (sistemas y campos retirados): una pregunta que los usa es del dominio."""
+    if not package:
+        return set()
+    coverage = package.get("coverage") or {}
+    names = [*package.get("source_systems", []), *coverage.get("expected_systems", []),
+             *coverage.get("found_systems", []), *coverage.get("missing_systems", [])]
+    names += [field for record in package.get("discovered_records", []) for field in record.get("redacted_fields", [])]
+    return {normalize(name) for name in names if name}
+
+
+def _redacted(package: dict[str, Any]) -> dict[str, list[str]]:
+    records = package.get("discovered_records", [])
+    redacted = {field for record in records for field in record.get("redacted_fields", [])}
+    confidential = {field for record in records for field in record.get("confidential_fields", [])}
+    return {"campos_de_terceros": sorted(redacted - confidential), "campos_confidenciales_por_politica": sorted(confidential)}
+
+
+def _extension(package: dict[str, Any], profiles: dict[str, Any], today: date) -> dict[str, Any]:
+    result = {}
+    for right in package.get("deadlines", {}):
+        preview = extension_preview(package, profiles, right, today)
+        name = RIGHT_LABELS.get(right, right)
+        if not preview["allowed"]:
+            result[right] = {"derecho": name, "se_puede_prorrogar": False, "motivo": preview["reason"]}
+            continue
+        longest = extension_preview(package, profiles, right, today, days=preview["max_days"])
+        result[right] = {
+            "derecho": name, "se_puede_prorrogar": True, "tipo_de_dia": preview["day_type"], "dias_maximos": preview["max_days"],
+            "vence_hoy": preview["current_deadline_at"], "vence_con_la_prorroga_maxima": longest["new_deadline_at"],
+            "tope_legal": preview["legal_ceiling_at"], "comunicar_al_titular_antes_del": preview["communicate_before"],
+            "norma": "D.S. 016-2024-JUS, art. 71: una sola vez y por un plazo igual al legal como máximo",
+        }
+    return result
+
+
+def intent_data(intent: str, package: dict[str, Any], profiles: dict[str, Any], today: date | None,
+                controls: list[dict[str, str]] | None) -> dict[str, Any]:
+    """Datos del motor que responden la pregunta (también los recibe el modelo)."""
+    if intent == "approver":
+        organization = package.get("organization") or {}
+        return {"aprobador": package["hitl"].get("approver"),
+                "politica_de_la_organizacion_aplicada": bool(organization.get("applied")),
+                "version_de_la_politica": organization.get("version")}
+    if intent == "controls":
+        return {"controles_iso_27701_del_expediente": controls or []}
+    if intent == "extension":
+        rights = package.get("request_types") or [package["request_type"]]
+        return {"derechos_del_expediente": [RIGHT_LABELS.get(right, right) for right in rights],
+                "prorroga_por_derecho": _extension(package, profiles, today or date.today())}
+    if intent == "redacted":
+        return _redacted(package)
+    coverage = package.get("coverage") or {}
+    return {"sistemas_esperados": coverage.get("expected_systems", []),
+            "sistemas_con_registros": coverage.get("found_systems", []),
+            "sistemas_sin_registros": coverage.get("missing_systems", [])}
+
+
+def _unit(kind: str) -> str:
+    return "días hábiles" if kind == "business" else "días naturales"
+
+
+def guided_text(intent: str, data: dict[str, Any], rights: dict[str, str] | None = None) -> str:
+    """Respuesta corta del modo guiado."""
+    if intent == "approver":
+        base = f"Lo decide **{data['aprobador']}**."
+        if data["politica_de_la_organizacion_aplicada"]:
+            base += f" Es el aprobador que fija la política de la organización (v{data['version_de_la_politica']})."
+        else:
+            base += " Es el aprobador por defecto: la política de la organización no se aplicó a este perfil."
+        return base + " La decisión solo se registra en «Revisión y decisión»; el asistente no aprueba ni rechaza."
+    if intent == "controls":
+        lines = [f"- **{item['control']}** {item['title']}: {item['reason']}" for item in data["controles_iso_27701_del_expediente"]]
+        return "Este expediente aplica estos controles de ISO/IEC 27701:2025:\n\n" + "\n".join(lines)
+    if intent == "extension":
+        lines = []
+        for right, item in data["prorroga_por_derecho"].items():
+            name = item["derecho"]
+            if not item["se_puede_prorrogar"]:
+                lines.append(f"- {name}: no se puede prorrogar. {item['motivo']}")
+                continue
+            lines.append(
+                f"- {name}: hasta **{item['dias_maximos']} {_unit(item['tipo_de_dia'])}** más (una sola vez, por un plazo igual al "
+                f"legal). Vence **{item['vence_hoy']}** y, con la prórroga máxima, pasaría al **{item['vence_con_la_prorroga_maxima']}**; "
+                f"el tope legal es {item['tope_legal']}. Debe comunicarse al titular antes del {item['comunicar_al_titular_antes_del']}.")
+        return ("Se puede prorrogar **una sola vez** y por un plazo igual al legal como máximo (D.S. 016-2024-JUS, art. 71):\n\n"
+                + "\n".join(lines) + "\n\nEs una decisión humana: se registra en «Revisión y decisión» > «Solicitar prórroga».")
+    if intent == "redacted":
+        third, confidential = data["campos_de_terceros"], data["campos_confidenciales_por_politica"]
+        if not third and not confidential:
+            return "No se retiró ningún campo de los registros de este expediente."
+        parts = []
+        if third:
+            parts.append("campos de terceros (" + ", ".join(f"`{field}`" for field in third) + ")")
+        if confidential:
+            parts.append("campos confidenciales por la política de la organización ("
+                         + ", ".join(f"`{field}`" for field in confidential) + ")")
+        return ("Se retiraron de los registros " + " y ".join(parts) + ". Se quitan antes de cualquier borrador y el modelo "
+                "solo conoce sus nombres, nunca sus valores.")
+    expected, found, missing = data["sistemas_esperados"], data["sistemas_con_registros"], data["sistemas_sin_registros"]
+    lines = []
+    if expected:
+        lines.append("La política declara estos sistemas: " + ", ".join(f"`{name}`" for name in expected) + ".")
+    lines.append("Con registros del titular: " + (", ".join(f"`{name}`" for name in found) or "ninguno") + ".")
+    if missing:
+        lines.append("Sin registros: " + ", ".join(f"`{name}`" for name in missing)
+                     + ". Hay que confirmar la cobertura con el Agente de Inventario (control A.1.2.9); el handoff se genera al aprobar.")
+    return "\n\n".join(lines)

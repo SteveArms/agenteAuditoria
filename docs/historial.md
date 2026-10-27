@@ -361,3 +361,22 @@ Un expediente prorrogado antes de la corrección del art. 71.1 se veía con la p
   2026-12-23, máximo 20).
 - La ficha ya no muestra un «tope legal» si la API no lo envía (en vez de reutilizar el plazo legal viejo).
 - Pruebas: `pytest -q` 385 passed; `pnpm run test` 59 passed.
+
+## v5 — respuestas puntuales del asistente (2026-10-26)
+
+Con Claude Code, «¿Por qué este caso requiere revisión humana?» devolvía el resumen completo con las cuatro partes de la plantilla
+(Hechos, Propuesta, Pendiente de aprobación, Fuentes) y una lista de fuentes duplicada. Al probar todas las preguntas del expediente en
+el navegador (modo guiado y Claude Code) aparecieron además fallos del modo guiado.
+
+- **Respuestas del modelo:** el skill ya no impone la plantilla a toda respuesta; ver `docs/rag-y-asistente.md`. Con Claude Code las
+  respuestas pasan de ~1400 caracteres con plantilla a 250-1000 y directas («El aprobador de este caso es el Oficial de Datos
+  Personales…»). Se corrigió además que el modelo creía que la rectificación «no es parte de esta solicitud» (los datos de prórroga ahora
+  incluyen los derechos del expediente) y que citaba nombres internos de campos.
+- **Modo guiado:** respuestas específicas para aprobador, controles, prórroga, campos retirados y cobertura; plazo solo del derecho
+  nombrado; rechazo de pedidos de datos personales; `hris-demo` deja de ser «fuera de alcance»; la tarea mostrada ya no dice «Consultar norma»
+  para una pregunta sobre el expediente.
+- **Error real encontrado con Playwright:** `GET /api/casos/{id}/prorroga/opciones` daba 422 («el perfil no define feriados para 2027»)
+  en un expediente ya prorrogado, porque recalculaba el tope legal sumando otro plazo igual. Ahora usa el tope guardado y, si el calendario
+  no alcanza, responde `allowed: false` con el motivo en vez de fallar.
+- Pruebas: `pytest -q` 424 passed; `pnpm run test` 59 passed; Playwright (22 pruebas contra una copia de la base real y el navegador de la
+  caché, incluidas 3 nuevas en `e2e/asistente-caso.spec.ts`): 22 passed.
