@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
@@ -222,7 +222,7 @@ describe("Handoffs", () => {
 
 describe("TablaPlazos", () => {
   const base = { days: 15, day_type: "business", deadline_at: "2026-11-16", legal_deadline_at: "2026-11-23", legal_days: 20,
-                 source: "politica interna (mas estricta que la ley)", legal_basis: "D.S. 016-2024-JUS, art. 69.2" };
+                 source: "política interna (más estricta que la ley)", legal_basis: "D.S. 016-2024-JUS, art. 69.2" };
   const extended = {
     ...base, deadline_at: "2026-12-07", legal_deadline_at: "2026-12-23", extended: true,
     extension: { days: 15, max_days: 20, original_deadline_at: "2026-11-16", legal_ceiling_at: "2026-12-23",
@@ -276,5 +276,42 @@ describe("TablaPlazos", () => {
     expect(screen.getByTestId("dias-restantes")).toHaveTextContent("en 21 días");
     rerender(<TablaPlazos deadlines={{ access: base as never }} nearest="2026-11-16" todayLocal="2026-11-18" />);
     expect(screen.getByTestId("dias-restantes")).toHaveTextContent("vencido hace 2 días");
+  });
+});
+
+describe("FormularioPolitica", () => {
+  const profiles = [{ id: "PE-LEY29733", label: "Perú", day_type: "business", day_type_label: "días hábiles", jurisdiction: "PE",
+                      extension: true, supported_rights: ["access", "erasure"], legal_days: { access: 20, erasure: 10 } }];
+  const label = (id: string) => ({ access: "Acceso", erasure: "Supresión / cancelación" })[id] ?? id;
+  const base = { name: "Org", version: "1.0", legal_profile: "PE-LEY29733", internal_response_days_by_right: { access: 15 },
+                 approvers: { default: "DPO" }, systems_to_query: ["crm-demo"], extra: 1 };
+
+  async function view(policy: Record<string, unknown>) {
+    const { FormularioPolitica } = await import("@/components/FormularioPolitica");
+    const onChange = vi.fn();
+    render(<FormularioPolitica policy={policy} profiles={profiles as never} rightLabel={label} onChange={onChange} />);
+    return onChange;
+  }
+
+  it("muestra el plazo legal de cada derecho del perfil y avisa si el interno lo supera", async () => {
+    await view({ ...base, internal_response_days_by_right: { access: 25 } });
+    expect(screen.getByTestId("legal-access")).toHaveTextContent("Plazo legal: 20 días hábiles. El plazo interno lo supera");
+    expect(screen.getByTestId("legal-erasure")).toHaveTextContent("Plazo legal: 10 días hábiles");
+    expect(screen.getByTestId("legal-erasure")).not.toHaveTextContent("supera");
+  });
+
+  it("al editar conserva los campos que el formulario no conoce y vacía un plazo para volver al legal", async () => {
+    const onChange = await view(base);
+    await userEvent.clear(screen.getByLabelText("Acceso"));
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ extra: 1, internal_response_days_by_right: {} }));
+    await userEvent.type(screen.getByLabelText("Aprobador para supresión / cancelación"), "A");
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ approvers: { default: "DPO", erasure: "A" } }));
+  });
+
+  it("interpreta las listas separadas por coma", async () => {
+    const onChange = await view(base);
+    // El campo es controlado y este onChange es un simulacro: se envía el valor completo de una vez.
+    fireEvent.change(screen.getByLabelText("Sistemas a consultar (separados por coma)"), { target: { value: "a-demo, b-demo" } });
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ systems_to_query: ["a-demo", "b-demo"] }));
   });
 });

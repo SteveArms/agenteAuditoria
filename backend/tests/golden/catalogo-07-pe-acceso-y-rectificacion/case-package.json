@@ -9,20 +9,20 @@
   "received_at": "2026-10-01",
   "policy": {
     "policy_id": "PE-LEY29733",
-    "label": "Peru - Ley 29733 y Reglamento D.S. 016-2024-JUS",
+    "label": "Perú - Ley 29733 y Reglamento D.S. 016-2024-JUS",
     "jurisdiction": "PE",
     "day_type": "business",
     "response_days": 15,
     "extension": {
       "allowed": true,
       "max_times": 1,
-      "max_days": "igual al plazo original",
+      "max_days": "igual al plazo legal",
       "excluded_rights": [
         "information"
       ],
-      "basis": "D.S. 016-2024-JUS, art. 71; la ampliacion se comunica dentro del plazo original y requiere HITL"
+      "basis": "D.S. 016-2024-JUS, art. 71; la ampliación se comunica dentro del plazo que se amplía (art. 71.2) y requiere HITL"
     },
-    "disclaimer": "Plazos del D.S. 016-2024-JUS (arts. 69 y 71) en dias habiles para una demostracion academica; feriados nacionales 2026. No sustituye asesoria legal."
+    "disclaimer": "Plazos del D.S. 016-2024-JUS (arts. 69 y 71) en días hábiles para una demostración académica; feriados nacionales 2026. No sustituye asesoría legal."
   },
   "deadlines": {
     "access": {
@@ -32,7 +32,7 @@
       "legal_basis": "D.S. 016-2024-JUS, art. 69.2",
       "legal_days": 20,
       "legal_deadline_at": "2026-10-30",
-      "source": "politica interna (mas estricta que la ley)"
+      "source": "política interna (más estricta que la ley)"
     },
     "rectification": {
       "days": 7,
@@ -41,7 +41,7 @@
       "legal_basis": "D.S. 016-2024-JUS, arts. 69.3 y 80",
       "legal_days": 10,
       "legal_deadline_at": "2026-10-16",
-      "source": "politica interna (mas estricta que la ley)"
+      "source": "política interna (más estricta que la ley)"
     }
   },
   "deadline_at": "2026-10-13",
@@ -50,7 +50,7 @@
     "name": "Comercial Andina S.A.C. (ficticia)",
     "version": "1.0",
     "legal_profile": "PE-LEY29733",
-    "sha256": "2e58f9fdc8d86be83cef2f53249754f3a9250d1d42918d331f0105aa4e19cb95",
+    "sha256": "bf5940f488b2ca9f51f046cd3404c4be805c8ac6698ba7fe6ec4a695dad13e7d",
     "applied": true,
     "warnings": []
   },

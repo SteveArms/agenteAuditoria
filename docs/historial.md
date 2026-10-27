@@ -396,3 +396,22 @@ de seguridad con mensaje fijo; modelo que redacta con datos del motor. Detalle y
 - Sin fuentes de relevancia baja en un rechazo del modelo; en prórroga el modelo recibe solo el derecho nombrado.
 - Pruebas: `pytest -q` 449 passed; Playwright (25 pruebas contra una copia de la base real; 6 nuevas del asistente: cómo apruebo, identidad
   pendiente, ajena rechazada sin fuentes y legítima aceptada) 25 passed; revisión manual con Claude Code de las respuestas citadas.
+
+## v5 — tildes en etiquetas y formulario de la política (2026-10-26)
+
+Detalles pendientes antes de unir la rama a `main` (la fase 5 no se aplica todavía).
+
+- **Tildes en lo que ve el usuario.** Etiquetas y textos de `config/perfiles-jurisdiccion.json` y `config/politica-organizacion.json`
+  («Perú», «Política académica de 30 días», «Asesoría Legal», «Validación presencial…»), y las cadenas `política interna (más estricta
+  que la ley)` y `Campos confidenciales por política interna retirados` del motor. Cambio intencional respecto de v4: se reemplazó el
+  mismo texto en las 11 referencias de `tests/golden/`, se recalculó `organization.sha256` en las 7 que aplican la política y se
+  registró el nuevo hash de la política en `tests/golden/manifest.json` (`cambios_intencionales_v5`). No se tocó la lógica ni los
+  textos fijos del borrador y de los motivos HITL.
+- **Texto del perfil Perú:** `extension.max_days` dice «igual al plazo legal» (antes «igual al plazo original») y la base cita el art. 71.2
+  («dentro del plazo que se amplía»).
+- **Formulario de la política** (`FormularioPolitica`): plazo legal por derecho (nuevo `legal_days` en el catálogo), aviso si el interno
+  lo supera, aprobadores, confidenciales, sistemas, canales y métodos de identidad; el JSON queda en «Avanzado». Prueba E2E: un plazo
+  interno de 99 días se rechaza en la API sin guardar nada.
+- **Corrección de una afirmación mía anterior:** el borrador **sí** queda en solo lectura tras decidir (`readOnly={decided}`); no es
+  un pendiente.
+- Pruebas: `pytest -q` 450 passed; `pnpm run test` 63 passed; Playwright 26 passed (puertos alternativos).

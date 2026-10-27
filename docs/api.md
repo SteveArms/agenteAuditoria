@@ -21,7 +21,7 @@ python -m uvicorn dsar.api.main:app --host 127.0.0.1 --port 8000
 |---|---|---|
 | `GET /api/sistema/salud` | `system.health`: versión, instante actual de la API en UTC (`now`) y estado del RAG (`fallback_reason`) | 200 |
 | `GET /api/sistema/modelos` | `system.models`: proveedores y modelos de Ollama | 200 (lista vacía + `reason` si Ollama no responde) |
-| `GET /api/catalogo` | `catalog.catalog`: 7 casos de demostración, derechos, perfiles, estados, preguntas rápidas | 200 |
+| `GET /api/catalogo` | `catalog.catalog`: 7 casos de demostración, derechos, perfiles (con `legal_days` por derecho), estados, preguntas rápidas | 200 |
 | `POST /api/casos` | `cases.register` | 201 · 422 |
 | `GET /api/casos?estado=` | `cases.list_cases`; cada fila lleva `open` (el expediente aún espera una resolución: no es un estado terminal de `core.states.TERMINAL_STATES`) | 200 · 422 |
 | `GET /api/casos/{id}` | `cases.get` | 200 · 404 · 422 |

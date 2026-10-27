@@ -101,7 +101,7 @@ def test_org_policy_for_other_profile_is_not_applied(build, request_fixture, org
 
 def test_erasure_uses_org_approver(build, peru_request, org):
     package = build(peru_request(["erasure"]), org)
-    assert "Asesoria Legal" in package["hitl"]["approver"]
+    assert "Asesoría Legal" in package["hitl"]["approver"]
 
 
 def test_invalid_org_policy_is_rejected(build, peru_request):

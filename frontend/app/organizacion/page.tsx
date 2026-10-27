@@ -2,24 +2,46 @@
 
 import { useState } from "react";
 
+import { FormularioPolitica, type Policy } from "@/components/FormularioPolitica";
 import { Markdown } from "@/components/Markdown";
 import { Loading, Notice } from "@/components/Notice";
+import { useCatalog } from "@/components/Providers";
 import { api, errorMessage, type OrgPolicy } from "@/lib/api";
 import { useApi } from "@/lib/hooks";
 
 type Feedback = { kind: "ok" | "error"; text: string } | undefined;
 
 function PolicyEditor({ initial, onSaved }: { initial: OrgPolicy; onSaved: (value: OrgPolicy) => void }) {
+  const { catalog, rightLabel } = useCatalog();
+  const [policy, setPolicy] = useState<Policy>(() => (initial.policy ?? {}) as Policy);
+  // El JSON avanzado y el formulario editan la misma política: el texto solo se vuelve a escribir cuando cambia el formulario.
   const [json, setJson] = useState(() => JSON.stringify(initial.policy, null, 2));
+  const [jsonError, setJsonError] = useState(false);
   const [text, setText] = useState(initial.text ?? "");
   const [feedback, setFeedback] = useState<Feedback>();
   const [confirming, setConfirming] = useState(false);
 
-  // Primer paso: comprueba que el JSON sea válido y pide confirmación; el guardado real es el segundo.
-  function askConfirmation() {
+  function fromForm(next: Policy) {
+    setPolicy(next);
+    setJson(JSON.stringify(next, null, 2));
+    setJsonError(false);
+    setConfirming(false);
+  }
+
+  function fromJson(value: string) {
+    setJson(value);
+    setConfirming(false);
     try {
-      JSON.parse(json);
+      setPolicy(JSON.parse(value) as Policy);
+      setJsonError(false);
     } catch {
+      setJsonError(true);
+    }
+  }
+
+  // Primer paso: comprueba que la política sea válida y pide confirmación; el guardado real es el segundo.
+  function askConfirmation() {
+    if (jsonError) {
       setFeedback({ kind: "error", text: "El JSON de la política no es válido." });
       return;
     }
@@ -29,13 +51,6 @@ function PolicyEditor({ initial, onSaved }: { initial: OrgPolicy; onSaved: (valu
 
   async function save() {
     setConfirming(false);
-    let policy: Record<string, unknown>;
-    try {
-      policy = JSON.parse(json) as Record<string, unknown>;
-    } catch {
-      setFeedback({ kind: "error", text: "El JSON de la política no es válido." });
-      return;
-    }
     try {
       const saved = await api.saveOrgPolicy(policy, text);
       onSaved(saved);
@@ -48,13 +63,21 @@ function PolicyEditor({ initial, onSaved }: { initial: OrgPolicy; onSaved: (valu
   return (
     <div className="stack">
       <div className="split">
-        <div className="field">
-          <label htmlFor="politica-json">Reglas estructuradas (JSON)</label>
-          <textarea id="politica-json" className="mono" rows={22} value={json} onChange={(e) => setJson(e.target.value)} spellCheck={false} />
-        </div>
-        <div className="field">
-          <label htmlFor="politica-texto">Procedimiento interno (Markdown, indexado en el RAG)</label>
-          <textarea id="politica-texto" rows={22} value={text} onChange={(e) => setText(e.target.value)} />
+        {catalog ? <FormularioPolitica policy={policy} profiles={catalog.profiles} rightLabel={rightLabel} onChange={fromForm} /> : <Loading what="el formulario" />}
+        <div className="stack">
+          <div className="field">
+            <label htmlFor="politica-texto">Procedimiento interno (Markdown, indexado en el RAG)</label>
+            <textarea id="politica-texto" rows={16} value={text} onChange={(e) => setText(e.target.value)} />
+          </div>
+          <details>
+            <summary>Avanzado: reglas en JSON</summary>
+            <div className="field">
+              <label htmlFor="politica-json">Reglas estructuradas (JSON)</label>
+              <textarea id="politica-json" className="mono" rows={14} value={json} onChange={(e) => fromJson(e.target.value)}
+                        spellCheck={false} aria-invalid={jsonError || undefined} />
+              {jsonError && <span className="small overdue">El JSON no es válido: el formulario conserva la última política válida.</span>}
+            </div>
+          </details>
         </div>
       </div>
       {feedback && <Notice kind={feedback.kind}>{feedback.text}</Notice>}

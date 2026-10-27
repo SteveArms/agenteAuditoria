@@ -215,3 +215,23 @@ test("la prórroga muestra sus límites (art. 71) y la ficha solo lo necesario p
   await expect(card.getByTestId("nota-prorroga")).toContainText("Decidida por Oficial DPO");
   await expect(card).not.toContainText("Complejidad");
 });
+
+test("el formulario de la política muestra el plazo legal y la API rechaza uno interno más largo (sin guardar nada)", async ({ page }) => {
+  await page.goto("/organizacion");
+  const form = page.getByTestId("formulario-politica");
+  await expect(form).toBeVisible();
+  const before = await page.locator(".hash").first().textContent();
+  // Acceso: el perfil peruano fija 20 días hábiles; el formulario lo muestra junto al plazo interno.
+  await expect(form.getByTestId("legal-access")).toContainText("Plazo legal: 20 días hábiles");
+  await form.getByLabel("Acceso", { exact: true }).fill("99");
+  await expect(form.getByTestId("legal-access")).toContainText("El plazo interno lo supera");
+  // El JSON avanzado refleja el cambio del formulario.
+  await page.getByText("Avanzado: reglas en JSON").click();
+  await expect(page.getByLabel("Reglas estructuradas (JSON)")).toHaveValue(/"access": 99/);
+  await page.getByRole("button", { name: "Validar y guardar" }).click();
+  await page.getByRole("button", { name: "Confirmar y guardar" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "supera el legal" })).toBeVisible();
+  problems = problems.filter((text) => !text.includes("422")); // el rechazo de la API es lo que se espera
+  await page.reload();
+  await expect(page.locator(".hash").first()).toHaveText(before ?? "");
+});

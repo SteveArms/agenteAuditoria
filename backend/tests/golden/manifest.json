@@ -6,7 +6,7 @@
     "skills/dsar-rights/scripts/validate_case.py": "868bff3b87ca0dce0a06ca517864f164c49a995b80c8b33307cb06660b755a9f",
     "tests/fixtures/subject-data.json": "4e336618a5b3b7112549582835def4d7091427f1979551a764321d45faac33db",
     "tests/fixtures/policies.json": "9de586cdd1a416e593b35687f4aed52de19a9680650b4dffa52e2500f4f43ffb",
-    "config/politica-organizacion.json": "c7c6cfda24652795d47fb6971fc552139359e9ca9148b2aaaae52b30453073c5"
+    "config/politica-organizacion.json": "8cbb592c162c5b9af12785bb00e6bf5301d9aea43e13c5f9c5ffc282fe10b9d4"
   },
   "cases": [
     {
@@ -81,6 +81,13 @@
       "organization": true,
       "valid": true,
       "expected": "APPROVAL_REQUIRED"
+    }
+  ],
+  "cambios_intencionales_v5": [
+    {
+      "fecha": "2026-10-26",
+      "archivo": "config/politica-organizacion.json",
+      "detalle": "tildes en textos visibles (Asesoría Legal, confirmación, dirección, Validación); el hash v4 era c7c6cfda24652795d47fb6971fc552139359e9ca9148b2aaaae52b30453073c5"
     }
   ]
 }

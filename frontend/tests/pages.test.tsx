@@ -18,9 +18,11 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/components/Providers", () => ({
   useCatalog: () => ({
     catalog: {
-      profiles: [{ id: "PE-LEY29733", label: "Perú · Ley 29733", day_type_label: "días hábiles", supported_rights: ["access"] }],
+      profiles: [{ id: "PE-LEY29733", label: "Perú · Ley 29733", day_type: "business", day_type_label: "días hábiles",
+                   supported_rights: ["access", "rectification"], legal_days: { access: 20, rectification: 10 } }],
       rights: [{ id: "access", label: "Acceso" }],
     },
+    rightLabel: (id: string) => ({ access: "Acceso", rectification: "Rectificación" })[id] ?? id,
   }),
 }));
 
@@ -104,5 +106,25 @@ describe("Política de la organización", () => {
     await userEvent.click(screen.getByRole("button", { name: "Validar y guardar" }));
     expect(screen.getByRole("alert")).toHaveTextContent("no es válido");
     expect(screen.queryByRole("button", { name: "Confirmar y guardar" })).not.toBeInTheDocument();
+  });
+
+  it("el formulario y el JSON avanzado editan la misma política y se guarda lo editado", async () => {
+    mocks.orgPolicy.mockResolvedValue({ ...POLICY, policy: { ...POLICY.policy, internal_response_days_by_right: { access: 15 }, extra: "se conserva" } });
+    mocks.saveOrgPolicy.mockResolvedValue({ ...POLICY, sha256: "c".repeat(64) });
+    render(<OrganizationPage />);
+    const days = await screen.findByLabelText("Acceso");
+    expect(days).toHaveValue(15);
+    expect(screen.getByTestId("legal-access")).toHaveTextContent("Plazo legal: 20 días hábiles");
+    await userEvent.clear(days);
+    await userEvent.type(days, "12");
+    // El mismo cambio se ve en el JSON avanzado, y lo que el formulario no conoce se conserva.
+    expect((screen.getByLabelText("Reglas estructuradas (JSON)") as HTMLTextAreaElement).value).toContain('"access": 12');
+    expect((screen.getByLabelText("Reglas estructuradas (JSON)") as HTMLTextAreaElement).value).toContain("se conserva");
+    await userEvent.click(screen.getByRole("button", { name: "Validar y guardar" }));
+    await userEvent.click(screen.getByRole("button", { name: "Confirmar y guardar" }));
+    await waitFor(() => expect(mocks.saveOrgPolicy).toHaveBeenCalledOnce());
+    const sent = mocks.saveOrgPolicy.mock.calls[0]?.[0] as Record<string, unknown>;
+    expect(sent.internal_response_days_by_right).toEqual({ access: 12 });
+    expect(sent.extra).toBe("se conserva");
   });
 });

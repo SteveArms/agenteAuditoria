@@ -965,6 +965,10 @@ export interface components {
             supported_rights: ("information" | "access" | "portability" | "rectification" | "erasure" | "objection")[];
             /** Extension */
             extension: boolean;
+            /** Legal Days */
+            legal_days: {
+                [key: string]: number | null;
+            };
         };
         /** ProposedAction */
         ProposedAction: {

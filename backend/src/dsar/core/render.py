@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-STRICTER_SOURCE = "politica interna (mas estricta que la ley)"
+STRICTER_SOURCE = "política interna (más estricta que la ley)"
 SUSPENSION_LABELS = {
     "additional_information": "Requerimiento de informacion adicional",
     "request_correction": "Observacion de solicitud incompleta",
@@ -101,7 +101,7 @@ def _records(package: dict[str, Any]) -> list[str]:
         if third:
             lines.append("  - Campos de terceros retirados del borrador: " + ", ".join(third))
         if confidential:
-            lines.append("  - Campos confidenciales por politica interna retirados: " + ", ".join(sorted(confidential)))
+            lines.append("  - Campos confidenciales por política interna retirados: " + ", ".join(sorted(confidential)))
     return lines
 
 

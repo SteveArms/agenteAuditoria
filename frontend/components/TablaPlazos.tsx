@@ -51,7 +51,7 @@ function Row({ label, children, testId }: { label: string; children: React.React
 function DeadlineCard({ right, item, todayLocal }: { right: string; item: Deadline; todayLocal?: string }) {
   const { rightLabel } = useCatalog();
   const extension = item.extended ? readExtension(item) : null;
-  const stricter = (item.source ?? "").startsWith("politica interna");
+  const stricter = (item.source ?? "").startsWith("política interna");
   // Con prórroga lo que importa es que el nuevo plazo cabe en el tope legal; sin ella, el plazo legal solo si es otro.
   // Si la API no lo envía (versión anterior) no se muestra: el plazo legal movido con la regla vieja no es el tope.
   const ceiling = extension?.legalCeiling;

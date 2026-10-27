@@ -411,3 +411,10 @@ def test_extension_accepts_up_to_the_legal_term_and_records_the_ceiling(client):
     assert done.status_code == 200, done.text
     extension = done.json()["deadlines"]["access"]["extension"]
     assert extension["days"] == 20 and extension["max_days"] == 20 and extension["legal_ceiling_at"]
+
+
+def test_catalog_profiles_carry_the_legal_days_per_right(client):
+    profiles = {item["id"]: item for item in client.get("/api/catalogo").json()["profiles"]}
+    assert profiles["PE-LEY29733"]["legal_days"] == {"information": 8, "access": 20, "portability": 20, "rectification": 10,
+                                                      "erasure": 10, "objection": 10}
+    assert set(profiles["LAB-30"]["legal_days"].values()) == {30}

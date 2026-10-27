@@ -395,6 +395,7 @@ class ProfileOption(BaseModel):
     day_type_label: str
     supported_rights: list[Right]
     extension: bool
+    legal_days: dict[str, int | None]
 
 
 class StateOption(BaseModel):

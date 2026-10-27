@@ -3303,6 +3303,20 @@
           "extension": {
             "type": "boolean",
             "title": "Extension"
+          },
+          "legal_days": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Legal Days"
           }
         },
         "type": "object",
@@ -3313,7 +3327,8 @@
           "day_type",
           "day_type_label",
           "supported_rights",
-          "extension"
+          "extension",
+          "legal_days"
         ],
         "title": "ProfileOption"
       },
