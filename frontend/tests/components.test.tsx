@@ -264,6 +264,8 @@ describe("TablaPlazos", () => {
     await view({ ...extended, extension: legacy });
     expect(screen.getByTestId("nota-prorroga")).toHaveTextContent("el 2026-10-26 (UTC)");
     expect(screen.getByTestId("prorroga-resumen")).toHaveTextContent("+15 días hábiles");
+    // Sin tope calculado por el motor no se inventa uno a partir del plazo legal movido con la regla anterior.
+    expect(screen.queryByTestId("plazo-legal")).not.toBeInTheDocument();
   });
 
   it("muestra cuánto falta solo si se conoce el día de hoy", async () => {

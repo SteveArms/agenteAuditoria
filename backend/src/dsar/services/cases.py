@@ -11,6 +11,7 @@ from dsar.assistant.facts import case_facts
 from dsar.assistant.guided import RIGHT_LABELS
 from dsar.core.engine import build_case, resolve_rights, standalone_deadlines
 from dsar.core.errors import CaseInputError
+from dsar.core.procedures import upgrade_legacy_extensions
 from dsar.core.hashing import sha256_file, sha256_text
 from dsar.core.render import render_response
 from dsar.core.states import ALLOWED_STATES, TERMINAL_STATES
@@ -96,7 +97,8 @@ def get(ctx: ServiceContext, case_id: str) -> dict[str, Any]:
     package = ctx.repository.get_case(check_case_id(case_id))
     if package is None:
         raise NotFoundError(f"No existe el expediente {case_id}.")
-    return package
+    # Prórrogas anteriores a la corrección del art. 71.1: se completan al leer (se guardan al próximo trámite).
+    return upgrade_legacy_extensions(package, ctx.profiles)
 
 
 def payload(ctx: ServiceContext, case_id: str) -> dict[str, Any] | None:

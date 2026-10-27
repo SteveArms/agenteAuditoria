@@ -349,3 +349,15 @@ Se consultó el texto oficial del D.S. 016-2024-JUS (arts. 69 a 71 y la definici
 - Probado en el navegador (formulario y ficha, con un expediente peruano con política aplicada). Pruebas: `pytest -q` 383 passed;
   `pnpm run test` 59 passed; Playwright: se añadió una prueba del formulario, no ejecutada aquí porque los puertos 3000 y 8000
   estaban ocupados por otros procesos del equipo.
+
+## v5 — prórrogas registradas con la regla anterior (2026-10-26)
+
+Un expediente prorrogado antes de la corrección del art. 71.1 se veía con la pantalla nueva pero con el dato viejo: «Tope legal
+2026-12-16 (plazo legal + plazo igual)», cuando 16/12 era el plazo legal movido 15 días y el tope real es 23/12.
+
+- `core.procedures.upgrade_legacy_extensions` completa esas prórrogas al leer el expediente (`cases.get`): recalcula el plazo
+  legal original desde la recepción y rellena `max_days`, `original_legal_deadline_at` y `legal_ceiling_at`; el plazo vigente y la
+  decisión no cambian. Se guarda al siguiente trámite. Comprobado con una copia de la base real (`DSAR-API-568028316045`: tope
+  2026-12-23, máximo 20).
+- La ficha ya no muestra un «tope legal» si la API no lo envía (en vez de reutilizar el plazo legal viejo).
+- Pruebas: `pytest -q` 385 passed; `pnpm run test` 59 passed.

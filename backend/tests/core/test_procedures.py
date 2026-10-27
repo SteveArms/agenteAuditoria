@@ -14,6 +14,7 @@ from dsar.core.procedures import (
     ensure_exportable,
     extend_deadline,
     extension_preview,
+    upgrade_legacy_extensions,
     observe_request,
     propose_cancellation,
     request_additional_information,
@@ -292,3 +293,20 @@ def test_unverified_identity_cannot_be_exported(build, request_fixture, pe_case)
     assert pending["identity_verification"]["status"] != "verified"
     with pytest.raises(TransitionError):
         ensure_exportable(pending)
+
+
+def test_legacy_extension_gets_the_legal_ceiling_without_changing_the_granted_deadline(build, peru_request, org, profiles):
+    """Prórroga registrada con la regla anterior: el plazo legal se había movido 15 días (legal + concedidos)."""
+    package = build(peru_request(["access"]), org)
+    modern = extend_deadline(package, profiles, "access", "Motivo", REVIEWER, date(2026, 10, 20))
+    legacy = copy.deepcopy(modern)
+    item = legacy["deadlines"]["access"]
+    for key in ("max_days", "original_legal_deadline_at", "legal_ceiling_at"):
+        del item["extension"][key]
+    item["legal_deadline_at"] = "2026-11-20"  # lo que dejaba la regla anterior (30/10 + 15 días hábiles)
+    fixed = upgrade_legacy_extensions(legacy, profiles)
+    assert fixed["deadlines"]["access"] == modern["deadlines"]["access"]
+    assert fixed["deadlines"]["access"]["deadline_at"] == legacy["deadlines"]["access"]["deadline_at"]
+    assert legacy["deadlines"]["access"]["legal_deadline_at"] == "2026-11-20", "no modifica el expediente recibido"
+    assert upgrade_legacy_extensions(modern, profiles) is modern, "lo ya correcto no se toca"
+    assert validate(fixed) == []

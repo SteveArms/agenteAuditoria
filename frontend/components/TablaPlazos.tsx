@@ -53,7 +53,8 @@ function DeadlineCard({ right, item, todayLocal }: { right: string; item: Deadli
   const extension = item.extended ? readExtension(item) : null;
   const stricter = (item.source ?? "").startsWith("politica interna");
   // Con prórroga lo que importa es que el nuevo plazo cabe en el tope legal; sin ella, el plazo legal solo si es otro.
-  const ceiling = extension?.legalCeiling ?? (item.extended ? item.legal_deadline_at : undefined);
+  // Si la API no lo envía (versión anterior) no se muestra: el plazo legal movido con la regla vieja no es el tope.
+  const ceiling = extension?.legalCeiling;
   const showLegal = !extension && Boolean(item.legal_deadline_at) && item.legal_deadline_at !== item.deadline_at;
   return (
     <li className={`deadline-card${item.extended ? " is-extended" : ""}`} data-testid={`plazo-${right}`}>

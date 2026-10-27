@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import json
 import re
 import socket
@@ -320,3 +321,18 @@ def test_utc_offset_setting_is_validated(monkeypatch):
             Settings.from_env()
     monkeypatch.delenv("DSAR_UTC_OFFSET_HOURS")
     assert Settings.from_env().utc_offset_hours == -5
+
+
+def test_a_case_extended_with_the_old_rule_is_shown_with_the_legal_ceiling(service_ctx):
+    package = register(service_ctx, request_types=["access"], policy_id="PE-LEY29733")
+    extended = decisions.extend(service_ctx, package["case_id"], "access", "Motivo", "DPO")
+    modern = extended["deadlines"]["access"]
+    legacy = copy.deepcopy(extended)
+    item = legacy["deadlines"]["access"]
+    for key in ("max_days", "original_legal_deadline_at", "legal_ceiling_at"):
+        del item["extension"][key]
+    item["legal_deadline_at"] = "2000-01-01"  # un valor viejo cualquiera
+    service_ctx.repository.save_case(legacy)
+    shown = cases.get(service_ctx, package["case_id"])["deadlines"]["access"]
+    assert shown["extension"]["legal_ceiling_at"] == modern["extension"]["legal_ceiling_at"]
+    assert shown["legal_deadline_at"] == modern["legal_deadline_at"] != "2000-01-01"

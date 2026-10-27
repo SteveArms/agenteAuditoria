@@ -97,6 +97,32 @@ def _check_extension(package: dict[str, Any], right: str, decided_at: date, term
     return extension
 
 
+def upgrade_legacy_extensions(package: dict[str, Any], profiles: dict[str, Any]) -> dict[str, Any]:
+    """Completa las prórrogas registradas antes de aplicar el art. 71.1 con el tope legal.
+
+    Esas prórrogas movieron el plazo legal los mismos días concedidos (23/11 + 15 = 16/12) en vez de fijar el tope legal
+    (23/11 + 20 = 23/12). Se recalcula el plazo legal original desde la recepción y se rellenan `max_days`,
+    `original_legal_deadline_at` y `legal_ceiling_at`. El plazo vigente y la decisión no cambian. Devuelve una copia.
+    """
+    pending = [name for name, item in package.get("deadlines", {}).items()
+               if item.get("extended") and not (item.get("extension") or {}).get("legal_ceiling_at")]
+    if not pending:
+        return package
+    upgraded = copy.deepcopy(package)
+    profile = _profile_for(package, profiles)
+    calendar, received = holidays(profile), parse_date(package["received_at"])
+    for name in pending:
+        item = upgraded["deadlines"][name]
+        legal_days = int(item.get("legal_days", item["days"]))
+        original_legal = add_days(received, legal_days, item["day_type"], calendar)
+        ceiling = add_days(original_legal, legal_days, item["day_type"], calendar)
+        item["extension"].update(max_days=legal_days, original_legal_deadline_at=original_legal.isoformat(),
+                                 legal_ceiling_at=ceiling.isoformat())
+        if "legal_deadline_at" in item:
+            item["legal_deadline_at"] = ceiling.isoformat()
+    return upgraded
+
+
 def extension_preview(package: dict[str, Any], profiles: dict[str, Any], right: str, decided_at: date,
                       days: int | None = None) -> dict[str, Any]:
     """Lo que aceptaría `extend_deadline`, sin modificar nada: límites, nueva fecha y, si no se puede, el motivo."""
