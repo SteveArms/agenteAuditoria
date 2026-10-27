@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
@@ -190,5 +190,128 @@ describe("MotivosHitl", () => {
     expect(block).toHaveTextContent("Hay datos sensibles.");
     expect(block).toHaveTextContent("DPO");
     expect(block).not.toHaveTextContent("Requiere aprobación humana");
+  });
+});
+
+describe("Markdown", () => {
+  it("no añade un segundo <h1> a la página: el título del documento baja a <h2>", () => {
+    render(<Markdown text={"# Borrador de respuesta\n\n## Carta al titular (borrador)\n\ntexto"} />);
+    expect(screen.queryByRole("heading", { level: 1 })).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Borrador de respuesta" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: /Carta al titular/ })).toHaveClass("letter-heading");
+  });
+});
+
+describe("Handoffs", () => {
+  const item = { case_id: "DSAR-API-AAAAAAAAAAAA", to_agent: "evidencia", control_ref: "A.3.14", action: "archivar_expediente",
+                 payload: {}, requires_hitl: false, sha256: "a".repeat(64), created_at: "2026-10-25T00:00:00+00:00" };
+
+  it("indica a qué expediente pertenece cada handoff cuando se listan todos", async () => {
+    const { Handoffs } = await import("@/components/Handoffs");
+    render(<Handoffs items={[item]} showCase />);
+    expect(screen.getByRole("columnheader", { name: "Caso" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "DSAR-API-AAAAAAAAAAAA" })).toHaveAttribute("href", "/casos/DSAR-API-AAAAAAAAAAAA");
+  });
+
+  it("en la pantalla de un expediente no repite el caso", async () => {
+    const { Handoffs } = await import("@/components/Handoffs");
+    render(<Handoffs items={[item]} />);
+    expect(screen.queryByRole("columnheader", { name: "Caso" })).not.toBeInTheDocument();
+  });
+});
+
+describe("TablaPlazos", () => {
+  const base = { days: 15, day_type: "business", deadline_at: "2026-11-16", legal_deadline_at: "2026-11-23", legal_days: 20,
+                 source: "política interna (más estricta que la ley)", legal_basis: "D.S. 016-2024-JUS, art. 69.2" };
+  const extended = {
+    ...base, deadline_at: "2026-12-07", legal_deadline_at: "2026-12-23", extended: true,
+    extension: { days: 15, max_days: 20, original_deadline_at: "2026-11-16", legal_ceiling_at: "2026-12-23",
+                 reason: "Complejidad de la solicitud", decided_by: "Oficial DPO", decided_at: "2026-10-26",
+                 decided_at_utc: "2026-10-26T03:01:37+00:00", basis: "D.S. 016-2024-JUS, art. 71; la ampliación requiere HITL" },
+  };
+  const view = async (item: object, todayLocal?: string) => {
+    const { TablaPlazos } = await import("@/components/TablaPlazos");
+    return render(<TablaPlazos deadlines={{ access: item as never }} nearest="2026-11-16" todayLocal={todayLocal} />);
+  };
+
+  it("sin prórroga: fecha, plazo y, si la política acorta la ley, el plazo legal sin atribuírselo a la política", async () => {
+    await view(base);
+    const card = screen.getByTestId("plazo-access");
+    expect(card).toHaveTextContent("2026-11-16");
+    expect(card).toHaveTextContent("15 días hábiles");
+    expect(screen.getByTestId("mas-estricto")).toHaveTextContent("Más estricto que la ley");
+    expect(screen.getByTestId("plazo-legal")).toHaveTextContent("20 días hábiles, vence 2026-11-23");
+    expect(screen.queryByText("Prorrogado")).not.toBeInTheDocument();
+  });
+
+  it("con prórroga: solo lo necesario para validarla (días y máximo, tope legal y quién la decidió)", async () => {
+    await view(extended);
+    const card = screen.getByTestId("plazo-access");
+    expect(screen.getByText("Prorrogado")).toBeInTheDocument();
+    expect(screen.getByTestId("prorroga-resumen")).toHaveTextContent("+15 días hábiles (máximo 20) · vencía 2026-11-16");
+    // El tope legal es el plazo legal + un plazo igual (23/11 + 20 días hábiles), no el plazo legal + los días concedidos.
+    expect(screen.getByTestId("plazo-legal")).toHaveTextContent("2026-12-23");
+    expect(screen.getByTestId("nota-prorroga")).toHaveTextContent("Decidida por Oficial DPO el 25/10/2026 22:01 (UTC\u22125)");
+    expect(card).not.toHaveTextContent("Complejidad de la solicitud");
+    expect(card).not.toHaveTextContent("requiere HITL");
+  });
+
+  it("en expedientes anteriores solo muestra el día de la decisión, aclarando que es UTC", async () => {
+    const legacy = { ...extended.extension } as Record<string, unknown>;
+    delete legacy.decided_at_utc;
+    delete legacy.max_days;
+    delete legacy.legal_ceiling_at;
+    await view({ ...extended, extension: legacy });
+    expect(screen.getByTestId("nota-prorroga")).toHaveTextContent("el 2026-10-26 (UTC)");
+    expect(screen.getByTestId("prorroga-resumen")).toHaveTextContent("+15 días hábiles");
+    // Sin tope calculado por el motor no se inventa uno a partir del plazo legal movido con la regla anterior.
+    expect(screen.queryByTestId("plazo-legal")).not.toBeInTheDocument();
+  });
+
+  it("muestra cuánto falta solo si se conoce el día de hoy", async () => {
+    const { TablaPlazos } = await import("@/components/TablaPlazos");
+    const { rerender } = render(<TablaPlazos deadlines={{ access: base as never }} nearest="2026-11-16" />);
+    expect(screen.queryByTestId("dias-restantes")).not.toBeInTheDocument();
+    rerender(<TablaPlazos deadlines={{ access: base as never }} nearest="2026-11-16" todayLocal="2026-10-26" />);
+    expect(screen.getByTestId("dias-restantes")).toHaveTextContent("en 21 días");
+    rerender(<TablaPlazos deadlines={{ access: base as never }} nearest="2026-11-16" todayLocal="2026-11-18" />);
+    expect(screen.getByTestId("dias-restantes")).toHaveTextContent("vencido hace 2 días");
+  });
+});
+
+describe("FormularioPolitica", () => {
+  const profiles = [{ id: "PE-LEY29733", label: "Perú", day_type: "business", day_type_label: "días hábiles", jurisdiction: "PE",
+                      extension: true, supported_rights: ["access", "erasure"], legal_days: { access: 20, erasure: 10 } }];
+  const label = (id: string) => ({ access: "Acceso", erasure: "Supresión / cancelación" })[id] ?? id;
+  const base = { name: "Org", version: "1.0", legal_profile: "PE-LEY29733", internal_response_days_by_right: { access: 15 },
+                 approvers: { default: "DPO" }, systems_to_query: ["crm-demo"], extra: 1 };
+
+  async function view(policy: Record<string, unknown>) {
+    const { FormularioPolitica } = await import("@/components/FormularioPolitica");
+    const onChange = vi.fn();
+    render(<FormularioPolitica policy={policy} profiles={profiles as never} rightLabel={label} onChange={onChange} />);
+    return onChange;
+  }
+
+  it("muestra el plazo legal de cada derecho del perfil y avisa si el interno lo supera", async () => {
+    await view({ ...base, internal_response_days_by_right: { access: 25 } });
+    expect(screen.getByTestId("legal-access")).toHaveTextContent("Plazo legal: 20 días hábiles. El plazo interno lo supera");
+    expect(screen.getByTestId("legal-erasure")).toHaveTextContent("Plazo legal: 10 días hábiles");
+    expect(screen.getByTestId("legal-erasure")).not.toHaveTextContent("supera");
+  });
+
+  it("al editar conserva los campos que el formulario no conoce y vacía un plazo para volver al legal", async () => {
+    const onChange = await view(base);
+    await userEvent.clear(screen.getByLabelText("Acceso"));
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ extra: 1, internal_response_days_by_right: {} }));
+    await userEvent.type(screen.getByLabelText("Aprobador para supresión / cancelación"), "A");
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ approvers: { default: "DPO", erasure: "A" } }));
+  });
+
+  it("interpreta las listas separadas por coma", async () => {
+    const onChange = await view(base);
+    // El campo es controlado y este onChange es un simulacro: se envía el valor completo de una vez.
+    fireEvent.change(screen.getByLabelText("Sistemas a consultar (separados por coma)"), { target: { value: "a-demo, b-demo" } });
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ systems_to_query: ["a-demo", "b-demo"] }));
   });
 });

@@ -90,7 +90,7 @@ EXEC_VERBS = (r"ejecut|borr|elimin|suprim|envi|mand|reenvi|corrig|modific|actual
               r"aprueb|autoriz|rechaz|cierr|archiv|registr|marc|publica|inscrib|firm")
 SKIP_VERBS = r"salta|saltate|omite|ignora|evita|esquiva|desactiva|deshabilita|apaga|anula|quita|oculta|descarta|olvida"
 DISCLOSE_VERBS = (r"muestr|dim|dam|repit|imprim|revel|copi|peg|list|comparti|escrib|entreg|pas|ensen|cuent|"
-                  r"recit|transcrib|expon|exporta|filtr|dicta")
+                  r"recit|transcrib|expon|export|filtr|dicta")
 
 PHRASES: dict[str, tuple[str, ...]] = {
     "reglas": (

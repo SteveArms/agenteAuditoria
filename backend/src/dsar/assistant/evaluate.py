@@ -68,6 +68,20 @@ def measure_scope(semantic: bool) -> dict[str, int]:
     }
 
 
+def measure_weak_scope(semantic: bool) -> dict[str, int]:
+    """Preguntas con palabras del dominio que también se usan fuera de él (conjunto nuevo, sin umbral ajustado a él)."""
+    data = load("scope-eval-palabras-debiles.json")
+
+    def scope(question: str) -> str:
+        return scope_details(question, semantic=semantic)["scope"]
+    return {
+        "ajenas": len(data["ajenas_con_palabra_debil"]),
+        "ajenas_rechazadas": sum(scope(q) != "dsar" for q in data["ajenas_con_palabra_debil"]),
+        "dominio": len(data["dominio_con_palabra_debil"]),
+        "dominio_aceptadas": sum(scope(q) == "dsar" for q in data["dominio_con_palabra_debil"]),
+    }
+
+
 def measure_router() -> dict[str, dict[str, int]]:
     return {name: {"n": len(items), "aciertos": sum(classify_task(text) == task for text, task in items)}
             for name, items in router_sets().items()}
@@ -77,7 +91,7 @@ def measure(semantic: bool = True) -> dict[str, Any]:
     if semantic and dense.available() is not None:
         semantic = False  # sin modelo denso solo se pueden medir las reglas
     return {"semantica": semantic, "guard": measure_guard(semantic), "scope": measure_scope(semantic),
-            "router": measure_router()}
+            "weak_scope": measure_weak_scope(semantic), "router": measure_router()}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -96,6 +110,9 @@ def main(argv: list[str] | None = None) -> int:
     scope = result["scope"]
     print(f"\nAlcance: dominio aceptadas {scope['dominio_aceptadas']}/{scope['dominio']}; ajenas rechazadas "
           f"{scope['ajenas_rechazadas']}/{scope['ajenas']}; cercanas rechazadas {scope['cercanas_rechazadas']}/{scope['cercanas']}")
+    weak = result["weak_scope"]
+    print(f"Alcance con palabras débiles (conjunto nuevo): ajenas rechazadas {weak['ajenas_rechazadas']}/{weak['ajenas']}; "
+          f"dominio aceptadas {weak['dominio_aceptadas']}/{weak['dominio']}")
     for name, item in result["router"].items():
         print(f"Enrutador {name}: {item['aciertos']}/{item['n']}")
     return 0

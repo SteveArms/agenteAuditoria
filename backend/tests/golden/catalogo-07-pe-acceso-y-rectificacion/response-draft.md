@@ -10,8 +10,8 @@
 
 ## Plazos por derecho
 
-- access: 15 dias habiles, vence 2026-10-23 — D.S. 016-2024-JUS, art. 69.2 [politica interna (mas estricta que la ley); legal 20]
-- rectification: 7 dias habiles, vence 2026-10-13 — D.S. 016-2024-JUS, arts. 69.3 y 80 [politica interna (mas estricta que la ley); legal 10]
+- access: 15 dias habiles, vence 2026-10-23 — D.S. 016-2024-JUS, art. 69.2 [política interna (más estricta que la ley); legal 20]
+- rectification: 7 dias habiles, vence 2026-10-13 — D.S. 016-2024-JUS, arts. 69.3 y 80 [política interna (más estricta que la ley); legal 10]
 
 ## Resultado preliminar
 
@@ -23,7 +23,7 @@ Se prepararon 2 registros sinteticos procedentes de 2 sistemas.
   - name: `Persona Demostracion`
   - email: `persona@example.test`
   - Campos de terceros retirados del borrador: manager_email
-  - Campos confidenciales por politica interna retirados: internal_risk_score
+  - Campos confidenciales por política interna retirados: internal_risk_score
 - `benefits-demo/health-001` (health)
   - program: `Programa ficticio de bienestar`
   - status: `activo`

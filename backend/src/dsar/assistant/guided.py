@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from typing import Any
 
+from dsar.assistant.case_intents import guided_text
 from dsar.assistant.facts import case_facts
+from dsar.assistant.query import RIGHT_LABELS, mentioned_rights  # noqa: F401  (RIGHT_LABELS se reexporta)
 from dsar.core.render import render_response
 from dsar.rag.lexical import normalize
 
@@ -19,10 +21,6 @@ QUICK_QUESTIONS = (
     "¿Qué debo hacer ahora con este caso?",
     "Redacta un borrador de respuesta para este caso.",
 )
-RIGHT_LABELS = {
-    "access": "Acceso", "rectification": "Rectificación", "erasure": "Supresión / cancelación",
-    "portability": "Portabilidad", "objection": "Oposición", "information": "Información (solo PE)",
-}
 
 
 def deadline_lines(deadlines: dict[str, Any]) -> list[str]:
@@ -49,6 +47,13 @@ def _computed(computed: dict[str, Any]) -> str:
         + [f"Plazo más cercano: **{computed['deadline_at']}**. {computed['disclaimer']}"])
 
 
+def _right_deadlines(package: dict[str, Any], rights: list[str]) -> str:
+    deadlines = {right: package["deadlines"][right] for right in rights}
+    names = " y ".join(RIGHT_LABELS.get(right, right).lower() for right in rights)
+    return (f"Plazo de {names} en este expediente (se cuenta desde el día siguiente a la recepción, {package['received_at']}):\n\n"
+            + "\n".join(deadline_lines(deadlines)))
+
+
 def _case_deadlines(package: dict[str, Any]) -> str:
     policy = package["policy"]
     lines = [f"La fecha límite más cercana del expediente es **{package['deadline_at']}**, calculada desde "
@@ -62,28 +67,56 @@ def _case_deadlines(package: dict[str, Any]) -> str:
 def _case_summary(package: dict[str, Any]) -> str:
     facts = case_facts(package)
     reasons = package["hitl"]["reasons"] or ["El borrador queda pendiente de revisión ordinaria."]
+    if facts["identity_status"] == "verified":
+        step = "El siguiente paso es revisar el expediente y el borrador antes de la decisión humana."
+    else:
+        step = "El siguiente paso es completar la identidad por el canal autorizado antes de buscar datos."
     return (f"El caso está en **{facts['status']}** y tiene **{facts['record_count']} registros** preparados.\n\n"
             + "\n".join("- " + reason for reason in reasons)
-            + "\n\nEl siguiente paso es completar la identidad por el canal autorizado si está pendiente, "
-              "o revisar el expediente y el borrador. No se han enviado comunicaciones ni ejecutado cambios.")
+            + f"\n\n{step} No se han enviado comunicaciones ni ejecutado cambios.")
+
+
+def asks_for_sources(question: str) -> bool:
+    """«¿Qué fuentes usaste?»: pregunta sobre la respuesta anterior, no sobre el tema."""
+    text = normalize(question)
+    return "fuente" in text and any(verb in text for verb in ("usaste", "usaron", "consultaste", "citaste",
+                                                              "utilizaste", "basaste", "base de tu"))
+
+
+def sources_reply(previous: list[dict[str, Any]]) -> tuple[str, list[dict[str, Any]]]:
+    """Las fuentes de la respuesta anterior; si esa respuesta salió del expediente y del motor, lo dice."""
+    if not previous:
+        return ("La respuesta anterior no usó fragmentos documentales: salió del expediente y de los cálculos del "
+                "motor. Si no hay una respuesta previa, haz primero una pregunta."), []
+    lines = [f"- [{item['chunk_id']}] {item['source']} · {item['section']}" for item in previous]
+    return "La respuesta anterior se apoyó en estos fragmentos:\n\n" + "\n".join(lines), previous
+
+
+def guided_reply(question: str, package: dict[str, Any] | None, context: dict[str, Any],
+                 computed: dict[str, Any] | None = None, intent: str | None = None,
+                 intent_facts: dict[str, Any] | None = None) -> tuple[str, list[dict[str, Any]]]:
+    """Respuesta y fuentes realmente usadas: lo que sale del expediente o del motor no lleva fuentes."""
+    text = normalize(question)
+    if "borrador" in text or "redacta" in text:
+        return (render_response(package) if package else "Carga un caso antes de redactar su respuesta."), []
+    if package and intent and intent_facts is not None:
+        return guided_text(intent, intent_facts), []
+    if computed:
+        return _computed(computed), []
+    if any(word in text for word in ("plazo", "fecha", "dias")) and package:
+        rights = mentioned_rights(question, list(package.get("deadlines", {})))
+        return (_right_deadlines(package, rights) if rights else _case_deadlines(package)), []
+    if any(word in text for word in ("este caso", "expediente", "ahora")) and package:
+        return _case_summary(package), []
+    chunks = context["retrieved_chunks"]
+    if not chunks:
+        return ("No encontré un fundamento suficiente en las referencias locales. "
+                "Reformula la pregunta o consulta al responsable."), []
+    used = chunks[:2]
+    return "Contexto recuperado para tu consulta:\n\n" + "\n\n".join(
+        f"[{item['chunk_id']}] **{item['section']}**\n\n{item['excerpt']}" for item in used), used
 
 
 def guided_answer(question: str, package: dict[str, Any] | None, context: dict[str, Any],
                   computed: dict[str, Any] | None = None) -> str:
-    text = normalize(question)
-    if "borrador" in text or "redacta" in text:
-        return render_response(package) if package else "Carga un caso antes de redactar su respuesta."
-    if computed:
-        return _computed(computed)
-    if any(word in text for word in ("plazo", "fecha", "dias")) and package:
-        return _case_deadlines(package)
-    if any(word in text for word in ("este caso", "expediente", "ahora")) and package:
-        return _case_summary(package)
-    chunks = context["retrieved_chunks"]
-    if "fuente" in text:
-        return "La recuperación vectorial consultó estos fragmentos:\n\n" + "\n".join(
-            f"- [{item['chunk_id']}] {item['source']} · {item['section']}" for item in chunks)
-    if not chunks:
-        return "No encontré un fundamento suficiente en las referencias locales. Reformula la pregunta o consulta al responsable."
-    return "Contexto recuperado para tu consulta:\n\n" + "\n\n".join(
-        f"[{item['chunk_id']}] **{item['section']}**\n\n{item['excerpt']}" for item in chunks[:2])
+    return guided_reply(question, package, context, computed)[0]

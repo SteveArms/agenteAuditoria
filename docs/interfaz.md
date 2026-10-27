@@ -19,13 +19,13 @@ pnpm run test:e2e                 # API real con BD temporal + build de producci
 |---|---|
 | Armazón (`layout.tsx`) | Navegación lateral; estado de la API y de Ollama; aviso «RAG en modo BM25» con su `fallback_reason` cuando no hay modelo denso; selector del modo de respuesta (guiado, Ollama, Gemini, Claude Code) y del modelo local. El modo se recuerda en `localStorage` |
 | `/` | Los 7 casos de demostración del catálogo, cada uno con derechos, perfil, identidad, lección y estado esperado. «Cargar caso» lo registra por la API y abre el expediente |
-| `/solicitudes/nueva` | Formulario: titular (identificador sintético), perfil, derechos (uno o varios; los que el perfil no admite aparecen deshabilitados según `supported_rights` del catálogo), fecha de recepción, identidad verificada (simulación) y descripción |
-| `/casos` | Bandeja ordenada por vencimiento más cercano, con filtro por estado |
+| `/solicitudes/nueva` | Formulario: titular (identificador sintético), perfil, derechos (uno o varios; los que el perfil no admite aparecen deshabilitados según `supported_rights` del catálogo), fecha de recepción (por defecto, hoy en la zona horaria del navegador, contado desde el reloj UTC de la API), identidad verificada (simulación) y descripción |
+| `/casos` | Bandeja ordenada por vencimiento más cercano, con filtro por estado. En los expedientes abiertos (`open` de la API) indica los días que faltan según el día del navegador («en 9 días», «vence hoy», «vencido hace 2 días»); es solo una ayuda visual, el plazo lo calcula el motor |
 | `/casos/[id]` | Estado; decisión humana si existe; plazos por derecho con el plazo legal cuando la política lo acorta, base legal, prórroga y suspensión; identidad y motivos HITL con el aprobador; registros con `source_system`/`record_id`, campos de terceros y confidenciales retirados y restricciones; acciones propuestas con la etiqueta fija **«No ejecutada»**; rastro de auditoría; hashes SHA-256; controles ISO/IEC 27701 aplicados (`GET /api/casos/{id}/controles`); fuentes RAG con `fallback_reason` |
-| `/casos/[id]/revision` | Borrador inicial (estructura del motor); «Redactar con el asistente» con el modo elegido; editor Markdown con vista previa y avisos de acción ejecutada (`POST /api/borradores/avisos`); revisión simulada; prórroga del art. 71; **panel de decisión humana**; exportación. Tras decidir, el borrador queda en solo lectura y se muestran los handoffs |
+| `/casos/[id]/revision` | Borrador inicial (estructura del motor); «Redactar con el asistente» con el modo elegido; editor Markdown con vista previa y avisos de acción ejecutada (`POST /api/borradores/avisos`); revisión simulada; prórroga del art. 71 (el formulario muestra el plazo vigente, la prórroga máxima, los días a prorrogar, el nuevo vencimiento, el tope legal y hasta cuándo comunicarla; no deja registrar más del máximo); **panel de decisión humana**; exportación. Tras decidir, el borrador queda en solo lectura y se muestran los handoffs |
 | `/asistente` | Chat con preguntas rápidas del catálogo, opcionalmente ligado a un expediente. Cada respuesta muestra el alcance (`dsar`, `blocked`…), la tarea T1–T5, el modo y el modelo, los plazos calculados por el motor, las fuentes y los avisos. Los errores del modelo se muestran tal cual: no se sustituyen por otra respuesta |
-| `/organizacion` | Política en JSON y procedimiento en Markdown; «Validar y guardar» (la API rechaza una política que alargue un plazo legal); historial de versiones |
-| `/auditoria` | Huella SHA-256 del skill, consulta directa al RAG, bitácora de llamadas a modelos y handoffs |
+| `/organizacion` | **Formulario por campos** (organización, versión, vigencia, perfil legal, plazo interno por derecho con el plazo legal al lado y aviso si lo supera, aprobadores, campos confidenciales, sistemas, canales y métodos de identidad), el procedimiento en Markdown y un panel «Avanzado: reglas en JSON» que edita la misma política (los campos que el formulario no conoce se conservan); «Validar y guardar» pide confirmación (la API rechaza una política que alargue un plazo legal); historial de versiones |
+| `/auditoria` | Huella SHA-256 del skill, consulta directa al RAG, bitácora de llamadas a modelos y handoffs (con el expediente al que pertenece cada uno, enlazado) |
 
 ## Panel de decisión humana
 
@@ -67,3 +67,14 @@ pnpm run test:e2e                 # API real con BD temporal + build de producci
 Las pruebas e2e arrancan la API real (`scripts/e2e-backend.mjs`, BD en `frontend/.e2e-data/`, Ollama
 apagado a propósito, modo guiado) y el frontend en modo producción. Usan el Chrome instalado
 (`channel: "chrome"`), así que no descargan navegadores.
+
+## Fechas y horas
+
+Los instantes que devuelve la API (UTC) se muestran en la zona horaria del navegador con su desfase, por ejemplo
+«25/10/2026 22:01 (UTC−5)» en Perú; desde otro país se ve la hora de allí. Afecta a la decisión humana, la prórroga
+y la bitácora de modelos. Las fechas límite y de recepción son días y no se convierten. En el detalle del expediente y en la bandeja, mientras espera
+decisión, cada plazo indica cuánto falta («en 21 días», «vence hoy», «vencido hace 2 días») según el día del navegador; el plazo
+lo calcula el motor. Los plazos se presentan como **una ficha por derecho** (`TablaPlazos`): fecha vigente y cuánto falta; plazo («15 días
+hábiles» o «15 días hábiles + 15 de prórroga»); si la política interna acorta la ley, la etiqueta «Más estricto que la ley» y el
+**plazo legal** aparte; si hay prórroga, solo lo necesario para validarla: «+10 días hábiles (máximo 20) · vencía …», el **tope legal** y quién la decidió y
+cuándo (hora del navegador); la suspensión, si existe; y la base legal.

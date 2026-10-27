@@ -6,7 +6,8 @@ import copy
 from typing import Any
 
 from dsar.core.errors import CaseInputError
-from dsar.core.procedures import apply_human_decision, extend_deadline
+from dsar.core.procedures import apply_human_decision, extend_deadline, extension_preview
+from dsar.core.validator import validate
 from dsar.services import cases
 from dsar.services.context import ServiceContext
 from dsar.storage.handoffs import build_handoffs, summary, write_handoffs
@@ -38,17 +39,24 @@ def decide(ctx: ServiceContext, case_id: str, reviewer: str, decision: str, note
     decided = apply_human_decision(cases.get(ctx, case_id), reviewer, decision, note, ctx.now())
     handoffs = build_handoffs(decided, ctx.now().isoformat())
     decided["handoffs"] = [summary(item) for item in handoffs]
-    cases.save(ctx, decided)
-    record = decided["human_decision"]
-    ctx.repository.record_decision(decided["case_id"], record["reviewer"], record["decision"], record["note"], record["at"])
-    for item in handoffs:
-        ctx.repository.save_handoff(item)
+    errors = validate(decided)
+    if errors:
+        raise CaseInputError("Expediente invalido: " + "; ".join(errors))
+    # Caso, decisión y handoffs en una sola transacción; los archivos se escriben solo si la BD confirmó.
+    ctx.repository.save_decision(decided, decided["human_decision"], handoffs)
     write_handoffs(handoffs, ctx.settings.handoff_dir)
     return {"case": decided, "handoffs": handoffs}
+
+
+def extension_options(ctx: ServiceContext, case_id: str, right: str, days: int | None = None) -> dict[str, Any]:
+    """Límites y fecha resultante de una prórroga, sin guardar nada: es lo que muestra el formulario."""
+    return extension_preview(cases.get(ctx, case_id), ctx.profiles, right, ctx.today(), days)
 
 
 def extend(ctx: ServiceContext, case_id: str, right: str, reason: str, reviewer: str,
            days: int | None = None) -> dict[str, Any]:
     """Prórroga del art. 71, decidida por una persona en la fecha de hoy."""
     extended = extend_deadline(cases.get(ctx, case_id), ctx.profiles, right, reason, reviewer, ctx.today(), days)
+    # La fecha del núcleo es un día; el instante UTC permite a la interfaz mostrarlo en la zona de quien lo mira.
+    extended["deadlines"][right]["extension"]["decided_at_utc"] = ctx.now().isoformat()
     return cases.save(ctx, extended)

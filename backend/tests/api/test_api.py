@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import socket
+from datetime import datetime, timedelta
 
 import pytest
 from fastapi.testclient import TestClient
@@ -21,7 +22,7 @@ EXPECTED_ROUTES = {
     ("POST", "/api/casos"), ("GET", "/api/casos"), ("GET", "/api/casos/{case_id}"), ("GET", "/api/casos/{case_id}/controles"),
     ("POST", "/api/casos/{case_id}/borrador"), ("POST", "/api/borradores/avisos"),
     ("POST", "/api/casos/{case_id}/revision"), ("POST", "/api/casos/{case_id}/decision"),
-    ("POST", "/api/casos/{case_id}/prorroga"), ("POST", "/api/casos/{case_id}/exportar"),
+    ("POST", "/api/casos/{case_id}/prorroga"), ("GET", "/api/casos/{case_id}/prorroga/opciones"), ("POST", "/api/casos/{case_id}/exportar"),
     ("POST", "/api/chat"), ("GET", "/api/plazos"), ("GET", "/api/rag/buscar"),
     ("GET", "/api/organizacion/politica"), ("PUT", "/api/organizacion/politica"),
     ("GET", "/api/auditoria/llm"), ("GET", "/api/auditoria/skill"), ("GET", "/api/handoffs"),
@@ -67,6 +68,8 @@ def test_routes_match_the_documented_table_and_none_executes():
 def test_health_catalog_and_skill(client):
     health = client.get("/api/sistema/salud").json()
     assert health["status"] == "ok" and health["rag"]["method"] == "bm25"
+    now = datetime.fromisoformat(health["now"])
+    assert now.utcoffset() == timedelta(0)  # la API siempre habla en UTC; el navegador lo convierte a su zona
     catalog = client.get("/api/catalogo").json()
     assert len(catalog["demo_cases"]) == 7 and len(catalog["quick_questions"]) == 8
     skill = client.get("/api/auditoria/skill").json()
@@ -270,6 +273,15 @@ def test_unexpected_errors_are_generic(service_ctx, monkeypatch):
     assert error["mensaje"] == api_errors.GENERIC_ERROR and "secreto" not in error["mensaje"]
 
 
+def test_generic_500_is_readable_by_the_browser(service_ctx, monkeypatch):
+    """Un 500 sin cabeceras CORS el navegador lo muestra como «fallo de CORS» y la interfaz no puede leerlo."""
+    monkeypatch.setattr(cases_service, "list_cases", lambda *args, **kwargs: 1 / 0)
+    with TestClient(create_app(service_ctx), raise_server_exceptions=False) as test_client:
+        response = test_client.get("/api/casos", headers={"Origin": "http://127.0.0.1:3000"})
+    assert response.status_code == 500
+    assert response.headers["access-control-allow-origin"] == "http://127.0.0.1:3000"
+
+
 def test_cors_only_for_the_frontend(client):
     headers = {"Access-Control-Request-Method": "POST"}
     allowed = client.options("/api/casos", headers=headers | {"Origin": "http://127.0.0.1:3000"})
@@ -320,3 +332,89 @@ def test_full_flow_never_reports_an_executed_action(client, service_ctx):
     assert responses[4].json()["case"]["status"] == "APPROVED"
     for response in responses:
         assert '"executed": true' not in response.text.replace('"executed":true', '"executed": true')
+
+
+# --- Parámetros desconocidos, exportación con identidad pendiente y prórroga en UTC ---
+
+@pytest.mark.parametrize("path", ["/api/handoffs?case_id=DSAR-API-0", "/api/casos?status=APPROVED",
+                                  "/api/rag/buscar?q=plazo&k=3", "/api/plazos?derechos=access&recepcion=2026-10-01&x=1"])
+def test_unknown_query_parameters_are_rejected(client, path):
+    error = assert_error(client.get(path), 422, "entrada_invalida")
+    assert "no admitido" in error["detalles"][0]["problema"]
+
+
+def test_known_query_parameters_still_work(client):
+    package = create(client)
+    assert client.get("/api/handoffs", params={"caso": package["case_id"]}).status_code == 200
+    assert client.get("/api/casos", params={"estado": package["status"]}).status_code == 200
+
+
+def test_export_is_blocked_while_identity_is_unverified(client, service_ctx):
+    pending = create(client, identity_verification={"status": "pending", "method": "x", "reference": "y"})
+    assert pending["status"] == "IDENTITY_PENDING"
+    assert_error(client.post(f"/api/casos/{pending['case_id']}/exportar", json={"draft": "x", "conversation": []}), 409)
+    assert not service_ctx.settings.export_dir.exists() or not list(service_ctx.settings.export_dir.iterdir())
+
+
+def test_extension_keeps_utc_instant_next_to_the_date(client):
+    package = create(client, request_types=["access"], policy_id="PE-LEY29733")
+    response = client.post(f"/api/casos/{package['case_id']}/prorroga",
+                           json={"right": "access", "reason": "Complejidad", "reviewer": "DPO"})
+    assert response.status_code == 200
+    extension = response.json()["deadlines"]["access"]["extension"]
+    assert datetime.fromisoformat(extension["decided_at_utc"]).utcoffset() == timedelta(0)
+    assert extension["decided_at_utc"].startswith(extension["decided_at"])
+
+
+def test_sources_question_returns_complete_sources_over_http(client):
+    """Regresión: «¿Qué fuentes usaste?» con fuentes previas devolvía fragmentos incompletos y la API respondía 500."""
+    from dsar.rag.store import load_index
+    chunk_id = load_index()["chunks"][0]["chunk_id"]
+    history = [{"role": "user", "content": "¿Qué es una solicitud DSAR?"},
+               {"role": "assistant", "content": f"Es una solicitud de derechos [{chunk_id}]."}]
+    response = client.post("/api/chat", json={"question": "¿Qué fuentes usaste?", "mode": "guided", "history": history})
+    assert response.status_code == 200, response.text
+    sources = response.json()["sources"]
+    assert [item["chunk_id"] for item in sources] == [chunk_id]
+    assert set(sources[0]) >= {"rank", "score", "chunk_id", "source", "section", "sha256", "excerpt"}
+
+
+# --- Prórroga: límites del art. 71 y vista previa del formulario ---
+
+def test_extension_options_report_limits_and_the_resulting_date(client):
+    package = create(client, request_types=["access"], policy_id="PE-LEY29733")
+    url = f"/api/casos/{package['case_id']}/prorroga/opciones"
+    options = client.get(url, params={"derecho": "access"}).json()
+    assert options["allowed"] is True and options["max_days"] == 20 and options["legal_days"] == 20
+    assert options["proposed_days"] == 15 and options["days"] == 15 and options["new_deadline_at"] > options["current_deadline_at"]
+    assert options["legal_ceiling_at"] >= options["new_deadline_at"]
+    short = client.get(url, params={"derecho": "access", "dias": 5}).json()
+    assert short["days"] == 5 and short["new_deadline_at"] < options["new_deadline_at"]
+    over = client.get(url, params={"derecho": "access", "dias": 21}).json()
+    assert over["allowed"] is False and "de 1 a 20 dias" in over["reason"] and over["new_deadline_at"] is None
+    assert client.get(f"/api/casos/{package['case_id']}", ).json()["deadlines"]["access"].get("extended") is None
+    assert_error(client.get(url, params={"derecho": "access", "otro": 1}), 422, "entrada_invalida")
+    assert_error(client.get(url), 422, "entrada_invalida")
+
+
+def test_extension_options_say_why_a_right_cannot_be_extended(client):
+    package = create(client, request_types=["information"], policy_id="PE-LEY29733")
+    options = client.get(f"/api/casos/{package['case_id']}/prorroga/opciones", params={"derecho": "information"}).json()
+    assert options["allowed"] is False and "no aplica" in options["reason"]
+
+
+def test_extension_accepts_up_to_the_legal_term_and_records_the_ceiling(client):
+    package = create(client, request_types=["access"], policy_id="PE-LEY29733")
+    url = f"/api/casos/{package['case_id']}/prorroga"
+    assert client.post(url, json={"right": "access", "reason": "Complejidad", "reviewer": "DPO", "days": 21}).status_code == 422
+    done = client.post(url, json={"right": "access", "reason": "Complejidad", "reviewer": "DPO", "days": 20})
+    assert done.status_code == 200, done.text
+    extension = done.json()["deadlines"]["access"]["extension"]
+    assert extension["days"] == 20 and extension["max_days"] == 20 and extension["legal_ceiling_at"]
+
+
+def test_catalog_profiles_carry_the_legal_days_per_right(client):
+    profiles = {item["id"]: item for item in client.get("/api/catalogo").json()["profiles"]}
+    assert profiles["PE-LEY29733"]["legal_days"] == {"information": 8, "access": 20, "portability": 20, "rectification": 10,
+                                                      "erasure": 10, "objection": 10}
+    assert set(profiles["LAB-30"]["legal_days"].values()) == {30}

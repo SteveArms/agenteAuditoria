@@ -32,5 +32,4 @@ Usa como consulta palabras clave del derecho y del concepto (por ejemplo `portab
 
 Pregunta: "¿En qué formato se entrega la portabilidad?"
 
-> **Hechos:** La copia debe entregarse en un formato estructurado, de uso común y legible por máquina [perfil-pe-ley29733-07] (D.S. 016-2024-JUS, art. 76.1; ISO/IEC 27701:2025, A.1.3.9 [iso-control-map-02]). Cuando es técnicamente posible, puede transmitirse directamente a otro responsable (art. 76.2).
-> **Pendiente de aprobación:** la transmisión directa a otra organización requiere HITL.
+> La copia debe entregarse en un formato estructurado, de uso común y legible por máquina [perfil-pe-ley29733-07] (D.S. 016-2024-JUS, art. 76.1; ISO/IEC 27701:2025, A.1.3.9 [iso-control-map-02]). Cuando es técnicamente posible, puede transmitirse directamente a otro responsable (art. 76.2); esa transmisión la decide una persona.

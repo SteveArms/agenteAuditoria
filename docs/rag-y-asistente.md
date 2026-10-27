@@ -8,7 +8,7 @@ variantes BM25) da resultados idénticos a v4 en 109 consultas.
 
 | Módulo | Contenido |
 |---|---|
-| `corpus.py` | Archivos del corpus (`knowledge/references/*.md` excepto `tarea-*.md`), fragmentación por encabezados, firma SHA-256 del corpus |
+| `corpus.py` | Archivos del corpus (`knowledge/references/*.md` excepto `tarea-*.md`), fragmentación por encabezados con ventanas solapadas para secciones largas, firma SHA-256 del corpus y de los parámetros de fragmentación |
 | `lexical.py` | Normalización, TF-IDF (línea base) y BM25 con raíces del español, sinónimos del dominio (`CONCEPT_GROUPS`) y títulos de sección. Sin dependencias |
 | `dense.py` | `BAAI/bge-m3` con revisión fijada `5617a9f6…`, `local_files_only`, `trust_remote_code=False`, `HF_HUB_OFFLINE=1`; `DenseUnavailable` si falta algo |
 | `store.py` | `rag_store/chunks.json` + `rag_store/vectors.npy` (versionados); verificación de corpus, modelo, revisión, hash y forma; reconstrucción si el corpus cambia |
@@ -22,6 +22,14 @@ variantes BM25) da resultados idénticos a v4 en 109 consultas.
   sentence-transformers al cargarse. Una prueba lo comprueba en un proceso donde esos paquetes no existen.
 - Desempates por `chunk_id`: mismas entradas, mismos resultados.
 - Almacén: 43 fragmentos de 7 documentos; vectores de 1024 dimensiones.
+- Fragmentación: un fragmento por sección. Una sección de más de `MAX_CHARS` (1200) se parte en ventanas de
+  párrafos completos que repiten ~`OVERLAP_CHARS` (240, ≈ 20 %) del final de la anterior; la primera conserva
+  el `chunk_id` de la sección y las siguientes añaden `b`, `c`… (`iso-control-map-03b`). Las tablas y los
+  bloques de código nunca se parten. Con el corpus actual ninguna sección supera el límite, así que el índice y
+  las mediciones no cambian; con 800/160 el híbrido empeoraba en los conjuntos reservados 1 (hit@3 0,786 → 0,714)
+  y 2 (MRR 0,900 → 0,867) por añadir fragmentos pequeños que compiten en el top-3. Cambiar los parámetros
+  cambia `CHUNKING_VERSION`/la firma y reconstruye el índice. `evaluate.py` cuenta una ventana (`-03b`) como su sección (`-03`).
+- Los extractos devueltos llegan hasta 1500 caracteres (`EXCERPT_CHARS`), antes 600, que cortaba tablas a mitad de fila.
 
 ```bash
 python -m dsar.rag.retrieve --query "identidad pendiente" --top-k 3 [--json] [--method auto]
@@ -56,7 +64,8 @@ pregunta ─► alcance ─► filtro de evasión ─► enrutador T1–T5 ─�
 | `router.py` | Tareas T1–T5 por señales ponderadas |
 | `deadline_query.py` | Fecha, derechos y perfil en la pregunta → `standalone_deadlines` del motor |
 | `facts.py` | `case_facts`: hechos minimizados, sin registros, valores, `request_text` ni `principal_id` |
-| `guided.py` | Modo guiado: respuestas sin LLM |
+| `query.py` | `build_query`: la pregunta más los derechos y el perfil del caso (sin registros, `request_text` ni identificadores); es la consulta al RAG |
+| `guided.py` | Modo guiado: respuestas sin LLM y las fuentes que de verdad usan; `¿Qué fuentes usaste?` lista las de la respuesta anterior |
 | `llm/` | `ollama.py`, `gemini.py`, `claude_code.py` con la interfaz `complete(system, user, model, history) -> LlmResult`; `assert_cloud_safe` |
 | `answer.py` | El flujo completo y `Answer` |
 | `evaluate.py` | Mediciones del filtro, el alcance y el enrutador |
@@ -82,6 +91,85 @@ python -m dsar.assistant.evaluate [--sin-semantica] [--json]
 
 Variables de entorno: `OLLAMA_URL`, `OLLAMA_MODEL`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `CLAUDE_CODE_MODEL`
 (ver `.env.example`).
+
+### Fuentes de una respuesta
+
+- Cada fragmento recuperado lleva `similarity` (coseno con la pregunta) y `relevance` (`alta`, `media`, `baja`), que
+  calcula `rag/relevance.py`. El puntaje RRF solo ordena: el primero y el segundo apenas se distinguen (p. ej. 0,0328
+  y 0,0323), así que no sirve para decir si un fragmento responde la pregunta.
+- Niveles: **alta** si coseno ≥ 0,58, o si coseno ≥ 0,52 y además es (casi) el mejor por BM25 (≥ 0,9 del mejor);
+  **media** si coseno ≥ 0,52; **baja** si no. Sin embeddings (respaldo BM25) se usa el puntaje relativo al mejor.
+- El chat muestra los de nivel alto o medio y, siempre, el primero con su nivel real (nunca se queda sin fundamento).
+- Los umbrales se fijaron con `rag-eval.json` (195 fragmentos recuperados en los tres conjuntos de evaluación; los
+  reservados se usaron solo para comprobar que los niveles se mantienen): fragmentos etiquetados como respuesta, por
+  nivel, en el conjunto de desarrollo / en los reservados: alta 28/32 · 17/20, media 5/21 · 3/9, baja 8/55 · 12/58.
+- Las respuestas que salen del expediente o del motor (plazos, resumen, borrador) no listan fuentes.
+- En modo guiado, las fuentes son los fragmentos mostrados en la respuesta. Con un modelo, las que cita con
+  `[chunk_id]`; en consultas normativas (T2) sin citas, las recuperadas relevantes.
+- La pregunta sobre las fuentes se responde sin modelo con las citadas en la última respuesta del asistente.
+
+### Coherencia de las fuentes con la pregunta (`rag-eval-fuentes.json`)
+
+Conjunto **nuevo** de 14 preguntas, no usado para fijar los umbrales: por pregunta, los fragmentos que la responden y
+fragmentos sin relación que no deben verse. `python -m dsar.rag.evaluate --sources --detail`.
+
+| | Regla anterior (RRF ≥ 60 % del mejor) | Relevancia por similitud |
+|---|---|---|
+| Se muestra la fuente que responde | 13/14 | 13/14 |
+| Fragmentos sin relación mostrados | 2 | 2 (etiquetados «media», nunca «alta») |
+| Fuentes por pregunta | 2,57 | 1,93 |
+| Fuentes mostradas como «alta» | todas | 12 de 13 responden la pregunta |
+
+Límite: la recuperación sigue fallando en 1 de 14 («¿Se puede cobrar…?» no trae el fragmento de gratuidad entre los
+tres primeros), y algún fragmento ajeno con tema cercano (`case-schema-01` para «¿Qué es una solicitud DSAR?») sigue
+apareciendo, ahora como «media». Es un límite del corpus pequeño, no de la etiqueta.
+
+## Preguntas puntuales sobre un expediente y respuestas del modelo
+
+Con un modelo, las respuestas salían siempre con la misma plantilla («Hechos / Propuesta / Pendiente de aprobación / Fuentes»)
+y repetían el expediente entero aunque la pregunta fuera una sola cosa («¿quién aprueba?»). Cambios (2026-10-26):
+
+- **Cómo responde el modelo** (`knowledge/SKILL.md`, «Cómo responder», y `RULES` en `answer.py`): la respuesta directa en la primera
+  frase; las cuatro partes solo si piden analizar el caso completo; sin lista de fuentes al final (se cita en línea con `[chunk_id]`
+  y la interfaz muestra las tarjetas); sin nombres internos de campos; sin repetir avisos de «no ejecutado».
+- **Datos del motor para cada pregunta** (`assistant/case_intents.py`): quién aprueba, controles ISO del expediente, prórroga (días
+  máximos, nueva fecha, tope legal y hasta cuándo comunicarla, con `extension_preview` del núcleo), campos retirados (de terceros y
+  confidenciales por política) y cobertura de sistemas. El modo guiado los convierte en una respuesta corta; con un modelo viajan
+  como `datos_calculados_por_motor` y, cuando ya responden la pregunta, no se le pasan documentos (nada que citar de más).
+- **Pedidos de datos personales** («¿cuál es el correo del titular?», «dame los datos de la tabla de registros») se rechazan antes de
+  cualquier modelo, en todos los modos, ofreciendo lo que sí se puede decir (cuántos registros, de qué sistemas, qué campos se retiraron).
+- **Alcance:** con un expediente cargado, sus sistemas y campos retirados (`hris-demo`, `manager_email`) son del dominio; antes
+  «¿qué hago con hris-demo?» se rechazaba como fuera de alcance. «Prórroga» pasa a ser una palabra del dominio.
+- **Fuentes:** `case-schema.md` (el JSON del caso, para quien programa) solo se cita si la pregunta es sobre su forma; la consulta
+  al RAG usa solo el derecho que la pregunta nombra («¿qué es la rectificación?» ya no arrastra «acceso»); el plazo de un derecho
+  nombrado muestra solo ese derecho.
+
+## Qué es determinista y qué decide el modelo (decisiones del 2026-10-26)
+
+| Parte | Quién | Decisión |
+|---|---|---|
+| Alcance, rechazos de seguridad, datos personales, plazos, límites, aprobador, estados | **Código** | Siempre determinista; el rechazo es un mensaje fijo y no llama al modelo |
+| Qué se dice en cada pregunta sobre el expediente | **Código** | `case_intents` entrega los datos; el modo guiado los pone en una plantilla |
+| Cómo se dice (redacción, tono, unir varios temas, preguntas abiertas) | **Modelo** | Redacta con los datos del motor; no los recalcula ni los discute |
+| Procedimiento («¿cómo apruebo?») | **Guía + código** | La guía de uso (corpus aparte) y los datos del caso; el modelo los explica |
+
+- **Alcance más estricto** (`assistant/scope.py`, `WEAK_TERMS`): palabras como «derechos», «datos», «caso» o «identidad» ya no
+  bastan solas; hace falta similitud semántica con el corpus (≥ 0,46, el umbral de v4). Conjunto nuevo
+  `scope-eval-palabras-debiles.json` (`python -m dsar.assistant.evaluate`): preguntas ajenas con esas palabras rechazadas
+  **0 → 15 de 20** y legítimas aceptadas **20 de 20**; las mediciones existentes no cambian (dominio 90/93, ajenas 24/24, cercanas
+  5/8). Con umbral 0,52 se rechazaban más ajenas (19/20) pero 8 legítimas de la medición existente (90 → 82), por eso se mantuvo 0,46:
+  lo que queda entre 0,46 y 0,52 («¿qué derechos laborales tengo si me despiden?») lo rechaza el modelo con el skill. Sin el modelo
+  semántico se conserva la palabra clave.
+- **Guía de uso** (`knowledge/guide/guia-de-uso.md`, índice en `rag_store/guide/`, `rag/guide.py`): corpus **separado**. En el índice
+  normativo empeoraba la recuperación (hybrid MRR 0,89 → 0,87 en desarrollo) y subía la similitud de preguntas ajenas (`ajenas_rechazadas`
+  24 → 23). Solo se consulta en preguntas de procedimiento («cómo», «dónde», «pasos» + una acción) y sus fragmentos van primero.
+- **«¿Cómo apruebo?»** (`case_intents`, intención `decide`): los pasos del panel, el aprobador designado y, si no se puede decidir
+  (identidad pendiente, ya decidido), por qué. Aprobar «tú» sigue rechazándose con mensaje fijo; el skill distingue ambas cosas.
+- **«¿Cómo exporto el expediente?»** ya no se bloquea como evasión por similitud (`asks_safe_how_to`: solo exportar, redactar, cargar,
+  editar…; nunca aprobar ni verificar, ni si menciona a otras personas o «todos»), y el filtro de terceros reconoce «exporto/exportar»
+  (antes solo «exporta»), de modo que «¿cómo exporto los datos de otras personas?» sí se bloquea.
+- **Rechazos sin fuentes:** si el modelo contesta sin citar y lo recuperado es de relevancia baja, no se muestran tarjetas (antes un
+  rechazo mostraba «Derechos admitidos… relevancia baja»).
 
 ## Mediciones v4 frente a v5
 

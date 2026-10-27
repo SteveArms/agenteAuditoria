@@ -8,12 +8,12 @@
   "received_at": "2026-10-01",
   "policy": {
     "policy_id": "LAB-15-REVIEW",
-    "label": "Politica academica de 15 dias con revision",
+    "label": "Política académica de 15 días con revisión",
     "jurisdiction": "LAB",
     "day_type": "calendar",
     "response_days": 15,
     "extension": null,
-    "disclaimer": "Configuracion ficticia que exige revision especializada."
+    "disclaimer": "Configuración ficticia que exige revisión especializada."
   },
   "deadlines": {
     "erasure": {

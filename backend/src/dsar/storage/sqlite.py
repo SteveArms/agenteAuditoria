@@ -67,6 +67,41 @@ def _dumps(value: Any) -> str:
     return json.dumps(value, ensure_ascii=False)
 
 
+def _upsert_case(conn: sqlite3.Connection, package: dict[str, Any], payload: dict[str, Any] | None = None) -> None:
+    rights = package.get("request_types") or [package["request_type"]]
+    org = package.get("organization") or {}
+    stamp = _now()
+    conn.execute(
+        """INSERT INTO cases (case_id, status, request_types, policy_id, org_version, deadline_at,
+                              approver, package_json, payload_json, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           ON CONFLICT(case_id) DO UPDATE SET status=excluded.status,
+               deadline_at=excluded.deadline_at, approver=excluded.approver,
+               package_json=excluded.package_json,
+               payload_json=COALESCE(excluded.payload_json, cases.payload_json),
+               updated_at=excluded.updated_at""",
+        (package["case_id"], package["status"], ",".join(rights), package["policy"]["policy_id"],
+         org.get("version") if org.get("applied") else None, package["deadline_at"],
+         package["hitl"].get("approver"), _dumps(package), _dumps(payload) if payload else None,
+         stamp, stamp),
+    )
+
+
+def _insert_decision(conn: sqlite3.Connection, case_id: str, reviewer: str, decision: str, note: str,
+                     at: str) -> None:
+    conn.execute("INSERT INTO decisions (case_id, reviewer, decision, note, at) VALUES (?, ?, ?, ?, ?)",
+                 (case_id, reviewer, decision, note, at))
+
+
+def _insert_handoff(conn: sqlite3.Connection, handoff: dict[str, Any]) -> None:
+    conn.execute(
+        """INSERT INTO handoffs (case_id, to_agent, control_ref, action, payload_json, requires_hitl,
+                                 sha256, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+        (handoff["case_ref"], handoff["to_agent"], handoff["control_ref"], handoff["action"],
+         _dumps(handoff["payload"]), int(handoff["requires_hitl"]), handoff["sha256"], handoff["created_at"]),
+    )
+
+
 class SqliteRepository:
     def __init__(self, path: Path) -> None:
         self.path = Path(path)
@@ -84,24 +119,8 @@ class SqliteRepository:
             conn.close()
 
     def save_case(self, package: dict[str, Any], payload: dict[str, Any] | None = None) -> None:
-        rights = package.get("request_types") or [package["request_type"]]
-        org = package.get("organization") or {}
-        stamp = _now()
         with self.connect() as conn:
-            conn.execute(
-                """INSERT INTO cases (case_id, status, request_types, policy_id, org_version, deadline_at,
-                                      approver, package_json, payload_json, created_at, updated_at)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                   ON CONFLICT(case_id) DO UPDATE SET status=excluded.status,
-                       deadline_at=excluded.deadline_at, approver=excluded.approver,
-                       package_json=excluded.package_json,
-                       payload_json=COALESCE(excluded.payload_json, cases.payload_json),
-                       updated_at=excluded.updated_at""",
-                (package["case_id"], package["status"], ",".join(rights), package["policy"]["policy_id"],
-                 org.get("version") if org.get("applied") else None, package["deadline_at"],
-                 package["hitl"].get("approver"), _dumps(package), _dumps(payload) if payload else None,
-                 stamp, stamp),
-            )
+            _upsert_case(conn, package, payload)
 
     def get_case(self, case_id: str) -> dict[str, Any] | None:
         with self.connect() as conn:
@@ -126,17 +145,21 @@ class SqliteRepository:
 
     def record_decision(self, case_id: str, reviewer: str, decision: str, note: str, at: str) -> None:
         with self.connect() as conn:
-            conn.execute("INSERT INTO decisions (case_id, reviewer, decision, note, at) VALUES (?, ?, ?, ?, ?)",
-                         (case_id, reviewer, decision, note, at))
+            _insert_decision(conn, case_id, reviewer, decision, note, at)
 
     def save_handoff(self, handoff: dict[str, Any]) -> None:
         with self.connect() as conn:
-            conn.execute(
-                """INSERT INTO handoffs (case_id, to_agent, control_ref, action, payload_json, requires_hitl,
-                                         sha256, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
-                (handoff["case_ref"], handoff["to_agent"], handoff["control_ref"], handoff["action"],
-                 _dumps(handoff["payload"]), int(handoff["requires_hitl"]), handoff["sha256"], handoff["created_at"]),
-            )
+            _insert_handoff(conn, handoff)
+
+    def save_decision(self, package: dict[str, Any], decision: dict[str, Any],
+                      handoffs: list[dict[str, Any]]) -> None:
+        """Expediente, decisión y handoffs en una sola transacción: o se guardan los tres o ninguno."""
+        with self.connect() as conn:
+            _upsert_case(conn, package)
+            _insert_decision(conn, package["case_id"], decision["reviewer"], decision["decision"],
+                             decision["note"], decision["at"])
+            for handoff in handoffs:
+                _insert_handoff(conn, handoff)
 
     def list_handoffs(self, case_id: str | None = None) -> list[dict[str, Any]]:
         query = ("SELECT case_id, to_agent, control_ref, action, payload_json, requires_hitl, sha256, status, "

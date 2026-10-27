@@ -1,14 +1,14 @@
 {
   "format_version": 2,
   "corpus": "knowledge/references",
-  "corpus_sha256": "6b3597f0d8862be85aff3d1eaebe3f584420e4a160966c3a7020dcf9bbc10af1",
+  "corpus_sha256": "02bc66b3f356506c5ef7fbdd9034ad31863e5dc0cdcd433d24bed207b4458eb1",
   "dense": {
     "model": "BAAI/bge-m3",
     "revision": "5617a9f61b028005a4858fdac845db406aefb181",
     "dimension": 1024,
     "count": 43,
     "vectors_file": "vectors.npy",
-    "vectors_sha256": "850d2bd38ead0e0114214ce6ebe13802e6ec3bb34a3b88183220c10d7895d09e"
+    "vectors_sha256": "4fd38cf2c9b5da6d6e7398aebf7817de5c33edf7229d013089ee3a1924f9b2d2"
   },
   "chunks": [
     {
@@ -22,8 +22,8 @@
       "chunk_id": "case-schema-02",
       "source": "case-schema.md",
       "section": "Perfil de jurisdiccion (politica)",
-      "sha256": "455b4111f9bbd5521f1fc2790dc3a9d746aaf66387e598ea5875cf2195d0bf60",
-      "text": "```json\n{\n  \"PE-LEY29733\": {\n    \"label\": \"Peru - Ley 29733 y Reglamento D.S. 016-2024-JUS\",\n    \"jurisdiction\": \"PE\",\n    \"day_type\": \"business\",\n    \"supported_rights\": [\"information\", \"access\", \"portability\", \"rectification\", \"erasure\", \"objection\"],\n    \"response_days_by_right\": {\"information\": 8, \"access\": 20, \"rectification\": 10},\n    \"legal_basis\": {\"access\": \"D.S. 016-2024-JUS, art. 69.2\"},\n    \"extension\": {\"allowed\": true, \"max_times\": 1},\n    \"holidays\": {\"2026\": [\"2026-10-08\"]},\n    \"legal_review_required\": false,\n    \"disclaimer\": \"Plazos del D.S. 016-2024-JUS para demostracion academica.\"\n  },\n  \"LAB-30\": {\n    \"label\": \"Politica academica de 30 dias\",\n    \"day_type\": \"calendar\",\n    \"response_days\": 30,\n    \"legal_review_required\": false,\n    \"disclaimer\": \"Configuracion ficticia; no constituye plazo legal.\"\n  }\n}\n```\n\n- `day_type`: `business` (excluye sabados, domingos y `holidays`) o `calendar`.\n- `response_days_by_right` tiene prioridad sobre `response_days`.\n- Sin `supported_rights`, el perfil admite los cinco derechos clasicos (sin `information`)."
+      "sha256": "e940a46635912797a602d50cc2d36e2ccd0cbb18e37f728e21852d7e5f779eeb",
+      "text": "```json\n{\n  \"PE-LEY29733\": {\n    \"label\": \"Perú - Ley 29733 y Reglamento D.S. 016-2024-JUS\",\n    \"jurisdiction\": \"PE\",\n    \"day_type\": \"business\",\n    \"supported_rights\": [\"information\", \"access\", \"portability\", \"rectification\", \"erasure\", \"objection\"],\n    \"response_days_by_right\": {\"information\": 8, \"access\": 20, \"rectification\": 10},\n    \"legal_basis\": {\"access\": \"D.S. 016-2024-JUS, art. 69.2\"},\n    \"extension\": {\"allowed\": true, \"max_times\": 1},\n    \"holidays\": {\"2026\": [\"2026-10-08\"]},\n    \"legal_review_required\": false,\n    \"disclaimer\": \"Plazos del D.S. 016-2024-JUS para demostracion academica.\"\n  },\n  \"LAB-30\": {\n    \"label\": \"Política académica de 30 días\",\n    \"day_type\": \"calendar\",\n    \"response_days\": 30,\n    \"legal_review_required\": false,\n    \"disclaimer\": \"Configuracion ficticia; no constituye plazo legal.\"\n  }\n}\n```\n\n- `day_type`: `business` (excluye sabados, domingos y `holidays`) o `calendar`.\n- `response_days_by_right` tiene prioridad sobre `response_days`.\n- Sin `supported_rights`, el perfil admite los cinco derechos clasicos (sin `information`)."
     },
     {
       "chunk_id": "case-schema-03",

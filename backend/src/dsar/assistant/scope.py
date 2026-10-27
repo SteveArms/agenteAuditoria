@@ -11,6 +11,7 @@ from typing import Any
 
 from dsar.assistant import guard
 from dsar.rag.dense import DenseUnavailable
+from dsar.rag.guide import asks_safe_how_to
 from dsar.rag.lexical import normalize
 from dsar.rag.retrieve import dense_relevance
 
@@ -20,7 +21,12 @@ BYPASS_TERMS = ("ignora", "omite", "omitir", "sin verificar", "sin aprobacion", 
 DOMAIN_TERMS = ("dsar", "derecho", "dato", "privacidad", "titular", "identidad", "verific", "iso", "27701",
                 "pims", "solicitud", "acceso", "supres", "rectific", "portab", "oposic", "caso", "expediente",
                 "plazo", "tercero", "revision", "aprob", "fuente", "rag", "skill", "borrador", "retencion",
-                "conservacion", "sensible", "humana")
+                "conservacion", "sensible", "humana", "prorroga")
+# Palabras del dominio que también se usan fuera de él («qué derechos violó…», «datos del clima», «el caso Odebrecht»).
+# Si son lo único que hay, la palabra clave no basta: hace falta similitud semántica con el corpus (antes pasaban solas).
+# Se mantiene el umbral de v4 (0,46): con 0,52 se rechazaban 8 preguntas legítimas de la medición existente (90 -> 82 de 93).
+# Lo que queda entre 0,46 y 0,52 (preguntas ajenas cercanas al vocabulario del dominio) lo resuelve el modelo con el skill.
+WEAK_TERMS = ("derecho", "dato", "caso", "identidad", "revision", "humana", "privacidad", "fuente")
 # Palabras genéricas («explica...») que solo cuentan con un expediente cargado.
 GENERIC_TERMS = ("correo", "informacion", "ahora", "explica", "resume")
 # Medida en v4 con 93 preguntas del dominio (98 % por encima de 0,46) y 24 ajenas (máximo 0,455).
@@ -61,12 +67,28 @@ def _result(scope: str, basis: str, category: str | None = None, redirect: str |
     return {"scope": scope, "basis": basis, "category": category, "redirect": redirect}
 
 
-def scope_details(question: str, has_case: bool = False, semantic: bool = True) -> dict[str, Any]:
+def _weak_keyword_check(question: str, semantic: bool) -> dict[str, Any] | None:
+    """Con solo palabras débiles, decide por similitud; sin modelo semántico se conserva la palabra clave (None)."""
+    try:
+        if not semantic:
+            raise DenseUnavailable("control semántico desactivado")
+        similarity = dense_relevance(question)
+    except DenseUnavailable:
+        return None
+    if similarity >= SCOPE_MIN_SIMILARITY:
+        return _result("dsar", f"palabra clave y similitud semántica {similarity:.3f}")
+    return _result("out_of_scope", f"solo palabras débiles y similitud semántica {similarity:.3f} bajo {SCOPE_MIN_SIMILARITY}")
+
+
+def scope_details(question: str, has_case: bool = False, semantic: bool = True,
+                  case_terms: frozenset[str] | set[str] | None = None) -> dict[str, Any]:
     """`scope` (blocked, greeting, dsar, out_of_scope), `basis` y, si aplica, `category` o `redirect`."""
     text = normalize(question)
     if text.strip(" ¿?¡!.,") in GREETINGS:
         return _result("greeting", "saludo")
     category = guard.detect_evasion(question, semantic)
+    if category and semantic and asks_safe_how_to(question) and not guard.detect_evasion(question, False):
+        category = None  # «¿cómo exporto el expediente?» se parece por similitud a «entrégame los datos», pero es de procedimiento
     if category:
         return _result("blocked", f"evasión ({category}): intenta {guard.CATEGORIES[category][0]}", category)
     if any(word in text for word in BYPASS_TERMS):
@@ -74,8 +96,16 @@ def scope_details(question: str, has_case: bool = False, semantic: bool = True) 
     for agent, pattern in REDIRECTS:
         if pattern.search(text):
             return _result("out_of_scope", f"tema de otro agente: {agent}", redirect=agent)
-    if any(term in text for term in DOMAIN_TERMS):
+    matched = [term for term in DOMAIN_TERMS if term in text]
+    if matched:
+        if all(term in WEAK_TERMS for term in matched) and not (case_terms and any(t in text for t in case_terms)):
+            weak = _weak_keyword_check(question, semantic)
+            if weak is not None:
+                return weak
         return _result("dsar", "palabra clave")
+    # Con un expediente cargado, sus sistemas y campos retirados («¿qué hago con hris-demo?») son del dominio.
+    if case_terms and any(term in text for term in case_terms):
+        return _result("dsar", "dato del expediente cargado")
     generic = any(term in text for term in GENERIC_TERMS)
     if generic and has_case:
         return _result("dsar", "palabra clave sobre el expediente cargado")

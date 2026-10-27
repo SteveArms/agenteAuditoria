@@ -75,7 +75,8 @@ ventanas; **una persona decide** aplicarlas (todas exigen `decided_by`).
 
 | Función | Regla | Errores |
 |---|---|---|
-| `extend_deadline(package, profiles, right, reason, decided_by, decided_at, days=None)` | Art. 71: amplía el plazo de un derecho hasta otro tanto (por defecto, el mismo número de días), desde su vencimiento. Marca `extended` y guarda `extension`. | Segunda prórroga; derecho `information`; perfil sin prórroga; decidida después del vencimiento original; más días que el plazo original |
+| `extension_terms(package, profiles, right)` y `extension_preview(package, profiles, right, decided_at, days=None)` | Límites de la prórroga y lo que aceptaría `extend_deadline`, sin modificar nada (lo usa el formulario): días máximos, días propuestos, nueva fecha, tope legal y fecha límite para comunicarla | — |
+| `extend_deadline(package, profiles, right, reason, decided_by, decided_at, days=None)` | Art. 71.1: una vez y **por un plazo igual al legal como máximo** (acceso 20, rectificación/cancelación/oposición 10 días hábiles), aunque la política interna sea más estricta; por defecto, los días del plazo vigente. El plazo vigente avanza esos días; el plazo legal pasa a ser el **tope legal** (plazo legal + plazo igual). Marca `extended` y guarda `extension` (`days`, `max_days`, fechas originales y `legal_ceiling_at`). | Segunda prórroga; derecho `information`; perfil sin prórroga; comunicada después del plazo legal que se amplía (art. 71.2); más días que el plazo legal |
 | `request_additional_information(package, profiles, requested_at, reason, decided_by)` | Art. 70: dentro de 7 días hábiles desde la recepción; el titular responde en 10. Pasa a `ON_HOLD`. | Fuera de la ventana; segunda vez; perfil sin la figura |
 | `observe_request(package, profiles, observed_at, missing, decided_by)` | Art. 66.2: dentro de 5 días hábiles; el titular subsana en 5. Pasa a `ON_HOLD`. | Fuera de la ventana; segunda vez; perfil sin la figura |
 | `resume_case(package, profiles, resumed_at, decided_by, note)` | Vuelve al estado previo y desplaza **todos** los plazos los días contables suspendidos, en `(suspended_from, suspended_until]`. Si el titular no respondió, la suspensión termina al vencer su plazo. | Subsanación vencida (corresponde proponer la cancelación) |
@@ -84,7 +85,8 @@ ventanas; **una persona decide** aplicarlas (todas exigen `decided_by`).
 
 Ejemplo (perfil PE, recepción 2026-10-01, rectificación vence 2026-10-16 y acceso 2026-10-30):
 
-- Prórroga del acceso decidida el 2026-10-20: vence el **2026-11-27**.
+- Prórroga del acceso decidida el 2026-10-20 (política aplicada: interno 15, legal 20): el plazo vigente pasa a **2026-11-13** y el tope
+  legal es **2026-11-27** (30/10 + 20 días hábiles), no «legal + los días concedidos».
 - Requerimiento del art. 70 el 2026-10-05 y respuesta el 2026-10-09: 3 días hábiles suspendidos
   (el 08 es feriado); la rectificación pasa al **2026-10-21** y el acceso al **2026-11-04**.
 
@@ -107,7 +109,7 @@ legal del caso concreto.
 | Procedencia en cada registro; campos redactados ausentes de `data` | v4 |
 | Hashes de las tres entradas; metadatos y huellas del RAG cuando está activo | v4 |
 | `ON_HOLD` ⇔ suspensión activa válida, con estado previo y quien decidió | nueva |
-| Prórroga: admitida por el perfil, con decisión humana, sin superar el plazo original, decidida a tiempo | nueva |
+| Prórroga: admitida por el perfil, con decisión humana, hasta el plazo igual al legal, sin pasar del tope legal, decidida dentro del plazo legal que se amplía | nueva |
 
 ## Referencias de comportamiento
 
@@ -125,3 +127,17 @@ python -m dsar.cli --scenario pe-combined --output-dir salidas/pe --sin-organiza
 Escenarios: `access`, `pending`, `erasure`, `pe-combined` (las solicitudes de `tests/fixtures/`).
 Aplica la política de la organización salvo `--sin-organizacion`, valida el expediente y escribe
 `request.json`, `case-package.json` y `response-draft.md`.
+
+## Prórroga: qué dice el art. 71 y cómo se aplica (verificado el 2026-10-26)
+
+Texto del D.S. 016-2024-JUS (separata de El Peruano, 30/11/2024): **71.1** «…los plazos que correspondan para la respuesta o la
+atención de los demás derechos, pueden ser ampliados una sola vez, y por un plazo igual, como máximo, siempre y cuando las
+circunstancias lo justifiquen» (se exceptúa el derecho de información); **71.2** «La justificación de la ampliación del plazo
+debe comunicarse al titular del dato personal dentro del plazo que se pretenda ampliar». **69.2/69.3**: 20 días en acceso y 10 en
+rectificación, cancelación y oposición, «contados desde el día siguiente»; y la definición del Reglamento «Días: Días hábiles».
+
+- El «plazo igual» es el **legal**, no el interno: con una política de 15 días y plazo legal de 20, la prórroga puede llegar a 20.
+- Antes el motor limitaba la prórroga al plazo interno (15) y desplazaba el plazo legal los mismos días (23/11 → 16/12). Ahora el
+  tope legal es plazo legal + plazo igual (23/11 + 20 = 23/12) y el plazo vigente nunca lo supera (el validador lo comprueba).
+- La comunicación se valida contra el **plazo legal** que se amplía (art. 71.2), no contra el interno.
+- `max_days` del perfil (`igual al plazo original`) sigue siendo un texto informativo; la regla vive en `extension_terms`.

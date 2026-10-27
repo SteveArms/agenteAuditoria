@@ -38,6 +38,19 @@ def _validation_details(exc: RequestValidationError) -> list[dict[str, Any]]:
             for item in exc.errors()]
 
 
+async def contain_unexpected(request: Request, call_next: Any) -> Any:
+    """Middleware interno (queda dentro de CORS): el 500 genérico lleva las cabeceras CORS y el navegador lo lee.
+
+    Sin esto, el manejador de `Exception` de Starlette responde fuera de CORSMiddleware y el navegador
+    muestra un fallo de CORS en lugar del mensaje del servidor.
+    """
+    try:
+        return await call_next(request)
+    except Exception:
+        logger.exception("Error no controlado en %s", request.url.path)
+        return error_response(500, "error_interno", GENERIC_ERROR)
+
+
 def register_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(RequestValidationError)
     async def invalid_request(request: Request, exc: RequestValidationError) -> JSONResponse:

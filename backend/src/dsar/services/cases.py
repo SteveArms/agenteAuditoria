@@ -9,13 +9,17 @@ from uuid import uuid4
 
 from dsar.assistant.facts import case_facts
 from dsar.assistant.guided import RIGHT_LABELS
+from dsar.assistant.query import CASE_CANDIDATES
 from dsar.core.engine import build_case, resolve_rights, standalone_deadlines
 from dsar.core.errors import CaseInputError
+from dsar.core.procedures import upgrade_legacy_extensions
 from dsar.core.hashing import sha256_file, sha256_text
 from dsar.core.render import render_response
-from dsar.core.states import ALLOWED_STATES
+from dsar.core.states import ALLOWED_STATES, TERMINAL_STATES
 from dsar.core.validator import validate
 from dsar.paths import SKILL_PATH, display_path
+from dsar.rag.applicability import applicable_chunks
+from dsar.rag.relevance import visible_chunks
 from dsar.services.context import ServiceContext
 from dsar.services.errors import NotFoundError, check_case_id
 
@@ -53,6 +57,22 @@ def skill_applied(package: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+CASE_SOURCES = 3
+
+
+def _case_rag_context(ctx: ServiceContext, payload: dict[str, Any]) -> dict[str, Any]:
+    """Fundamento del expediente: solo los de relevancia alta (y el primero). En el chat basta «media»; aquí se queda
+    en el expediente y en el borrador, y un fragmento a medias (p. ej. la tabla de estados) es ruido."""
+    policy_id = payload.get("policy_id")
+    organization = ctx.organization()
+    applied = bool(organization) and organization.get("legal_profile") == policy_id
+    # Se recupera de más para que, al quitar los fragmentos de otro perfil, queden tres que aplican.
+    context = ctx.retrieve(rag_query(payload), top_k=CASE_CANDIDATES)
+    applicable = applicable_chunks(context["retrieved_chunks"], policy_id, applied)
+    context["retrieved_chunks"] = visible_chunks(applicable, minimum="alta")[:CASE_SOURCES]
+    return context
+
+
 def register(ctx: ServiceContext, request: dict[str, Any], origin: str = "API") -> dict[str, Any]:
     """Valida la solicitud, construye el expediente con el motor, lo valida y lo guarda."""
     payload = dict(request) | {"request_id": new_case_id(origin)}
@@ -62,7 +82,7 @@ def register(ctx: ServiceContext, request: dict[str, Any], origin: str = "API") 
         generated_at=ctx.now(),
         source_hashes={"request": json_hash(payload), "data": sha256_file(settings.records_path),
                        "policies": sha256_file(settings.profiles_path)},
-        rag_context=ctx.retrieve(rag_query(payload)),
+        rag_context=_case_rag_context(ctx, payload),
         organization=ctx.organization(),
     )
     package["skill_applied"] = skill_applied(package)
@@ -77,7 +97,8 @@ def get(ctx: ServiceContext, case_id: str) -> dict[str, Any]:
     package = ctx.repository.get_case(check_case_id(case_id))
     if package is None:
         raise NotFoundError(f"No existe el expediente {case_id}.")
-    return package
+    # Prórrogas anteriores a la corrección del art. 71.1: se completan al leer (se guardan al próximo trámite).
+    return upgrade_legacy_extensions(package, ctx.profiles)
 
 
 def payload(ctx: ServiceContext, case_id: str) -> dict[str, Any] | None:
@@ -87,7 +108,8 @@ def payload(ctx: ServiceContext, case_id: str) -> dict[str, Any] | None:
 def list_cases(ctx: ServiceContext, status: str | None = None) -> list[dict[str, Any]]:
     if status is not None and status not in ALLOWED_STATES:
         raise CaseInputError(f"Estado desconocido: {status}")
-    return ctx.repository.list_cases(status)
+    # `open`: el expediente aún espera una resolución (la interfaz solo cuenta días restantes en esos casos).
+    return [row | {"open": row["status"] not in TERMINAL_STATES} for row in ctx.repository.list_cases(status)]
 
 
 def save(ctx: ServiceContext, package: dict[str, Any]) -> dict[str, Any]:

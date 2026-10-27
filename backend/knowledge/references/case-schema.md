@@ -26,7 +26,7 @@ Campos obligatorios:
 ```json
 {
   "PE-LEY29733": {
-    "label": "Peru - Ley 29733 y Reglamento D.S. 016-2024-JUS",
+    "label": "Perú - Ley 29733 y Reglamento D.S. 016-2024-JUS",
     "jurisdiction": "PE",
     "day_type": "business",
     "supported_rights": ["information", "access", "portability", "rectification", "erasure", "objection"],
@@ -38,7 +38,7 @@ Campos obligatorios:
     "disclaimer": "Plazos del D.S. 016-2024-JUS para demostracion academica."
   },
   "LAB-30": {
-    "label": "Politica academica de 30 dias",
+    "label": "Política académica de 30 días",
     "day_type": "calendar",
     "response_days": 30,
     "legal_review_required": false,

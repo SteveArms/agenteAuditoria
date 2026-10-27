@@ -8,10 +8,13 @@ import { Loading, Notice } from "@/components/Notice";
 import { useCatalog } from "@/components/Providers";
 import { api } from "@/lib/api";
 import { useApi } from "@/lib/hooks";
+import { today as localToday } from "@/lib/requests";
+import { deadlineHint } from "@/lib/time";
 
 export default function CasesPage() {
   const { catalog, rightLabel, profileLabel } = useCatalog();
   const [status, setStatus] = useState("");
+  const today = localToday(); // el día de quien mira; el plazo lo calcula el motor
   const cases = useApi(() => api.listCases(status || undefined), [status]);
 
   return (
@@ -49,7 +52,14 @@ export default function CasesPage() {
                   <td><EstadoCaso status={row.status} /></td>
                   <td className="cell-strong">{row.request_types.map(rightLabel).join(", ")}</td>
                   <td className="cell-secondary">{profileLabel(row.policy_id)}</td>
-                  <td className="cell-strong num">{row.deadline_at}</td>
+                  <td className="cell-strong num">
+                    {row.deadline_at}
+                    {row.open && (
+                      <div className={`small ${deadlineHint(row.deadline_at, today).overdue ? "overdue" : "muted"}`} data-testid="dias-restantes">
+                        {deadlineHint(row.deadline_at, today).text}
+                      </div>
+                    )}
+                  </td>
                   <td className="cell-secondary">{row.approver}</td>
                 </tr>
               ))}

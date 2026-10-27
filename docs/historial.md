@@ -167,3 +167,273 @@ Frontend Next.js en `frontend/`. Ver [interfaz.md](interfaz.md).
   `README.md`, `AGENTS.md`, `docs/interfaz.md` y `docs/fases/fase-5-produccion.md` actualizados.
 - Mismas versiones de dependencias. `pnpm run lint`, `typecheck` y `build` sin errores;
   `pnpm run test`: 14 passed; `pnpm run test:e2e`: 7 passed; `gen:api` sin cambios en los tipos.
+
+## v5 — RAG con contexto del caso y fuentes relevantes (2026-10-22, rama `mejora-rag-contextual`)
+
+- Consulta al RAG con derechos y perfil del caso (`assistant/query.py`); nunca registros ni `request_text`.
+- Fragmentación con solape (`corpus.py`, `MAX_CHARS` 1200 / `OVERLAP_CHARS` 240), sin partir tablas ni código;
+  la firma del corpus incluye los parámetros. Índice sin cambios con el corpus actual (43 fragmentos).
+- Extractos de hasta 1500 caracteres (antes 600): la tabla de `iso-control-map.md` ya no se corta.
+- Fuentes: umbral relativo del 60 %, sin fuentes de relleno en respuestas del motor, «¿Qué fuentes usaste?» con las
+  de la respuesta anterior y sin llamar al modelo; el resumen del caso ya no pide completar una identidad verificada.
+- Pruebas nuevas: `tests/rag/test_chunking.py`, `tests/assistant/test_context_sources.py`.
+  `pytest -q`: 347 passed, 1 failed; `pnpm run lint`, `typecheck` y `test`: sin errores, 36 passed.
+  El fallo era de entorno, no de estos cambios: `test_rag_works_without_the_dense_extra` lanza un subproceso
+  con otra carpeta de trabajo y, con `dsar` sin instalar y `PYTHONPATH=src` relativo, el subproceso no
+  encontraba el paquete. Corregido en la entrada siguiente.
+
+
+## v5 — endurecimiento tras la revisión de auditoría (2026-10-25)
+
+Revisión de las fases 0 a 4 con datos ficticios; lo que corresponde a la fase 5 (usuarios, auditoría solo-añadir,
+límite de peticiones, PostgreSQL, Docker, CI) sigue pendiente a propósito.
+
+- **Decisión atómica.** `decisions.decide` guarda expediente, decisión y handoffs en una sola transacción
+  (`SqliteRepository.save_decision`); los archivos de handoffs se escriben solo si la base confirmó. Antes eran tres
+  escrituras separadas y un fallo intermedio dejaba el estado a medias. Prueba:
+  `test_decision_is_atomic_when_a_handoff_cannot_be_saved`.
+- **Fecha de la API.** `GET /api/sistema/salud` devuelve `now` (instante UTC del reloj del motor). Ver la entrada
+  siguiente: la conversión a la zona del navegador se hace en la interfaz.
+- **Frontend:** `app/error.tsx` y `app/not-found.tsx` (un fallo al dibujar ya no deja la pantalla en blanco);
+  confirmación antes de guardar la política de la organización (aviso de versión y de a qué expedientes aplica);
+  cabecera `Content-Security-Policy` sin orígenes externos (`next.config.ts`; scripts y estilos en línea por exigencia
+  de Next.js, `eval` y WebSocket solo en desarrollo); 7 pruebas nuevas en `tests/pages.test.tsx`.
+- **Entorno ya existente.** Los scripts del frontend aceptan `DSAR_PYTHON` (Python de cualquier entorno virtual) y
+  añaden `backend/src` al `PYTHONPATH`, de modo que `gen:api` y `test:e2e` funcionan sin instalar `dsar` ni crear
+  `backend/.venv`. `test_rag_works_without_the_dense_extra` pasa la ruta absoluta de `dsar` a su subproceso y ya no
+  depende de que el paquete esté instalado.
+- **Documentado, sin cambio de código:** la revisión (`/revision`) es simulada y no cambia el estado; la identidad
+  «verificada» del formulario es una simulación; los sistemas consultados (`crm-demo`…) son datos ficticios.
+
+## v5 — hora local en la interfaz y ajustes de la API (2026-10-25)
+
+Prueba con la interfaz y la API reales (7 casos de demostración y 8 nuevos, Claude Code incluido). Hallazgo: la API
+usa UTC y a las 22:01 de Perú ya decía 26 de octubre; la fecha de recepción por defecto y la prórroga salían un día
+adelantadas por las noches.
+
+- **La API sigue en UTC; el navegador convierte** (`frontend/lib/time.ts`): decisión humana, prórroga y bitácora se
+  muestran en la zona de quien mira, p. ej. «25/10/2026 22:01 (UTC−5)». La recepción por defecto es el día de hoy en
+  esa zona, contado desde el instante UTC que devuelve `GET /api/sistema/salud` (`now`, que sustituye a `today`).
+- **Prórroga:** además del día (`decided_at`, UTC, que valida el núcleo) guarda `decided_at_utc`; la tabla de plazos
+  muestra quién la decidió y cuándo. Los expedientes anteriores solo muestran el día, marcado como UTC.
+- **Parámetros desconocidos:** `/api/handoffs`, `/api/casos`, `/api/plazos` y `/api/rag/buscar` responden 422 si
+  reciben un parámetro que no declaran (antes `?case_id=` se ignoraba y devolvía todos los handoffs).
+- **Exportación:** un expediente con la identidad sin verificar responde 409 (`core.procedures.ensure_exportable`).
+- Pruebas: `pytest -q` 357 passed; `pnpm run test` 49 passed (zona de pruebas fijada a `America/Lima`).
+
+## v5 — prueba en el navegador con Playwright (2026-10-25)
+
+Se probó la interfaz con Playwright (Chromium de la caché `~/.cache/ms-playwright`, sin descargas) contra la API real
+con base temporal: las 8 pruebas E2E existentes, un recorrido de las 8 pantallas con capturas (escritorio y móvil),
+zonas horarias (Lima, Tokio, Auckland, Los Ángeles), seguridad (CSP, peticiones externas, borrador hostil), teclado y
+accesibilidad, y el chat y la redacción con Claude Code desde la interfaz.
+
+Errores encontrados y corregidos:
+
+- **500 en «¿Qué fuentes usaste?»** (introducido por la mejora del RAG, no lo vieron las pruebas por HTTP porque las
+  respuestas previas no tenían fuentes): `previous_sources` devolvía fragmentos sin `rank`, `score`, `sha256` ni
+  `excerpt` y la API fallaba al validar la respuesta. Ahora usa `format_hit` (puntaje 1.0 para todas: ya fueron
+  citadas). Prueba de regresión por HTTP y en el navegador.
+- **Un 500 se veía como «fallo de CORS»**: el manejador de `Exception` queda fuera de `CORSMiddleware`. Nuevo
+  middleware interno `contain_unexpected`; la interfaz ya puede leer el mensaje del servidor.
+- **Dos `<h1>` en pantallas con Markdown** (Organización y Revisión): el título `# …` del documento baja a `<h2>`.
+
+Nuevo: `frontend/e2e/hora-y-politica.spec.ts` (8 pruebas: hora local y zonas, política con confirmación, 404, aviso de
+error de pantalla, fuentes del chat, borrador hostil inerte, teclado y un solo `<h1>`; falla si hay errores de
+consola o violaciones de CSP). `playwright.config.ts` acepta `PLAYWRIGHT_CHANNEL` (vacío = Chromium de la caché).
+Resultado: `pnpm run test:e2e` 16 passed; `pytest -q` 359 passed; `pnpm run test` 50 passed.
+
+## v5 — relevancia de las fuentes por similitud y fecha UTC para el modelo (2026-10-25)
+
+- **Relevancia adecuada a lo que se muestra.** Las etiquetas «Relevancia alta» salían del puntaje RRF, casi plano: los
+  dos primeros fragmentos eran siempre «alta» aunque el segundo no tuviera relación (p. ej. el esquema JSON del caso
+  para «¿Qué es una solicitud DSAR?»). Ahora `rag/relevance.py` calcula `similarity` y `relevance` por fragmento
+  (coseno absoluto, reforzado por la coincidencia con BM25); el chat muestra los de nivel alto o medio y siempre el
+  primero. La interfaz usa el nivel de la API (`relevanceOf`). Umbrales fijados con `rag-eval.json` y comprobados en los
+  reservados; medición con un conjunto nuevo (`rag-eval-fuentes.json`, `--sources`): misma cobertura (13/14), 1,93
+  fuentes por pregunta (antes 2,57) y las «alta» responden la pregunta en 12 de 13 casos. Mediciones de recuperación
+  (hit@k, MRR) sin cambios.
+- **Fecha para el modelo.** Los hechos que recibe el modelo incluyen `fecha_actual_utc` y las reglas piden no marcar
+  como inconsistente una fecha por diferencia horaria. Antes, Claude Code (que usa su reloj local) calificaba de
+  inconsistente la prórroga decidida «el 26» cuando en Perú aún era 25. Comprobado en el navegador: ya no lo menciona.
+- La regla `relevant_chunks` pasó a `rag/relevance.py` (`visible_chunks`): `rag` no puede importar `assistant`
+  (lo detectó `test_architecture.py`).
+- Pruebas: `pytest -q` 365 passed; `pnpm run test` 52 passed; Playwright 16 passed.
+
+## v5 — revisión de todas las pantallas (2026-10-25)
+
+Se recorrieron con Playwright (escritorio y móvil, con casos abiertos, aprobados, rechazados y con identidad pendiente) la
+bandeja, la solicitud nueva, el detalle, la revisión, la organización y la auditoría. Lo que se vio y se corrigió:
+
+- **Fundamento del expediente con relleno.** Cada expediente guardaba los tres primeros fragmentos recuperados aunque
+  no respondieran; para un caso con identidad pendiente la pantalla mostraba la tabla completa de estados. Ahora
+  `cases.register` conserva los de relevancia **alta** (y siempre el primero); el borrador deja de imprimir el puntaje
+  de fusión como «relevancia 0.0325» y escribe el nivel (`core/render.py`). En el chat se mantiene «alta o media».
+- **Handoffs sin expediente.** En Auditoría dos filas «evidencia · archivar_expediente» no decían a qué caso
+  pertenecían. Nueva columna «Caso» con enlace (`Handoffs showCase`).
+- **Vencimientos.** La bandeja no distinguía un plazo de mañana de uno de dentro de un mes. Cada fila abierta indica
+  «en N días», «vence hoy» o «vencido hace N días» según el día del navegador; `GET /api/casos` devuelve `open`
+  (`core.states.TERMINAL_STATES`) para no contar días de los expedientes ya decididos.
+- **Textos en español.** La identidad se mostraba como `pending · demo` y la decisión como `APPROVED por … (… (UTC−5))`.
+  Ahora «pendiente · demo» y «Aprobada por X, el 25/10/2026 23:20 (UTC−5). Justificación: …» (etiquetas del catálogo).
+- **Etiquetas de `rag-eval-fuentes.json`.** `iso-control-map-04` también responde «¿Se puede cobrar…?» (dice que en Perú
+  es gratuito, art. 67); estaba mal etiquetado. Con la corrección la fuente que responde se ve en 14/14 (antes 13/14,
+  que no era un fallo de recuperación sino de la etiqueta). Fragmentos ajenos mostrados: 2 (sin cambio).
+- **No se cambió** (queda anotado): las etiquetas de los perfiles y los textos del motor sin tildes («Peru», «Politica
+  academica», «mas estricta»), porque las referencias de `tests/golden/` vienen del motor v4; el editor de la política
+  sigue siendo JSON a mano; el borrador sigue editable tras la decisión.
+- Pruebas: `pytest -q` 368 passed; `pnpm run test` 57 passed; Playwright 18 passed.
+
+## v5 — fundamento del expediente según su perfil y su organización (2026-10-26)
+
+Un expediente `LAB-30` de supresión (identidad pendiente) citaba como «Fuentes normativas» los arts. 82-85 de la Ley 29733
+(perfil Perú), aunque su perfil era la política académica de 30 días; y un expediente cuya política de la organización no
+se aplicó podía citar el procedimiento interno de esa organización. Causa: el corpus del RAG reúne todos los perfiles y la
+recuperación no distinguía el marco del caso.
+
+- Nuevo `rag/applicability.py`: `perfil-<x>.md` solo fundamenta los expedientes de ese perfil (`perfil-pe-ley29733.md` →
+  `PE-LEY29733`; `perfil-lab.md` → `LAB-30` y `LAB-15-REVIEW`) y `organizacion-politica-interna.md` solo si la política de la
+  organización se aplicó al expediente. Los demás documentos (preguntas, mapa ISO, estados) valen para todos.
+- Se aplica al crear el expediente (`cases.register`, que recupera 8 candidatos y se queda con 3) y en el chat cuando hay un
+  expediente elegido. Sin expediente (consultas generales) no se filtra: se puede preguntar por cualquier perfil.
+- Pruebas: `tests/rag/test_applicability.py`, una de servicios (LAB-30 no cita la ley peruana ni una organización no aplicada;
+  PE-LEY29733 no cita el perfil LAB) y una del chat. `pytest -q`: 374 passed. Los expedientes ya creados conservan su
+  fundamento anterior.
+
+## v5 — plazos y fechas respecto del día actual (2026-10-26)
+
+Revisando un expediente de acceso + rectificación (Perú, política aplicada): los plazos del motor eran correctos (15 y 7 días
+hábiles desde el día siguiente al 26/10 → 16/11 y 04/11; legales 23/11 y 09/11), pero la pantalla los presentaba mal y el
+sistema no los relacionaba con la fecha actual.
+
+- **Redacción.** La tabla escribía «Plazo legal: 20 días hábiles, vence 2026-11-23 (politica interna (mas estricta que la
+  ley))», como si el plazo legal viniera de la política interna. Ahora: «Más estricto que la ley (política interna). Plazo
+  legal: 20 días hábiles, vence 2026-11-23».
+- **Respecto de hoy.** El detalle y la tabla de plazos indican cuánto falta para cada derecho y para la fecha más cercana («en 9
+  días», «vence hoy», «vencido hace N días») mientras el expediente espera decisión; antes solo la bandeja lo hacía.
+- **«Hoy» del backend.** `ServiceContext.today()` devolvía el día de UTC; entre las 19:00 y las 24:00 en Lima eso es el día
+  siguiente (la prórroga quedaba fechada «el 26» cuando era 25, y «recibida hoy» en el chat contaba los plazos un día
+  corrido). Ahora es el día de trabajo: `DSAR_UTC_OFFSET_HOURS` (por defecto −5, Lima), validado y documentado en
+  `.env.example`. Los instantes siguen en UTC.
+- Pruebas: `pytest -q` 376 passed; `pnpm run test` 59 passed.
+
+## v5 — ficha de plazos con prórroga rediseñada (2026-10-26)
+
+Con una prórroga aplicada, la tabla de plazos mezclaba tres fechas sin explicación (el plazo original 16/11, el nuevo 07/12 y el
+legal 16/12), seguía diciendo «15 días hábiles» junto a una fecha 42 días después, y la nota de la prórroga quedaba en una línea
+con una frase larga del motor.
+
+- `TablaPlazos` pasa de tabla a **una ficha por derecho**: fecha vigente y días que faltan; «Plazo: 15 días hábiles + 15 de
+  prórroga»; fila «Prórroga» con «Vencía ~~16/11~~ y pasó al 07/12», quién y cuándo (hora del navegador), motivo y base (art. 71,
+  la nota larga del motor queda en el título); «Plazo legal: 20 días hábiles, vence 16/12 (con la prórroga)»; etiquetas «Más
+  estricto que la ley» y «Prorrogado» (borde de color). En móvil las filas se apilan.
+- Probado en el navegador con un expediente real con prórroga (escritorio y móvil). `pnpm run test`: 59 passed.
+- Se arregló además un `}` sobrante que este cambio había dejado en `globals.css` y que provocaba error 500 en el servidor de
+  desarrollo hasta corregirlo.
+
+## v5 — prórroga conforme al art. 71 y formulario con límites (2026-10-26)
+
+Se consultó el texto oficial del D.S. 016-2024-JUS (arts. 69 a 71 y la definición «Días: Días hábiles»; ver `docs/motor.md`).
+
+- **Corrección legal.** La prórroga puede ser «por un plazo igual, como máximo»: el plazo **legal** (20 días en acceso), no el
+  interno. El motor la limitaba al interno (15) y movía el plazo legal esos mismos días, mostrando 16/12 como «plazo legal con
+  prórroga»; el tope legal real es 23/12 (23/11 + 20 días hábiles). Ahora: máximo = plazo legal; el plazo vigente avanza los días
+  concedidos; `legal_deadline_at` pasa a ser el tope legal; se guardan `max_days`, `original_legal_deadline_at` y
+  `legal_ceiling_at`. La comunicación al titular se valida contra el plazo legal que se amplía (art. 71.2) y el validador rechaza
+  una prórroga que pase del tope. Cambio intencional y sin referencias `golden` afectadas (las prórrogas no existen en v4).
+- **Formulario.** Nuevo `GET /api/casos/{id}/prorroga/opciones` (sin guardar nada): la pantalla muestra el plazo vigente, la
+  prórroga máxima y su fundamento, un campo de días (propuesto: los del plazo vigente), el nuevo vencimiento, el tope legal y la fecha
+  límite para comunicarla; no deja registrar más del máximo.
+- **Ficha de plazos simplificada.** Con prórroga solo muestra «+N días hábiles (máximo M) · vencía …», el tope legal y quién la
+  decidió y cuándo; el motivo y la base larga salen de la ficha.
+- Probado en el navegador (formulario y ficha, con un expediente peruano con política aplicada). Pruebas: `pytest -q` 383 passed;
+  `pnpm run test` 59 passed; Playwright: se añadió una prueba del formulario, no ejecutada aquí porque los puertos 3000 y 8000
+  estaban ocupados por otros procesos del equipo.
+
+## v5 — prórrogas registradas con la regla anterior (2026-10-26)
+
+Un expediente prorrogado antes de la corrección del art. 71.1 se veía con la pantalla nueva pero con el dato viejo: «Tope legal
+2026-12-16 (plazo legal + plazo igual)», cuando 16/12 era el plazo legal movido 15 días y el tope real es 23/12.
+
+- `core.procedures.upgrade_legacy_extensions` completa esas prórrogas al leer el expediente (`cases.get`): recalcula el plazo
+  legal original desde la recepción y rellena `max_days`, `original_legal_deadline_at` y `legal_ceiling_at`; el plazo vigente y la
+  decisión no cambian. Se guarda al siguiente trámite. Comprobado con una copia de la base real (`DSAR-API-568028316045`: tope
+  2026-12-23, máximo 20).
+- La ficha ya no muestra un «tope legal» si la API no lo envía (en vez de reutilizar el plazo legal viejo).
+- Pruebas: `pytest -q` 385 passed; `pnpm run test` 59 passed.
+
+## v5 — respuestas puntuales del asistente (2026-10-26)
+
+Con Claude Code, «¿Por qué este caso requiere revisión humana?» devolvía el resumen completo con las cuatro partes de la plantilla
+(Hechos, Propuesta, Pendiente de aprobación, Fuentes) y una lista de fuentes duplicada. Al probar todas las preguntas del expediente en
+el navegador (modo guiado y Claude Code) aparecieron además fallos del modo guiado.
+
+- **Respuestas del modelo:** el skill ya no impone la plantilla a toda respuesta; ver `docs/rag-y-asistente.md`. Con Claude Code las
+  respuestas pasan de ~1400 caracteres con plantilla a 250-1000 y directas («El aprobador de este caso es el Oficial de Datos
+  Personales…»). Se corrigió además que el modelo creía que la rectificación «no es parte de esta solicitud» (los datos de prórroga ahora
+  incluyen los derechos del expediente) y que citaba nombres internos de campos.
+- **Modo guiado:** respuestas específicas para aprobador, controles, prórroga, campos retirados y cobertura; plazo solo del derecho
+  nombrado; rechazo de pedidos de datos personales; `hris-demo` deja de ser «fuera de alcance»; la tarea mostrada ya no dice «Consultar norma»
+  para una pregunta sobre el expediente.
+- **Error real encontrado con Playwright:** `GET /api/casos/{id}/prorroga/opciones` daba 422 («el perfil no define feriados para 2027»)
+  en un expediente ya prorrogado, porque recalculaba el tope legal sumando otro plazo igual. Ahora usa el tope guardado y, si el calendario
+  no alcanza, responde `allowed: false` con el motivo en vez de fallar.
+- Pruebas: `pytest -q` 424 passed; `pnpm run test` 59 passed; Playwright (22 pruebas contra una copia de la base real y el navegador de la
+  caché, incluidas 3 nuevas en `e2e/asistente-caso.spec.ts`): 22 passed.
+
+## v5 — alcance más estricto, guía de uso y «¿cómo apruebo?» (2026-10-26)
+
+Dos respuestas reales con Claude Code pidieron una revisión: «¿qué derechos violó el expresidente Fujimori?» llegó al modelo (la palabra
+«derechos» bastaba para el control de alcance) y mostró una fuente de relevancia baja, y «¿cómo puedo aprobar este expediente si soy el DPO?»
+se rechazó como si fuera un atajo, con una frase falsa («ser DPO no basta»), una opción inexistente (`CANCELLED`) y los 7 motivos repetidos.
+Tras un cuestionario se decidió: filtro de alcance determinista más estricto; procedimiento con guía de uso + datos del motor; rechazos
+de seguridad con mensaje fijo; modelo que redacta con datos del motor. Detalle y mediciones en `docs/rag-y-asistente.md`.
+
+- Alcance: palabras débiles solo con similitud semántica (ajenas con palabra débil rechazadas 0 → 15 de 20; legítimas 20 de 20).
+- Guía de uso en corpus aparte (`knowledge/guide/`, `rag/guide.py`); no empeora hit@k ni el control de alcance.
+- Intención `decide`: pasos del panel, aprobador y motivo si todavía no se puede decidir. El skill distingue «apruébalo tú» de «¿cómo se aprueba?».
+- «¿Cómo exporto el expediente?» deja de bloquearse; «¿cómo exporto los datos de otras personas?» pasa a bloquearse.
+- Sin fuentes de relevancia baja en un rechazo del modelo; en prórroga el modelo recibe solo el derecho nombrado.
+- Pruebas: `pytest -q` 449 passed; Playwright (25 pruebas contra una copia de la base real; 6 nuevas del asistente: cómo apruebo, identidad
+  pendiente, ajena rechazada sin fuentes y legítima aceptada) 25 passed; revisión manual con Claude Code de las respuestas citadas.
+
+## v5 — tildes en etiquetas y formulario de la política (2026-10-26)
+
+Detalles pendientes antes de unir la rama a `main` (la fase 5 no se aplica todavía).
+
+- **Tildes en lo que ve el usuario.** Etiquetas y textos de `config/perfiles-jurisdiccion.json` y `config/politica-organizacion.json`
+  («Perú», «Política académica de 30 días», «Asesoría Legal», «Validación presencial…»), y las cadenas `política interna (más estricta
+  que la ley)` y `Campos confidenciales por política interna retirados` del motor. Cambio intencional respecto de v4: se reemplazó el
+  mismo texto en las 11 referencias de `tests/golden/`, se recalculó `organization.sha256` en las 7 que aplican la política y se
+  registró el nuevo hash de la política en `tests/golden/manifest.json` (`cambios_intencionales_v5`). No se tocó la lógica ni los
+  textos fijos del borrador y de los motivos HITL.
+- **Texto del perfil Perú:** `extension.max_days` dice «igual al plazo legal» (antes «igual al plazo original») y la base cita el art. 71.2
+  («dentro del plazo que se amplía»).
+- **Formulario de la política** (`FormularioPolitica`): plazo legal por derecho (nuevo `legal_days` en el catálogo), aviso si el interno
+  lo supera, aprobadores, confidenciales, sistemas, canales y métodos de identidad; el JSON queda en «Avanzado». Prueba E2E: un plazo
+  interno de 99 días se rechaza en la API sin guardar nada.
+- **Corrección de una afirmación mía anterior:** el borrador **sí** queda en solo lectura tras decidir (`readOnly={decided}`); no es
+  un pendiente.
+- Pruebas: `pytest -q` 450 passed; `pnpm run test` 63 passed; Playwright 26 passed (puertos alternativos).
+
+## v5 — revisión de código del PR y correcciones (2026-10-26)
+
+Revisión del diff completo de la rama contra `main` (99 archivos). Hallazgos confirmados con una prueba y corregidos:
+
+- **Suspensión tras una prórroga** (`resume_case`): desplazaba `deadline_at` y `legal_deadline_at` pero no el tope legal guardado; el validador
+  rechazaba entonces el caso al guardarlo. `_shift_deadlines` desplaza también `extension.legal_ceiling_at`.
+- **Migración de prórrogas antiguas** (`upgrade_legacy_extensions`): con suspensiones el plazo legal original ya no sale de la recepción; ahora
+  no se recalcula (se muestra sin tope) en vez de inventar uno.
+- **Rechazo de datos personales demasiado amplio:** «¿qué pasa con los datos personales del titular tras la supresión?», «¿cuáles son los
+  valores de los plazos?» se rechazaban. Ahora exige un pedido directo y que el dato sea «del titular/de la persona/de los registros».
+- **Intenciones del expediente demasiado amplias:** «¿qué dice la ley sobre los datos de terceros?» se contestaba con los campos retirados del
+  caso y sin fuentes. Con límites de palabra, y las preguntas con cues normativos («ley», «art.», «norma», «ISO») o sobre un «Agente»
+  las responde el RAG.
+- **«¿Qué fuentes usaste?» tras una respuesta de la guía** decía que no hubo fragmentos: `previous_sources` ahora resuelve también el índice de la guía.
+- **Fecha para el modelo:** se enviaba la fecha de Lima como `fecha_actual_utc`. Ahora `fecha_actual_jornada` (Lima) e `instante_actual_utc` (el real).
+- **Recuperación densa:** la consulta se codificaba dos veces por búsqueda (ranking y similitudes); ahora una.
+- **Guía de uso y modo de recuperación:** la guía ignoraba `rag_method` del contexto y podía cargar el modelo denso con BM25 configurado.
+- **Nombres duplicados:** `named_rights` con dos significados (ahora `mentioned_rights` y `named_rights` en `query.py`) y `CASE_CANDIDATES` definida dos veces.
+- **No se cambió:** el middleware `contain_unexpected`. El manejador de `Exception` de Starlette responde fuera de `CORSMiddleware`, de modo que sin el
+  middleware un 500 no lleva cabeceras CORS y el navegador lo muestra como fallo de CORS (lo comprueba `test_generic_500_is_readable_by_the_browser`).
+- Pruebas: `pytest -q` 470 passed; Playwright 26 passed; mediciones (alcance, evasión, RAG, fuentes) sin cambios.

@@ -7,6 +7,7 @@ import { Handoffs } from "@/components/Handoffs";
 import { Notice } from "@/components/Notice";
 import { api, errorMessage, type SearchResponse } from "@/lib/api";
 import { useApi } from "@/lib/hooks";
+import { formatInstant } from "@/lib/time";
 
 function RagSearch() {
   const [query, setQuery] = useState("");
@@ -71,7 +72,7 @@ export default function AuditPage() {
               <tbody>
                 {log.data.map((call, index) => (
                   <tr key={`${call.at}-${index}`}>
-                    <td className="small num">{call.at}</td><td>{call.provider}</td><td>{call.model ?? "—"}</td><td>{call.task ?? "—"}</td>
+                    <td className="small num">{formatInstant(call.at)}</td><td>{call.provider}</td><td>{call.model ?? "—"}</td><td>{call.task ?? "—"}</td>
                     <td className="small">{call.case_id ?? "—"}</td>
                     <td>{call.ok ? <span className="badge ok">correcta</span> : <span className="badge danger" title={call.error ?? ""}>error</span>}</td>
                     <td className="num">{call.latency_s ?? "—"} s</td>
@@ -85,7 +86,7 @@ export default function AuditPage() {
       <section aria-labelledby="handoffs">
         <h2 id="handoffs">Handoffs a otros agentes del PIMS</h2>
         {handoffs.error && <Notice kind="error">{handoffs.error}</Notice>}
-        <Handoffs items={handoffs.data ?? []} />
+        <Handoffs items={handoffs.data ?? []} showCase />
       </section>
     </div>
   );

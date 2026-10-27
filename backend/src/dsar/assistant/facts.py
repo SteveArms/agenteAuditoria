@@ -18,4 +18,6 @@ def case_facts(package: dict[str, Any] | None) -> dict[str, Any]:
         "identity_status": package["identity_verification"]["status"],
         "record_count": len(records),
         "redacted_fields": sorted({field for record in records for field in record["redacted_fields"]}),
+        "coverage": package.get("coverage"),
+        "organization_policy_applied": bool((package.get("organization") or {}).get("applied")),
     }

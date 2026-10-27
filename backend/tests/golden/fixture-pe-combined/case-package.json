@@ -9,20 +9,20 @@
   "received_at": "2026-10-01",
   "policy": {
     "policy_id": "PE-LEY29733",
-    "label": "Peru - Ley 29733 y Reglamento D.S. 016-2024-JUS",
+    "label": "Perú - Ley 29733 y Reglamento D.S. 016-2024-JUS",
     "jurisdiction": "PE",
     "day_type": "business",
     "response_days": 20,
     "extension": {
       "allowed": true,
       "max_times": 1,
-      "max_days": "igual al plazo original",
+      "max_days": "igual al plazo legal",
       "excluded_rights": [
         "information"
       ],
-      "basis": "D.S. 016-2024-JUS, art. 71; la ampliacion se comunica dentro del plazo original y requiere HITL"
+      "basis": "D.S. 016-2024-JUS, art. 71; la ampliación se comunica dentro del plazo que se amplía (art. 71.2) y requiere HITL"
     },
-    "disclaimer": "Plazos del D.S. 016-2024-JUS (arts. 69 y 71) en dias habiles para una demostracion academica; feriados nacionales 2026. No sustituye asesoria legal."
+    "disclaimer": "Plazos del D.S. 016-2024-JUS (arts. 69 y 71) en días hábiles para una demostración académica; feriados nacionales 2026. No sustituye asesoría legal."
   },
   "deadlines": {
     "access": {

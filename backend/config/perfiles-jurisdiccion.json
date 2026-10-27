@@ -1,22 +1,22 @@
 {
   "LAB-30": {
-    "label": "Politica academica de 30 dias",
+    "label": "Política académica de 30 días",
     "jurisdiction": "LAB",
     "day_type": "calendar",
     "response_days": 30,
     "legal_review_required": false,
-    "disclaimer": "Configuracion ficticia para la demostracion; no constituye un plazo legal."
+    "disclaimer": "Configuración ficticia para la demostración; no constituye un plazo legal."
   },
   "LAB-15-REVIEW": {
-    "label": "Politica academica de 15 dias con revision",
+    "label": "Política académica de 15 días con revisión",
     "jurisdiction": "LAB",
     "day_type": "calendar",
     "response_days": 15,
     "legal_review_required": true,
-    "disclaimer": "Configuracion ficticia que exige revision especializada."
+    "disclaimer": "Configuración ficticia que exige revisión especializada."
   },
   "PE-LEY29733": {
-    "label": "Peru - Ley 29733 y Reglamento D.S. 016-2024-JUS",
+    "label": "Perú - Ley 29733 y Reglamento D.S. 016-2024-JUS",
     "jurisdiction": "PE",
     "day_type": "business",
     "supported_rights": ["information", "access", "portability", "rectification", "erasure", "objection"],
@@ -31,17 +31,17 @@
     "legal_basis": {
       "information": "D.S. 016-2024-JUS, art. 69.1",
       "access": "D.S. 016-2024-JUS, art. 69.2",
-      "portability": "D.S. 016-2024-JUS, art. 76.1 (manifestacion del acceso; se aplica el plazo del art. 69.2)",
+      "portability": "D.S. 016-2024-JUS, art. 76.1 (manifestación del acceso; se aplica el plazo del art. 69.2)",
       "rectification": "D.S. 016-2024-JUS, arts. 69.3 y 80",
-      "erasure": "D.S. 016-2024-JUS, arts. 69.3 y 82-85 (cancelacion)",
+      "erasure": "D.S. 016-2024-JUS, arts. 69.3 y 82-85 (cancelación)",
       "objection": "D.S. 016-2024-JUS, arts. 69.3 y 86"
     },
     "extension": {
       "allowed": true,
       "max_times": 1,
-      "max_days": "igual al plazo original",
+      "max_days": "igual al plazo legal",
       "excluded_rights": ["information"],
-      "basis": "D.S. 016-2024-JUS, art. 71; la ampliacion se comunica dentro del plazo original y requiere HITL"
+      "basis": "D.S. 016-2024-JUS, art. 71; la ampliación se comunica dentro del plazo que se amplía (art. 71.2) y requiere HITL"
     },
     "additional_information": {
       "request_within_days": 7,
@@ -62,6 +62,6 @@
       ]
     },
     "legal_review_required": false,
-    "disclaimer": "Plazos del D.S. 016-2024-JUS (arts. 69 y 71) en dias habiles para una demostracion academica; feriados nacionales 2026. No sustituye asesoria legal."
+    "disclaimer": "Plazos del D.S. 016-2024-JUS (arts. 69 y 71) en días hábiles para una demostración académica; feriados nacionales 2026. No sustituye asesoría legal."
   }
 }

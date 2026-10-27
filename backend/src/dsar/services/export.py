@@ -8,6 +8,7 @@ from typing import Any
 
 from dsar.assistant.guard import executed_claims
 from dsar.core.errors import CaseInputError
+from dsar.core.procedures import ensure_exportable
 from dsar.core.validator import validate
 from dsar.services import cases
 from dsar.services.context import ServiceContext
@@ -32,6 +33,7 @@ def _write_json(path: Path, value: Any) -> None:
 def export_case(ctx: ServiceContext, case_id: str, draft: str, conversation: list[dict[str, Any]]) -> dict[str, Any]:
     folder = _folder(ctx.settings.export_dir, case_id)
     package = cases.get(ctx, case_id)
+    ensure_exportable(package)
     errors = validate(package)
     if errors:
         raise CaseInputError("No se puede exportar un expediente invalido: " + "; ".join(errors))

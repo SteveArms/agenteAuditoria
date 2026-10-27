@@ -6,7 +6,7 @@ import json
 import os
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from functools import cached_property
 from pathlib import Path
 from typing import Any
@@ -25,6 +25,19 @@ def _env_path(name: str, default: Path) -> Path:
     return Path(value) if value else default
 
 
+def _env_offset(name: str, default: int) -> int:
+    value = os.environ.get(name, "").strip()
+    if not value:
+        return default
+    try:
+        offset = int(value)
+    except ValueError:
+        raise ValueError(f"{name} debe ser un entero entre -12 y 14 (horas respecto de UTC).") from None
+    if not -12 <= offset <= 14:
+        raise ValueError(f"{name} debe estar entre -12 y 14 (horas respecto de UTC).")
+    return offset
+
+
 @dataclass(frozen=True)
 class Settings:
     db_path: Path
@@ -37,6 +50,8 @@ class Settings:
     records_path: Path = FIXTURES_DIR / "subject-data.json"
     environment: str = "development"
     warmup: bool = True
+    # Desfase respecto de UTC del día de trabajo (Lima: −5, sin horario de verano). Los plazos se cuentan por día civil.
+    utc_offset_hours: int = -5
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -46,6 +61,7 @@ class Settings:
             handoff_dir=_env_path("DSAR_HANDOFF_DIR", BACKEND_ROOT / "handoffs"),
             export_dir=_env_path("DSAR_EXPORT_DIR", BACKEND_ROOT / "exports"),
             environment=os.environ.get("DSAR_ENV", "development").strip() or "development",
+            utc_offset_hours=_env_offset("DSAR_UTC_OFFSET_HOURS", -5),
         )
 
     @property
@@ -72,7 +88,8 @@ class ServiceContext:
         return self.clock()
 
     def today(self) -> date:
-        return self.clock().date()
+        """El día civil de la jornada de trabajo (no el de UTC): de noche en Lima, UTC ya va un día adelantado."""
+        return (self.clock() + timedelta(hours=self.settings.utc_offset_hours)).date()
 
     @cached_property
     def profiles(self) -> dict[str, Any]:

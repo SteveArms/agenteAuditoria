@@ -24,6 +24,12 @@ pip install -e ".[dev]"
 pytest -q
 ```
 
+Si ya tienes un entorno virtual con las dependencias (p. ej. el de otro proyecto), no hace falta reinstalar nada:
+usa su Python con `PYTHONPATH` absoluto, por ejemplo
+`PYTHONPATH="$PWD/src" HF_HUB_OFFLINE=1 <ruta-al-venv>/bin/python -m pytest -q` (requiere `pytest`) o
+`... -m uvicorn dsar.api.main:app --host 127.0.0.1 --port 8000`. Para el frontend, `DSAR_PYTHON=<ruta-al-python>`
+hace que `pnpm run gen:api` y `pnpm run test:e2e` usen ese Python.
+
 Las referencias de comportamiento del proyecto anterior están en
 [backend/tests/golden/](backend/tests/golden/README.md).
 
@@ -36,7 +42,7 @@ Requiere Node ≥ 20.9, pnpm ≥ 11.1.3 y la API en `127.0.0.1:8000`
 pnpm install --frozen-lockfile
 pnpm run dev          # http://127.0.0.1:3000
 pnpm run test         # componentes (Vitest)
-pnpm run test:e2e     # extremo a extremo (Playwright, con el Chrome instalado)
+pnpm run test:e2e     # extremo a extremo (Playwright, con el Chrome instalado; con PLAYWRIGHT_CHANNEL= usa el Chromium de su caché)
 ```
 
 Detalle de las pantallas en [docs/interfaz.md](docs/interfaz.md).

@@ -95,4 +95,4 @@ def apply_org_deadlines(
             raise CaseInputError(f"El plazo interno de {right} supera el legal")
         item["days"] = days
         item["deadline_at"] = add_days(received, days, item["day_type"], holidays(profile)).isoformat()
-        item["source"] = "politica interna (mas estricta que la ley)"
+        item["source"] = "política interna (más estricta que la ley)"

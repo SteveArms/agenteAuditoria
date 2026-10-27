@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 from datetime import date, datetime, timezone
 
 import pytest
@@ -10,7 +11,10 @@ from dsar.core.errors import CaseInputError, TransitionError
 from dsar.core.procedures import (
     CANCELLATION_REASON,
     apply_human_decision,
+    ensure_exportable,
     extend_deadline,
+    extension_preview,
+    upgrade_legacy_extensions,
     observe_request,
     propose_cancellation,
     request_additional_information,
@@ -63,7 +67,7 @@ def test_extension_not_allowed_for_information(build, peru_request, profiles):
 
 
 def test_extension_must_be_decided_within_original_term(pe_case, profiles):
-    with pytest.raises(CaseInputError, match="dentro del plazo original"):
+    with pytest.raises(CaseInputError, match="dentro del plazo que se amplia"):
         extend_deadline(pe_case, profiles, "rectification", "Motivo", REVIEWER, date(2026, 10, 19))
 
 
@@ -82,12 +86,62 @@ def test_extension_requires_human_and_profile(pe_case, lab_case, profiles):
         extend_deadline(lab_case, profiles, "access", "Motivo", REVIEWER, date(2026, 10, 5))
 
 
-def test_extension_keeps_legal_deadline_in_sync(build, peru_request, org, profiles):
+def test_extension_legal_deadline_is_the_legal_ceiling_not_legal_plus_granted_days(build, peru_request, org, profiles):
+    """Art. 71.1: «por un plazo igual, como máximo». El tope legal es plazo legal + plazo legal (20 + 20), con
+    independencia de los días que conceda la organización."""
     package = build(peru_request(["access"]), org)
+    assert package["deadlines"]["access"]["days"] == 15 and package["deadlines"]["access"]["legal_days"] == 20
     extended = extend_deadline(package, profiles, "access", "Motivo", REVIEWER, date(2026, 10, 20))
     access = extended["deadlines"]["access"]
-    assert (access["deadline_at"], access["legal_deadline_at"]) == ("2026-11-13", "2026-11-20")
+    assert access["extension"]["days"] == 15 and access["extension"]["max_days"] == 20
+    assert (access["deadline_at"], access["legal_deadline_at"]) == ("2026-11-13", "2026-11-27")
+    assert access["extension"]["original_legal_deadline_at"] == "2026-10-30"
+    assert access["extension"]["legal_ceiling_at"] == access["legal_deadline_at"]
+    assert access["deadline_at"] <= access["legal_deadline_at"]
     assert validate(extended) == []
+
+
+def test_extension_may_reach_the_legal_term_even_when_the_policy_is_stricter(build, peru_request, org, profiles):
+    package = build(peru_request(["access"]), org)  # interno 15, legal 20
+    longest = extend_deadline(package, profiles, "access", "Motivo", REVIEWER, date(2026, 10, 20), days=20)
+    assert longest["deadlines"]["access"]["extension"]["days"] == 20
+    assert longest["deadlines"]["access"]["deadline_at"] <= longest["deadlines"]["access"]["legal_deadline_at"]
+    assert validate(longest) == []
+    with pytest.raises(CaseInputError, match="de 1 a 20 dias"):
+        extend_deadline(package, profiles, "access", "Motivo", REVIEWER, date(2026, 10, 20), days=21)
+
+
+def test_extension_may_be_communicated_until_the_legal_deadline_not_the_internal_one(build, peru_request, org, profiles):
+    package = build(peru_request(["access"]), org)
+    access = package["deadlines"]["access"]
+    after_internal = date.fromisoformat(access["deadline_at"]).replace(day=int(access["deadline_at"][-2:]) + 1)
+    assert after_internal.isoformat() <= access["legal_deadline_at"]
+    extended = extend_deadline(package, profiles, "access", "Motivo", REVIEWER, after_internal)
+    assert validate(extended) == []
+    with pytest.raises(CaseInputError, match="art. 71.2"):
+        extend_deadline(package, profiles, "access", "Motivo", REVIEWER, date.fromisoformat(access["legal_deadline_at"]).replace(day=int(access["legal_deadline_at"][-2:]) + 1))
+
+
+def test_extension_preview_matches_what_extend_would_do(build, peru_request, org, profiles):
+    package = build(peru_request(["access"]), org)
+    preview = extension_preview(package, profiles, "access", date(2026, 10, 20))
+    assert preview["allowed"] is True and preview["max_days"] == 20 and preview["proposed_days"] == 15
+    assert preview["legal_ceiling_at"] == "2026-11-27" and preview["communicate_before"] == "2026-10-30"
+    extended = extend_deadline(package, profiles, "access", "Motivo", REVIEWER, date(2026, 10, 20))
+    assert preview["new_deadline_at"] == extended["deadlines"]["access"]["deadline_at"]
+    too_long = extension_preview(package, profiles, "access", date(2026, 10, 20), days=21)
+    assert too_long["allowed"] is False and "de 1 a 20 dias" in too_long["reason"] and too_long["new_deadline_at"] is None
+    assert package["deadlines"]["access"].get("extended") is None, "la vista previa no modifica el expediente"
+    info = build(peru_request(["information"]), org)
+    assert extension_preview(info, profiles, "information", date(2026, 10, 5))["allowed"] is False
+
+
+def test_validator_rejects_an_extension_past_the_legal_ceiling(build, peru_request, org, profiles):
+    package = build(peru_request(["access"]), org)
+    extended = extend_deadline(package, profiles, "access", "Motivo", REVIEWER, date(2026, 10, 20), days=20)
+    forged = copy.deepcopy(extended)
+    forged["deadlines"]["access"]["deadline_at"] = "2026-12-31"
+    assert "El plazo prorrogado de access pasa del tope legal" in validate(forged)
 
 
 def test_validator_detects_forged_extension(pe_case):
@@ -231,3 +285,66 @@ def test_decided_case_is_closed_to_new_procedures(pe_case, profiles):
         extend_deadline(decided, profiles, "access", "Motivo", REVIEWER, date(2026, 10, 20))
     with pytest.raises(TransitionError):
         request_additional_information(decided, profiles, date(2026, 10, 5), "Dato", REVIEWER)
+
+
+def test_unverified_identity_cannot_be_exported(build, request_fixture, pe_case):
+    ensure_exportable(pe_case)  # identidad verificada: se puede exportar
+    pending = build(request_fixture("identity-pending"))
+    assert pending["identity_verification"]["status"] != "verified"
+    with pytest.raises(TransitionError):
+        ensure_exportable(pending)
+
+
+def test_legacy_extension_gets_the_legal_ceiling_without_changing_the_granted_deadline(build, peru_request, org, profiles):
+    """Prórroga registrada con la regla anterior: el plazo legal se había movido 15 días (legal + concedidos)."""
+    package = build(peru_request(["access"]), org)
+    modern = extend_deadline(package, profiles, "access", "Motivo", REVIEWER, date(2026, 10, 20))
+    legacy = copy.deepcopy(modern)
+    item = legacy["deadlines"]["access"]
+    for key in ("max_days", "original_legal_deadline_at", "legal_ceiling_at"):
+        del item["extension"][key]
+    item["legal_deadline_at"] = "2026-11-20"  # lo que dejaba la regla anterior (30/10 + 15 días hábiles)
+    fixed = upgrade_legacy_extensions(legacy, profiles)
+    assert fixed["deadlines"]["access"] == modern["deadlines"]["access"]
+    assert fixed["deadlines"]["access"]["deadline_at"] == legacy["deadlines"]["access"]["deadline_at"]
+    assert legacy["deadlines"]["access"]["legal_deadline_at"] == "2026-11-20", "no modifica el expediente recibido"
+    assert upgrade_legacy_extensions(modern, profiles) is modern, "lo ya correcto no se toca"
+    assert validate(fixed) == []
+
+
+def test_preview_of_an_already_extended_right_says_so_instead_of_recomputing_the_ceiling(build, peru_request, org, profiles):
+    """Regresión: recalcular legal + plazo igual sobre el tope ya guardado salía del calendario (2027) y daba error."""
+    package = build(peru_request(["access"]), org)
+    extended = extend_deadline(package, profiles, "access", "Motivo", REVIEWER, date(2026, 10, 20), days=20)
+    preview = extension_preview(extended, profiles, "access", date(2026, 10, 21))
+    assert preview["allowed"] is False and "ya fue prorrogado" in preview["reason"]
+    assert preview["legal_ceiling_at"] == extended["deadlines"]["access"]["extension"]["legal_ceiling_at"]
+
+
+def test_preview_explains_when_the_calendar_cannot_count_the_ceiling(build, peru_request, profiles):
+    package = build(peru_request(["access"]) | {"received_at": "2026-11-20"})
+    preview = extension_preview(package, profiles, "access", date(2026, 11, 23))
+    assert preview["allowed"] is False and "2027" in preview["reason"] and preview["legal_ceiling_at"] is None
+
+
+def test_a_suspension_after_an_extension_moves_the_legal_ceiling_too(build, peru_request, org, profiles):
+    """Regresión de la revisión: reanudar tras una prórroga dejaba el tope legal fijo y el validador rechazaba el caso."""
+    package = build(peru_request(["access"]), org)
+    extended = extend_deadline(package, profiles, "access", "Motivo", REVIEWER, date(2026, 10, 5), days=20)
+    ceiling = extended["deadlines"]["access"]["extension"]["legal_ceiling_at"]
+    held = request_additional_information(extended, profiles, date(2026, 10, 5), "Falta el documento", REVIEWER)
+    resumed = resume_case(held, profiles, date(2026, 10, 9), REVIEWER, "Respondió")
+    item = resumed["deadlines"]["access"]
+    assert item["extension"]["legal_ceiling_at"] > ceiling and item["legal_deadline_at"] == item["extension"]["legal_ceiling_at"]
+    assert item["deadline_at"] <= item["extension"]["legal_ceiling_at"]
+    assert validate(resumed) == []
+
+
+def test_legacy_extension_with_suspensions_is_left_alone_instead_of_inventing_a_ceiling(build, peru_request, org, profiles):
+    package = build(peru_request(["access"]), org)
+    modern = extend_deadline(package, profiles, "access", "Motivo", REVIEWER, date(2026, 10, 5))
+    legacy = copy.deepcopy(modern)
+    for key in ("max_days", "original_legal_deadline_at", "legal_ceiling_at"):
+        del legacy["deadlines"]["access"]["extension"][key]
+    legacy["deadlines"]["access"]["suspended_days"] = 3
+    assert upgrade_legacy_extensions(legacy, profiles) is legacy

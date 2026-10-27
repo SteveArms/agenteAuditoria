@@ -82,6 +82,22 @@ class ExtensionRequest(Input):
     days: int | None = Field(default=None, ge=1, le=60)
 
 
+class ExtensionOptions(BaseModel):
+    right: str
+    day_type: str
+    current_days: int
+    current_deadline_at: str
+    legal_days: int
+    communicate_before: str | None = None
+    legal_ceiling_at: str | None = None
+    max_days: int
+    proposed_days: int
+    days: int | None = None
+    new_deadline_at: str | None = None
+    allowed: bool
+    reason: str | None = None
+
+
 class ExportRequest(Input):
     draft: str = Field(max_length=200_000)
     conversation: list[dict[str, Any]] = Field(default_factory=list, max_length=200)
@@ -154,6 +170,8 @@ class RagChunk(Output):
     section: str
     sha256: str
     excerpt: str
+    similarity: float | None = None
+    relevance: Literal["alta", "media", "baja"] | None = None
 
 
 class RagContext(Output):
@@ -233,6 +251,7 @@ class CaseRow(BaseModel):
     deadline_at: str
     approver: str | None
     updated_at: str
+    open: bool = True
 
 
 class DraftResponse(BaseModel):
@@ -329,6 +348,7 @@ class HealthResponse(BaseModel):
     status: str
     version: str
     environment: str
+    now: str
     rag: RagStatus
 
 
@@ -375,6 +395,7 @@ class ProfileOption(BaseModel):
     day_type_label: str
     supported_rights: list[Right]
     extension: bool
+    legal_days: dict[str, int | None]
 
 
 class StateOption(BaseModel):

@@ -79,13 +79,14 @@ Interfaz/                                 # raíz del proyecto v5
 │   ├── knowledge/
 │   │   ├── SKILL.md
 │   │   ├── references/*.md               # corpus RAG (excepto tarea-*.md)
+│   │   ├── guide/guia-de-uso.md          # guía de uso (corpus aparte, solo preguntas de «cómo se hace»; índice en rag_store/guide/)
 │   │   ├── assets/response-template.md
 │   │   └── evals/evals.json              # casos del skill (enrutador y modelos)
 │   ├── rag_store/                        # chunks.json + vectors.npy (versionados)
 │   ├── src/dsar/
 │   │   ├── core/        engine.py · procedures.py · validator.py · profiles.py · policy.py · states.py · calendar.py · render.py · hashing.py · errors.py
-│   │   ├── rag/         corpus.py · lexical.py · dense.py · store.py · retrieve.py · evaluate.py
-│   │   ├── assistant/   answer.py · scope.py · guard.py · guard_examples.json · router.py · deadline_query.py · facts.py · guided.py · evaluate.py
+│   │   ├── rag/         corpus.py · lexical.py · dense.py · store.py · retrieve.py · relevance.py · applicability.py · guide.py · evaluate.py
+│   │   ├── assistant/   answer.py · scope.py · guard.py · guard_examples.json · router.py · deadline_query.py · facts.py · query.py · case_intents.py · guided.py · evaluate.py
 │   │   │   └── llm/     base.py · ollama.py · gemini.py · claude_code.py
 │   │   ├── services/    context.py · errors.py · cases.py · catalog.py · controls.py · chat.py · drafting.py · decisions.py · export.py · org_policy.py · system.py
 │   │   ├── storage/     repository.py · sqlite.py · handoffs.py
@@ -200,6 +201,7 @@ python tests/golden/generate_golden.py --v4 <ruta-a-PROYECTO>   # regenera las r
 python -m dsar.cli --scenario access --output-dir salidas/access   # fase 1 (escenarios: access, pending, erasure, pe-combined)
 python -m dsar.rag.retrieve --query "identidad pendiente" --top-k 3   # fase 2 (--download-model la primera vez)
 python -m dsar.rag.evaluate --detail                  # fase 2: hit@k y MRR del RAG
+python -m dsar.rag.evaluate --sources --detail        # coherencia de las fuentes del chat (conjunto nuevo)
 python -m dsar.assistant.evaluate                     # fase 2: filtro, alcance y enrutador
 python -m uvicorn dsar.api.main:app --host 127.0.0.1 --port 8000      # fase 3
 python -m dsar.mcp.server                             # fase 3
@@ -207,8 +209,9 @@ python -m dsar.mcp.server                             # fase 3
 # Frontend (desde frontend/, fase 4)
 pnpm install --frozen-lockfile && pnpm run dev       # 127.0.0.1:3000 por defecto, sin telemetría
 pnpm run gen:api                                      # tras cambiar la API: openapi.json + lib/api-types.ts
+# Con un entorno virtual ya existente (sin instalar dsar): DSAR_PYTHON=<ruta-al-python> pnpm run gen:api  (también test:e2e)
 pnpm run lint && pnpm run typecheck && pnpm run test && pnpm run build
-pnpm run test:e2e                                     # arranca la API (BD temporal) y el frontend
+pnpm run test:e2e                                     # arranca la API (BD temporal) y el frontend; PLAYWRIGHT_CHANNEL= usa el Chromium de la caché de Playwright
 
 # Todo junto (fase 5)
 docker compose up --build
@@ -222,5 +225,5 @@ docker compose up --build
 | 1 | Cerrada | 2026-10-21 | `pytest -q`: 116 passed | `dsar.core` portado; 11/11 referencias idénticas a v4; prórroga, art. 70 y subsanación calculadas; ver `docs/motor.md` |
 | 2 | Cerrada | 2026-10-21 | `pytest -q`: 248 passed con `dense`; 235 passed + 13 skipped sin él | RAG y asistente portados; mediciones iguales o mejores que v4 salvo BM25 en el reservado 2 (aceptado y documentado en `docs/rag-y-asistente.md`) |
 | 3 | Cerrada | 2026-10-21 | `pytest -q`: 325 passed con `dense`; 312 passed + 13 skipped sin él | Servicios, SQLite, handoffs, API (20 rutas) y MCP (8 herramientas); flujo completo probado contra Uvicorn y MCP por stdio; ver `docs/api.md` y `docs/integracion.md` |
-| 4 | Cerrada | 2026-10-21 | `npm run test`: 14 passed; `npm run test:e2e`: 7 passed; lint, typecheck y build sin errores; `pytest -q`: 327 passed con `dense`, 314 + 13 skipped sin él | 9 pantallas; tipos generados del OpenAPI; nuevo `GET /api/casos/{id}/controles`; precarga de los ejemplos del filtro al arrancar; ver `docs/interfaz.md` |
+| 4 | Cerrada | 2026-10-21 | `npm run test`: 14 passed; `npm run test:e2e`: 7 passed; lint, typecheck y build sin errores; `pytest -q`: 327 passed con `dense`, 314 + 13 skipped sin él | 9 pantallas; tipos generados del OpenAPI; nuevo `GET /api/casos/{id}/controles`; precarga de los ejemplos del filtro al arrancar; ver `docs/interfaz.md`. **Mejoras posteriores al cierre** (rama `mejora-rag-contextual`, PR #5; detalle en `docs/historial.md`): RAG con relevancia por similitud y fundamento por perfil, prórroga conforme al art. 71, hora local en la interfaz, asistente con respuestas puntuales y guía de uso, formulario de la política, tildes en etiquetas; `pytest -q` 470 passed, `pnpm run test` 63 passed, Playwright 26 passed |
 | 5 | Pendiente | — | — | — |

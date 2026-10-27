@@ -14,11 +14,11 @@
   },
   "approvers": {
     "default": "Oficial de Datos Personales",
-    "erasure": "Oficial de Datos Personales y Asesoria Legal",
-    "objection": "Oficial de Datos Personales y Asesoria Legal"
+    "erasure": "Oficial de Datos Personales y Asesoría Legal",
+    "objection": "Oficial de Datos Personales y Asesoría Legal"
   },
   "always_confidential_fields": ["internal_risk_score"],
   "systems_to_query": ["crm-demo", "benefits-demo", "hris-demo"],
   "channels": ["privacidad@andina.example.test", "formulario web /derechos"],
-  "identity_methods": ["Correo de confirmacion desde la direccion registrada", "Validacion presencial con documento"]
+  "identity_methods": ["Correo de confirmación desde la dirección registrada", "Validación presencial con documento"]
 }

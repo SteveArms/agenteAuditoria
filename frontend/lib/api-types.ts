@@ -244,6 +244,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/casos/{case_id}/prorroga/opciones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Extension Options */
+        get: operations["extension_options_api_casos__case_id__prorroga_opciones_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/casos/{case_id}/exportar": {
         parameters: {
             query?: never;
@@ -477,6 +494,11 @@ export interface components {
             approver: string | null;
             /** Updated At */
             updated_at: string;
+            /**
+             * Open
+             * @default true
+             */
+            open: boolean;
         };
         /** CatalogResponse */
         CatalogResponse: {
@@ -710,6 +732,35 @@ export interface components {
             /** Warnings */
             warnings: string[];
         };
+        /** ExtensionOptions */
+        ExtensionOptions: {
+            /** Right */
+            right: string;
+            /** Day Type */
+            day_type: string;
+            /** Current Days */
+            current_days: number;
+            /** Current Deadline At */
+            current_deadline_at: string;
+            /** Legal Days */
+            legal_days: number;
+            /** Communicate Before */
+            communicate_before?: string | null;
+            /** Legal Ceiling At */
+            legal_ceiling_at?: string | null;
+            /** Max Days */
+            max_days: number;
+            /** Proposed Days */
+            proposed_days: number;
+            /** Days */
+            days?: number | null;
+            /** New Deadline At */
+            new_deadline_at?: string | null;
+            /** Allowed */
+            allowed: boolean;
+            /** Reason */
+            reason?: string | null;
+        };
         /** ExtensionRequest */
         ExtensionRequest: {
             /**
@@ -774,6 +825,8 @@ export interface components {
             version: string;
             /** Environment */
             environment: string;
+            /** Now */
+            now: string;
             rag: components["schemas"]["RagStatus"];
         };
         /** HistoryTurn */
@@ -912,6 +965,10 @@ export interface components {
             supported_rights: ("information" | "access" | "portability" | "rectification" | "erasure" | "objection")[];
             /** Extension */
             extension: boolean;
+            /** Legal Days */
+            legal_days: {
+                [key: string]: number | null;
+            };
         };
         /** ProposedAction */
         ProposedAction: {
@@ -957,6 +1014,10 @@ export interface components {
             sha256: string;
             /** Excerpt */
             excerpt: string;
+            /** Similarity */
+            similarity?: number | null;
+            /** Relevance */
+            relevance?: ("alta" | "media" | "baja") | null;
         } & {
             [key: string]: unknown;
         };
@@ -1780,6 +1841,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CasePackage"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    extension_options_api_casos__case_id__prorroga_opciones_get: {
+        parameters: {
+            query: {
+                derecho: "information" | "access" | "portability" | "rectification" | "erasure" | "objection";
+                dias?: number | null;
+            };
+            header?: never;
+            path: {
+                /** @description DSAR-API-XXXXXXXXXXXX o DSAR-MCP-XXXXXXXXXXXX */
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExtensionOptions"];
                 };
             };
             /** @description Not Found */

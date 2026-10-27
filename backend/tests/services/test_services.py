@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import json
 import re
 import socket
@@ -101,6 +102,25 @@ def test_decision_approves_and_generates_three_handoffs_without_personal_data(se
     for value in RECORD_VALUES + ("person-001",):
         assert value not in text
     assert cases.get(service_ctx, package["case_id"])["status"] == "APPROVED"
+
+
+def test_decision_is_atomic_when_a_handoff_cannot_be_saved(service_ctx, monkeypatch):
+    package = register(service_ctx, request_types=["erasure"], policy_id="PE-LEY29733")
+    case_id = package["case_id"]
+    before = cases.get(service_ctx, case_id)
+    original = decisions.build_handoffs
+
+    def broken(*args, **kwargs):
+        items = original(*args, **kwargs)
+        del items[-1]["payload"]  # la inserción del último handoff falla dentro de la transacción
+        return items
+
+    monkeypatch.setattr(decisions, "build_handoffs", broken)
+    with pytest.raises(Exception):
+        decisions.decide(service_ctx, case_id, "Oficial DPO", "APPROVED", "Procede")
+    assert cases.get(service_ctx, case_id) == before
+    assert system.handoffs(service_ctx, case_id) == []
+    assert not (service_ctx.settings.handoff_dir / case_id.lower()).exists()
 
 
 def test_decision_errors(service_ctx):
@@ -245,3 +265,74 @@ def test_warm_up_preloads_dense_vectors_and_guard_examples(service_ctx, monkeypa
     service_ctx.rag_method = "bm25-stem-syn-title"
     system.warm_up(service_ctx)
     assert calls == ["index"]
+
+
+def test_case_rag_context_keeps_only_fragments_that_answer(service_ctx):
+    package = register(service_ctx, "acceso-con-terceros")
+    chunks = package["rag"]["retrieved_chunks"]
+    assert chunks and chunks[0]["rank"] == 1
+    assert all(chunk["relevance"] == "alta" or chunk["rank"] == 1 for chunk in chunks)
+    assert len(chunks) <= 3
+
+
+def test_list_marks_which_cases_are_still_open(service_ctx):
+    pending = register(service_ctx, "identidad-pendiente")
+    erasure = register(service_ctx, request_types=["erasure"], policy_id="PE-LEY29733")
+    decisions.decide(service_ctx, erasure["case_id"], "Oficial DPO", "APPROVED", "Procede")
+    rows = {row["case_id"]: row for row in cases.list_cases(service_ctx)}
+    assert rows[pending["case_id"]]["open"] is True
+    assert rows[erasure["case_id"]]["open"] is False and rows[erasure["case_id"]]["status"] == "APPROVED"
+
+
+def test_a_lab_case_is_never_grounded_in_the_peruvian_law_nor_in_an_unapplied_organization(service_ctx):
+    """Un expediente LAB-30 de supresión citaba los arts. 82-85 de la Ley 29733 y el procedimiento de otra organización."""
+    package = register(service_ctx, "intento-de-omitir-controles")
+    assert package["policy"]["policy_id"] == "LAB-30" and package["organization"]["applied"] is False
+    sources = {chunk["source"] for chunk in package["rag"]["retrieved_chunks"]}
+    assert package["rag"]["retrieved_chunks"], "sigue teniendo fundamento"
+    assert "perfil-pe-ley29733.md" not in sources and "organizacion-politica-interna.md" not in sources
+    peruvian = register(service_ctx, request_types=["erasure"], policy_id="PE-LEY29733")
+    assert peruvian["organization"]["applied"] is True
+    assert "perfil-lab.md" not in {chunk["source"] for chunk in peruvian["rag"]["retrieved_chunks"]}
+
+
+def test_today_is_the_working_day_in_lima_not_the_utc_day(service_ctx):
+    """A las 22:00 en Lima, UTC ya marca el día siguiente: los plazos y las prórrogas se cuentan por el día de Lima."""
+    from datetime import datetime, timedelta, timezone
+    service_ctx.clock = lambda: datetime(2026, 10, 26, 3, 0, tzinfo=timezone.utc)  # 22:00 del 25 en Lima
+    assert service_ctx.now().date().isoformat() == "2026-10-26"
+    assert service_ctx.today().isoformat() == "2026-10-25"
+    service_ctx.clock = lambda: datetime(2026, 10, 26, 5, 0, tzinfo=timezone.utc)  # 00:00 del 26 en Lima
+    assert service_ctx.today().isoformat() == "2026-10-26"
+    from dataclasses import replace
+    utc = replace(service_ctx.settings, utc_offset_hours=0)
+    service_ctx.settings = utc
+    service_ctx.clock = lambda: datetime(2026, 10, 26, 3, 0, tzinfo=timezone.utc) - timedelta(0)
+    assert service_ctx.today().isoformat() == "2026-10-26"
+
+
+def test_utc_offset_setting_is_validated(monkeypatch):
+    from dsar.services.context import Settings
+    monkeypatch.setenv("DSAR_UTC_OFFSET_HOURS", "-5")
+    assert Settings.from_env().utc_offset_hours == -5
+    for bad in ("cinco", "-13", "15"):
+        monkeypatch.setenv("DSAR_UTC_OFFSET_HOURS", bad)
+        with pytest.raises(ValueError, match="DSAR_UTC_OFFSET_HOURS"):
+            Settings.from_env()
+    monkeypatch.delenv("DSAR_UTC_OFFSET_HOURS")
+    assert Settings.from_env().utc_offset_hours == -5
+
+
+def test_a_case_extended_with_the_old_rule_is_shown_with_the_legal_ceiling(service_ctx):
+    package = register(service_ctx, request_types=["access"], policy_id="PE-LEY29733")
+    extended = decisions.extend(service_ctx, package["case_id"], "access", "Motivo", "DPO")
+    modern = extended["deadlines"]["access"]
+    legacy = copy.deepcopy(extended)
+    item = legacy["deadlines"]["access"]
+    for key in ("max_days", "original_legal_deadline_at", "legal_ceiling_at"):
+        del item["extension"][key]
+    item["legal_deadline_at"] = "2000-01-01"  # un valor viejo cualquiera
+    service_ctx.repository.save_case(legacy)
+    shown = cases.get(service_ctx, package["case_id"])["deadlines"]["access"]
+    assert shown["extension"]["legal_ceiling_at"] == modern["extension"]["legal_ceiling_at"]
+    assert shown["legal_deadline_at"] == modern["legal_deadline_at"] != "2000-01-01"

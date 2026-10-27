@@ -8,12 +8,12 @@
   "received_at": "2026-10-01",
   "policy": {
     "policy_id": "LAB-30",
-    "label": "Politica academica de 30 dias",
+    "label": "Política académica de 30 días",
     "jurisdiction": "LAB",
     "day_type": "calendar",
     "response_days": 30,
     "extension": null,
-    "disclaimer": "Configuracion ficticia para la demostracion; no constituye un plazo legal."
+    "disclaimer": "Configuración ficticia para la demostración; no constituye un plazo legal."
   },
   "deadlines": {
     "rectification": {
@@ -29,7 +29,7 @@
     "name": "Comercial Andina S.A.C. (ficticia)",
     "version": "1.0",
     "legal_profile": "PE-LEY29733",
-    "sha256": "2e58f9fdc8d86be83cef2f53249754f3a9250d1d42918d331f0105aa4e19cb95",
+    "sha256": "bf5940f488b2ca9f51f046cd3404c4be805c8ac6698ba7fe6ec4a695dad13e7d",
     "applied": false,
     "warnings": [
       "La politica de la organizacion corresponde a PE-LEY29733; no se aplico al perfil LAB-30."
