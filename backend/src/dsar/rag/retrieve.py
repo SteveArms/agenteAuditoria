@@ -48,10 +48,11 @@ def chunk_similarities(query: str, index: dict[str, Any]) -> dict[str, float]:
     return {chunk["chunk_id"]: float(score) for chunk, score in zip(index["chunks"], scores)}
 
 
-def dense_ranking(query: str, index: dict[str, Any]) -> list[tuple[float, dict[str, Any]]]:
-    matrix = dense_vectors(index)
-    similarities = matrix @ dense.encode_query(query)
-    ranked = sorted(((round(float(sim), 6), chunk) for sim, chunk in zip(similarities, index["chunks"])),
+def dense_ranking(query: str, index: dict[str, Any],
+                  similarities: dict[str, float] | None = None) -> list[tuple[float, dict[str, Any]]]:
+    """Fragmentos por similitud; `similarities` (de `chunk_similarities`) evita volver a codificar la consulta."""
+    similarities = similarities if similarities is not None else chunk_similarities(query, index)
+    ranked = sorted(((round(similarities[chunk["chunk_id"]], 6), chunk) for chunk in index["chunks"]),
                     key=lambda item: (-item[0], item[1]["chunk_id"]))
     return [item for item in ranked if item[0] >= dense.DENSE_MIN_SIMILARITY]
 
@@ -65,8 +66,10 @@ def dense_relevance(query: str, corpus_dir: Path = DEFAULT_CORPUS, store_dir: Pa
 def dense_search(query: str, index: dict[str, Any], top_k: int = 3) -> list[dict[str, Any]]:
     if top_k <= 0:
         raise ValueError("top_k debe ser positivo")
-    hits = [format_hit(rank, score, chunk) for rank, (score, chunk) in enumerate(dense_ranking(query, index)[:top_k], 1)]
-    return annotate(hits, chunk_similarities(query, index))
+    similarities = chunk_similarities(query, index)
+    hits = [format_hit(rank, score, chunk)
+            for rank, (score, chunk) in enumerate(dense_ranking(query, index, similarities)[:top_k], 1)]
+    return annotate(hits, similarities)
 
 
 def hybrid_search(query: str, index: dict[str, Any], top_k: int = 3) -> list[dict[str, Any]]:
@@ -78,14 +81,15 @@ def hybrid_search(query: str, index: dict[str, Any], top_k: int = 3) -> list[dic
     lexical = [hit["chunk_id"] for hit in lexical_hits]
     best_lexical = max((hit["score"] for hit in lexical_hits), default=0.0)
     lexical_relative = {hit["chunk_id"]: hit["score"] / best_lexical for hit in lexical_hits} if best_lexical > 0 else {}
-    semantic = [chunk["chunk_id"] for _, chunk in dense_ranking(query, index)[:CANDIDATES]]
+    similarities = chunk_similarities(query, index)  # se codifica la consulta una sola vez
+    semantic = [chunk["chunk_id"] for _, chunk in dense_ranking(query, index, similarities)[:CANDIDATES]]
     fused: dict[str, float] = {}
     for ranking in (lexical, semantic):
         for position, chunk_id in enumerate(ranking, 1):
             fused[chunk_id] = fused.get(chunk_id, 0.0) + 1.0 / (RRF_K + position)
     ordered = sorted(fused.items(), key=lambda item: (-round(item[1], 6), item[0]))
     hits = [format_hit(rank, score, by_id[chunk_id]) for rank, (chunk_id, score) in enumerate(ordered[:top_k], 1)]
-    return annotate(hits, chunk_similarities(query, index), lexical_relative)
+    return annotate(hits, similarities, lexical_relative)
 
 
 def search(query: str, index: dict[str, Any], top_k: int = 3, method: str = "hybrid") -> list[dict[str, Any]]:

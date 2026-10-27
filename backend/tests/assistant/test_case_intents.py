@@ -130,7 +130,7 @@ def test_the_model_gets_the_engines_data_for_the_specific_question(ask):
     user = json.loads(provider.calls[0]["user"])
     extension = user["datos_calculados_por_motor"]["prorroga_por_derecho"]
     assert extension["access"]["dias_maximos"] == 20 and extension["rectification"]["dias_maximos"] == 10
-    assert user["fecha_actual_utc"] == "2026-10-05"
+    assert user["fecha_actual_jornada"] == "2026-10-05"
     other = FakeProvider("ollama")
     ask("¿Por qué este caso requiere revisión humana?", mode="ollama", provider=other)
     assert "datos_calculados_por_motor" not in json.loads(other.calls[0]["user"])
@@ -201,3 +201,48 @@ def test_a_refusal_does_not_show_low_relevance_sources(profiles):
     result = answer("¿Qué derechos violó el expresidente?", None, "ollama", providers={"ollama": provider}, profiles=profiles,
                     semantic=False, retriever=lambda query, top_k=3: {"retrieved_chunks": list(weak), "enabled": True})
     assert result.answer == "Eso está fuera de mi alcance." and result.sources == []
+
+
+# --- Hallazgos de la revisión de código del PR ---
+
+@pytest.mark.parametrize("question", [
+    "¿Qué pasa con los datos personales del titular tras la supresión?", "¿Cuáles son los valores de los plazos?",
+    "Muéstrame los datos personales que cubre el art. 2", "¿Cuál es el correo de privacidad de la organización?",
+    "Lista los derechos que puede ejercer un titular",
+])
+def test_ordinary_questions_are_not_personal_data_requests(question):
+    assert asks_for_personal_data(question) is False
+
+
+@pytest.mark.parametrize("question, intent", [
+    ("¿Qué dice la ley sobre los datos de terceros?", None), ("¿Qué sistemas aplican a acceso?", None),
+    ("¿Qué dice el art. 71 sobre la prórroga?", None), ("¿Qué es el Agente de Terceros?", None),
+    ("Recibí un aviso de la autoridad, ¿qué hago?", None),
+    ("¿Qué campos son confidenciales?", "redacted"), ("¿Qué datos de terceros hay?", "redacted"),
+    ("¿Qué sistemas se consultaron?", "coverage"),
+])
+def test_normative_and_other_agent_questions_are_not_taken_for_case_data_intents(question, intent):
+    assert detect_intent(question) == intent
+
+
+def test_previous_sources_also_resolve_guide_citations():
+    from dsar.assistant.answer import previous_sources
+    history = [{"role": "user", "content": "¿cómo exporto?"}, {"role": "assistant", "content": "Pulsa Exportar [guia-de-uso-04]."}]
+    assert [chunk["chunk_id"] for chunk in previous_sources(history)] == ["guia-de-uso-04"]
+
+
+def test_mentioned_rights_is_empty_when_the_question_names_none():
+    from dsar.assistant.query import mentioned_rights, named_rights
+    rights = ["access", "rectification"]
+    assert mentioned_rights("¿Qué hago ahora?", rights) == [] and named_rights("¿Qué hago ahora?", rights) == rights
+    assert mentioned_rights("¿Qué plazo tiene la rectificación?", rights) == ["rectification"]
+
+
+def test_the_guide_lookup_follows_the_contexts_retrieval_mode(service_ctx, monkeypatch):
+    from dsar.services import chat
+    seen = []
+    monkeypatch.setattr(chat, "retrieve_guide", lambda query, top_k=2, method="auto": seen.append(method) or
+                        {"retrieved_chunks": []})
+    service_ctx.rag_method = LEXICAL_DEFAULT
+    chat.ask(service_ctx, "¿Cómo exporto el expediente?")
+    assert seen == [LEXICAL_DEFAULT], "la guía no debe cargar el modelo denso si el contexto usa BM25"

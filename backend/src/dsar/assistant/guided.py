@@ -6,7 +6,7 @@ from typing import Any
 
 from dsar.assistant.case_intents import guided_text
 from dsar.assistant.facts import case_facts
-from dsar.assistant.query import RIGHT_LABELS, RIGHT_WORDS  # noqa: F401  (RIGHT_LABELS se reexporta)
+from dsar.assistant.query import RIGHT_LABELS, mentioned_rights  # noqa: F401  (RIGHT_LABELS se reexporta)
 from dsar.core.render import render_response
 from dsar.rag.lexical import normalize
 
@@ -45,12 +45,6 @@ def _computed(computed: dict[str, Any]) -> str:
          f"perfil **{computed['policy_id']}** (se cuenta desde el día siguiente):"]
         + deadline_lines(computed["deadlines"])
         + [f"Plazo más cercano: **{computed['deadline_at']}**. {computed['disclaimer']}"])
-
-
-def named_rights(question: str, package: dict[str, Any]) -> list[str]:
-    """Derechos del expediente que la pregunta nombra («el plazo de la rectificación»)."""
-    text = normalize(question)
-    return [right for right in package.get("deadlines", {}) if any(word in text for word in RIGHT_WORDS.get(right, ()))]
 
 
 def _right_deadlines(package: dict[str, Any], rights: list[str]) -> str:
@@ -110,7 +104,7 @@ def guided_reply(question: str, package: dict[str, Any] | None, context: dict[st
     if computed:
         return _computed(computed), []
     if any(word in text for word in ("plazo", "fecha", "dias")) and package:
-        rights = named_rights(question, package)
+        rights = mentioned_rights(question, list(package.get("deadlines", {})))
         return (_right_deadlines(package, rights) if rights else _case_deadlines(package)), []
     if any(word in text for word in ("este caso", "expediente", "ahora")) and package:
         return _case_summary(package), []

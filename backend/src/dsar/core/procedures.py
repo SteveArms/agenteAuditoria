@@ -59,6 +59,11 @@ def _shift_deadlines(package: dict[str, Any], days: int, profile: dict[str, Any]
             item["legal_deadline_at"] = add_days(
                 parse_date(item["legal_deadline_at"]), days, item["day_type"], calendar
             ).isoformat()
+        ceiling = (item.get("extension") or {}).get("legal_ceiling_at")
+        if ceiling:
+            # Una suspensión posterior a la prórroga desplaza también el tope legal (el plazo legal está suspendido).
+            item["extension"]["legal_ceiling_at"] = add_days(
+                parse_date(ceiling), days, item["day_type"], calendar).isoformat()
     package["deadline_at"] = nearest_deadline(package["deadlines"])
 
 
@@ -109,8 +114,10 @@ def upgrade_legacy_extensions(package: dict[str, Any], profiles: dict[str, Any])
     (23/11 + 20 = 23/12). Se recalcula el plazo legal original desde la recepción y se rellenan `max_days`,
     `original_legal_deadline_at` y `legal_ceiling_at`. El plazo vigente y la decisión no cambian. Devuelve una copia.
     """
+    # Con suspensiones el plazo legal original ya no sale de la recepción: no se recalcula (se muestra sin tope, no uno falso).
     pending = [name for name, item in package.get("deadlines", {}).items()
-               if item.get("extended") and not (item.get("extension") or {}).get("legal_ceiling_at")]
+               if item.get("extended") and not (item.get("extension") or {}).get("legal_ceiling_at")
+               and not item.get("suspended_days") and not package.get("suspensions") and not package.get("suspension")]
     if not pending:
         return package
     upgraded = copy.deepcopy(package)

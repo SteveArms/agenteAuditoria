@@ -9,6 +9,7 @@ from uuid import uuid4
 
 from dsar.assistant.facts import case_facts
 from dsar.assistant.guided import RIGHT_LABELS
+from dsar.assistant.query import CASE_CANDIDATES
 from dsar.core.engine import build_case, resolve_rights, standalone_deadlines
 from dsar.core.errors import CaseInputError
 from dsar.core.procedures import upgrade_legacy_extensions
@@ -56,7 +57,6 @@ def skill_applied(package: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-CASE_CANDIDATES = 8
 CASE_SOURCES = 3
 
 

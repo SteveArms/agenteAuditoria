@@ -325,3 +325,26 @@ def test_preview_explains_when_the_calendar_cannot_count_the_ceiling(build, peru
     package = build(peru_request(["access"]) | {"received_at": "2026-11-20"})
     preview = extension_preview(package, profiles, "access", date(2026, 11, 23))
     assert preview["allowed"] is False and "2027" in preview["reason"] and preview["legal_ceiling_at"] is None
+
+
+def test_a_suspension_after_an_extension_moves_the_legal_ceiling_too(build, peru_request, org, profiles):
+    """Regresión de la revisión: reanudar tras una prórroga dejaba el tope legal fijo y el validador rechazaba el caso."""
+    package = build(peru_request(["access"]), org)
+    extended = extend_deadline(package, profiles, "access", "Motivo", REVIEWER, date(2026, 10, 5), days=20)
+    ceiling = extended["deadlines"]["access"]["extension"]["legal_ceiling_at"]
+    held = request_additional_information(extended, profiles, date(2026, 10, 5), "Falta el documento", REVIEWER)
+    resumed = resume_case(held, profiles, date(2026, 10, 9), REVIEWER, "Respondió")
+    item = resumed["deadlines"]["access"]
+    assert item["extension"]["legal_ceiling_at"] > ceiling and item["legal_deadline_at"] == item["extension"]["legal_ceiling_at"]
+    assert item["deadline_at"] <= item["extension"]["legal_ceiling_at"]
+    assert validate(resumed) == []
+
+
+def test_legacy_extension_with_suspensions_is_left_alone_instead_of_inventing_a_ceiling(build, peru_request, org, profiles):
+    package = build(peru_request(["access"]), org)
+    modern = extend_deadline(package, profiles, "access", "Motivo", REVIEWER, date(2026, 10, 5))
+    legacy = copy.deepcopy(modern)
+    for key in ("max_days", "original_legal_deadline_at", "legal_ceiling_at"):
+        del legacy["deadlines"]["access"]["extension"][key]
+    legacy["deadlines"]["access"]["suspended_days"] = 3
+    assert upgrade_legacy_extensions(legacy, profiles) is legacy

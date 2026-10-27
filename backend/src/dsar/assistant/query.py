@@ -20,13 +20,21 @@ RIGHT_WORDS = {
 }
 
 
-def named_rights(question: str, rights: list[str]) -> list[str]:
-    """Derechos del caso que la pregunta nombra; si no nombra ninguno, todos (el contexto del caso)."""
+# Con un expediente se recupera de más: los fragmentos de otro perfil se descartan y quedan tres.
+CASE_CANDIDATES = 8
+
+
+def mentioned_rights(question: str, rights: list[str]) -> list[str]:
+    """Derechos del caso que la pregunta nombra (puede ser ninguno)."""
     from dsar.rag.lexical import normalize
 
     text = normalize(question)
-    named = [right for right in rights if any(word in text for word in RIGHT_WORDS.get(right, ()))]
-    return named or rights
+    return [right for right in rights if any(word in text for word in RIGHT_WORDS.get(right, ()))]
+
+
+def named_rights(question: str, rights: list[str]) -> list[str]:
+    """Derechos que la pregunta nombra o, si no nombra ninguno, todos los del caso (su contexto)."""
+    return mentioned_rights(question, rights) or rights
 
 
 def case_terms(package: dict[str, Any] | None, question: str = "") -> list[str]:

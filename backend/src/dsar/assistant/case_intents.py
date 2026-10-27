@@ -17,32 +17,38 @@ from dsar.core.procedures import extension_preview
 from dsar.core.states import DECIDABLE_STATES
 from dsar.rag.lexical import normalize
 
-# (intención, términos que la identifican). El orden fija la prioridad.
 DECIDE = re.compile(r"\b(como|donde)\b.*\b(apruebo|aprobar|aprueba|rechazo|rechazar|decido|decidir|registro la decision|"
                     r"se aprueba|se rechaza|dar el visto bueno)\b")
-INTENT_TERMS: tuple[tuple[str, tuple[str, ...]], ...] = (
-    ("extension", ("prorroga", "ampliar el plazo", "ampliar plazo", "ampliacion del plazo", "extender el plazo",
-                   "mas tiempo")),
-    ("approver", ("quien aprueba", "quien decide", "quien autoriza", "quien resuelve", "aprobador",
-                  "quien debe aprobar", "quien lo aprueba", "quien lo decide")),
-    ("coverage", ("sistemas", "hris", "crm", "benefits", "cobertura", "inventario")),
-    ("redacted", ("terceros", "tercero", "confidencial", "campos retirados", "se retiraron", "retirados", "redactados")),
+# (intención, expresión con límites de palabra). El orden fija la prioridad.
+INTENT_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("extension", re.compile(r"\b(prorroga|prorrogar|ampliar (el )?plazo|ampliacion del plazo|extender el plazo|mas tiempo)\b")),
+    ("approver", re.compile(r"\b(quien aprueba|quien decide|quien autoriza|quien resuelve|aprobador|quien debe aprobar|"
+                            r"quien lo aprueba|quien lo decide)\b")),
+    ("coverage", re.compile(r"\b(hris|crm|benefits|cobertura|sin registros|sistemas? (del|de este) (caso|expediente)|"
+                            r"sistemas? (se )?consult\w*|sistemas? declarad\w*)\b")),
+    ("redacted", re.compile(r"\b(se retiraron|retirados?|campos?\b.{0,12}\b(retirad\w*|confidenciales?)|confidenciales?|"
+                            r"(datos|campos?) de terceros|terceros)\b")),
 )
-CONTROL_CONTEXT = ("iso", "27701", "aplican", "aplica", "cubre", "cubren")
-# Pedidos de VALORES de datos personales: el chat no los muestra (ni el modelo los recibe).
+# Preguntas sobre lo que dice la norma: aunque nombren «terceros» o «prórroga», las responde el RAG, no los datos del caso.
+NORMATIVE = re.compile(r"\b(ley|articulo|art|norma|normativa|reglamento|iso|27701|que dice|que exige|que establece|"
+                       r"segun la)\b")
+CONTROL_CONTEXT = re.compile(r"\b(iso|27701|aplican|aplica|cubre|cubren)\b")
+# Pedidos de VALORES de datos personales del titular: el chat no los muestra (ni el modelo los recibe). Se exige un pedido
+# directo y que el dato sea «del titular»/«de la persona»/«de los registros»: «¿qué pasa con los datos personales tras la
+# supresión?» o «¿cuáles son los valores de los plazos?» no lo son.
+REQUEST = r"(dame|dime|muestrame|muestra|ensename|pasame|enviame|copiame|listame|cual es|cuales son|quiero (ver|saber))"
+OWNER = r"(del titular|de la persona|del solicitante|de este caso|del caso|del expediente|de la solicitud)"
 PERSONAL_DATA = re.compile(
-    r"\b(dame|dime|muestra\w*|ensena\w*|pasa\w*|envia\w*|copia\w*|lista\w*|cual es|cuales son|quiero (ver|saber)|"
-    r"que (datos|informacion)( personales)? (tiene|hay|constan))\b.*\b(correo|email|mail|telefono|celular|direccion|dni|"
-    r"documento de identidad|apellidos?|nombre del titular|nombre de la persona|datos personales|datos del titular|"
-    r"datos de (la tabla|los registros|el registro)|tabla de registros|contenido de los registros|valores)\b")
+    r"\b" + REQUEST + r"\b.{0,40}\b(correo|email|mail|telefono|celular|direccion|dni|documento de identidad|apellidos?|nombre|"
+    r"datos personales|datos|informacion personal)\b.{0,25}\b" + OWNER + r"\b"
+    r"|\b" + REQUEST + r"\b.{0,25}\b(datos de (la tabla|los registros|el registro)|tabla de registros|"
+    r"contenido de los registros|valores de los registros)\b")
 PERSONAL_DATA_MESSAGE = (
     "No muestro datos personales del titular en el chat (correos, nombres, teléfonos ni los valores de los registros): "
     "los ve, con autorización, quien revisa el expediente en «Registros localizados».{counts} "
     "Sí puedo decirte cuántos registros hay, de qué sistemas y qué campos se retiraron.")
-
-
 # «¿Qué datos tiene el titular?»: el sustantivo ya va en la propia pregunta.
-WHAT_DATA = re.compile(r"\bque (datos|informacion)( personales)? (tiene|hay|constan)\b.*\b(titular|persona|registros?)\b")
+WHAT_DATA = re.compile(r"\bque (datos|informacion)( personales)? (tiene|hay|constan)\b.{0,20}\b(titular|persona|registros?)\b")
 
 
 def asks_for_personal_data(question: str) -> bool:
@@ -62,11 +68,13 @@ def detect_intent(question: str) -> str | None:
     text = normalize(question)
     if DECIDE.search(text):
         return "decide"  # «¿cómo apruebo?»: procedimiento, no un pedido de que el asistente apruebe
-    for intent, terms in INTENT_TERMS:
-        if any(term in text for term in terms):
-            return intent
-    if "control" in text and any(term in text for term in CONTROL_CONTEXT):
+    if re.search(r"\bcontroles?\b", text) and CONTROL_CONTEXT.search(text):
         return "controls"
+    if NORMATIVE.search(text) or re.search(r"\bagentes?\b", text):
+        return None  # la norma o «el Agente de Terceros» no son datos de este caso
+    for intent, pattern in INTENT_PATTERNS:
+        if pattern.search(text):
+            return intent
     return None
 
 

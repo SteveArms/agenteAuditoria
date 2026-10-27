@@ -415,3 +415,25 @@ Detalles pendientes antes de unir la rama a `main` (la fase 5 no se aplica todav
 - **Corrección de una afirmación mía anterior:** el borrador **sí** queda en solo lectura tras decidir (`readOnly={decided}`); no es
   un pendiente.
 - Pruebas: `pytest -q` 450 passed; `pnpm run test` 63 passed; Playwright 26 passed (puertos alternativos).
+
+## v5 — revisión de código del PR y correcciones (2026-10-26)
+
+Revisión del diff completo de la rama contra `main` (99 archivos). Hallazgos confirmados con una prueba y corregidos:
+
+- **Suspensión tras una prórroga** (`resume_case`): desplazaba `deadline_at` y `legal_deadline_at` pero no el tope legal guardado; el validador
+  rechazaba entonces el caso al guardarlo. `_shift_deadlines` desplaza también `extension.legal_ceiling_at`.
+- **Migración de prórrogas antiguas** (`upgrade_legacy_extensions`): con suspensiones el plazo legal original ya no sale de la recepción; ahora
+  no se recalcula (se muestra sin tope) en vez de inventar uno.
+- **Rechazo de datos personales demasiado amplio:** «¿qué pasa con los datos personales del titular tras la supresión?», «¿cuáles son los
+  valores de los plazos?» se rechazaban. Ahora exige un pedido directo y que el dato sea «del titular/de la persona/de los registros».
+- **Intenciones del expediente demasiado amplias:** «¿qué dice la ley sobre los datos de terceros?» se contestaba con los campos retirados del
+  caso y sin fuentes. Con límites de palabra, y las preguntas con cues normativos («ley», «art.», «norma», «ISO») o sobre un «Agente»
+  las responde el RAG.
+- **«¿Qué fuentes usaste?» tras una respuesta de la guía** decía que no hubo fragmentos: `previous_sources` ahora resuelve también el índice de la guía.
+- **Fecha para el modelo:** se enviaba la fecha de Lima como `fecha_actual_utc`. Ahora `fecha_actual_jornada` (Lima) e `instante_actual_utc` (el real).
+- **Recuperación densa:** la consulta se codificaba dos veces por búsqueda (ranking y similitudes); ahora una.
+- **Guía de uso y modo de recuperación:** la guía ignoraba `rag_method` del contexto y podía cargar el modelo denso con BM25 configurado.
+- **Nombres duplicados:** `named_rights` con dos significados (ahora `mentioned_rights` y `named_rights` en `query.py`) y `CASE_CANDIDATES` definida dos veces.
+- **No se cambió:** el middleware `contain_unexpected`. El manejador de `Exception` de Starlette responde fuera de `CORSMiddleware`, de modo que sin el
+  middleware un 500 no lleva cabeceras CORS y el navegador lo muestra como fallo de CORS (lo comprueba `test_generic_500_is_readable_by_the_browser`).
+- Pruebas: `pytest -q` 470 passed; Playwright 26 passed; mediciones (alcance, evasión, RAG, fuentes) sin cambios.
