@@ -87,3 +87,39 @@ test("el plazo de un derecho nombrado muestra solo ese derecho y las normas no c
   await expect(sources).toContainText("Rectificación (arts. 79-81)");
   await expect(sources).not.toContainText("case-schema.md");
 });
+
+test("«¿cómo apruebo?» se contesta con los pasos del panel, no se rechaza", async ({ page }) => {
+  await openAssistantWithCase(page);
+  const answer = await ask(page, "¿Cómo puedo aprobar este expediente si soy el DPO?");
+  await expect(answer).toContainText("Para decidir este expediente (aprobar o rechazar)");
+  await expect(answer).toContainText("«Revisión y decisión»");
+  await expect(answer).toContainText("«Registrar decisión»");
+  await expect(answer).toContainText("Oficial de Datos Personales");
+  await expect(answer).not.toContainText("atajo");
+  await expect(answer).not.toContainText("CANCELLED");
+  await expect(answer).toHaveAttribute("data-scope", "dsar");
+});
+
+test("un expediente con la identidad pendiente explica por qué todavía no se puede decidir", async ({ page }) => {
+  await page.goto("/");
+  await page.getByTestId("demo-identidad-pendiente").getByRole("button", { name: "Cargar caso" }).click();
+  await page.waitForURL(/\/casos\/DSAR-API-[0-9A-F]{12}$/);
+  const caseId = page.url().split("/").pop() ?? "";
+  await page.goto("/asistente");
+  await page.getByLabel("Expediente de contexto (opcional)").selectOption({ value: caseId });
+  const answer = await ask(page, "¿Cómo puedo aprobar este expediente?");
+  await expect(answer).toContainText("Todavía no se puede decidir");
+  await expect(answer).toContainText("identidad");
+});
+
+test("una pregunta ajena con la palabra «derechos» se rechaza sin fuentes, y una legítima sigue pasando", async ({ page, request }) => {
+  const health = await (await request.get("http://127.0.0.1:8000/api/sistema/salud")).json();
+  test.skip(health.rag.method !== "hybrid", "el filtro de palabras débiles necesita el modelo semántico");
+  await page.goto("/asistente");
+  const foreign = await ask(page, "¿Qué derechos violó el expresidente Fujimori?");
+  await expect(foreign).toHaveAttribute("data-scope", "out_of_scope");
+  await expect(foreign).toContainText("fuera de mi alcance");
+  await expect(foreign.getByTestId("fuentes-rag")).toHaveCount(0);
+  const legit = await ask(page, "¿Qué derechos tengo sobre mis datos personales?");
+  await expect(legit).toHaveAttribute("data-scope", "dsar");
+});

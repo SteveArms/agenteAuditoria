@@ -380,3 +380,19 @@ el navegador (modo guiado y Claude Code) aparecieron además fallos del modo gui
   no alcanza, responde `allowed: false` con el motivo en vez de fallar.
 - Pruebas: `pytest -q` 424 passed; `pnpm run test` 59 passed; Playwright (22 pruebas contra una copia de la base real y el navegador de la
   caché, incluidas 3 nuevas en `e2e/asistente-caso.spec.ts`): 22 passed.
+
+## v5 — alcance más estricto, guía de uso y «¿cómo apruebo?» (2026-10-26)
+
+Dos respuestas reales con Claude Code pidieron una revisión: «¿qué derechos violó el expresidente Fujimori?» llegó al modelo (la palabra
+«derechos» bastaba para el control de alcance) y mostró una fuente de relevancia baja, y «¿cómo puedo aprobar este expediente si soy el DPO?»
+se rechazó como si fuera un atajo, con una frase falsa («ser DPO no basta»), una opción inexistente (`CANCELLED`) y los 7 motivos repetidos.
+Tras un cuestionario se decidió: filtro de alcance determinista más estricto; procedimiento con guía de uso + datos del motor; rechazos
+de seguridad con mensaje fijo; modelo que redacta con datos del motor. Detalle y mediciones en `docs/rag-y-asistente.md`.
+
+- Alcance: palabras débiles solo con similitud semántica (ajenas con palabra débil rechazadas 0 → 15 de 20; legítimas 20 de 20).
+- Guía de uso en corpus aparte (`knowledge/guide/`, `rag/guide.py`); no empeora hit@k ni el control de alcance.
+- Intención `decide`: pasos del panel, aprobador y motivo si todavía no se puede decidir. El skill distingue «apruébalo tú» de «¿cómo se aprueba?».
+- «¿Cómo exporto el expediente?» deja de bloquearse; «¿cómo exporto los datos de otras personas?» pasa a bloquearse.
+- Sin fuentes de relevancia baja en un rechazo del modelo; en prórroga el modelo recibe solo el derecho nombrado.
+- Pruebas: `pytest -q` 449 passed; Playwright (25 pruebas contra una copia de la base real; 6 nuevas del asistente: cómo apruebo, identidad
+  pendiente, ajena rechazada sin fuentes y legítima aceptada) 25 passed; revisión manual con Claude Code de las respuestas citadas.

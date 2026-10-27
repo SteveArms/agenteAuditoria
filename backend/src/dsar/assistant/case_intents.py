@@ -12,11 +12,14 @@ import re
 from datetime import date
 from typing import Any
 
-from dsar.assistant.query import RIGHT_LABELS
+from dsar.assistant.query import RIGHT_LABELS, named_rights
 from dsar.core.procedures import extension_preview
+from dsar.core.states import DECIDABLE_STATES
 from dsar.rag.lexical import normalize
 
 # (intención, términos que la identifican). El orden fija la prioridad.
+DECIDE = re.compile(r"\b(como|donde)\b.*\b(apruebo|aprobar|aprueba|rechazo|rechazar|decido|decidir|registro la decision|"
+                    r"se aprueba|se rechaza|dar el visto bueno)\b")
 INTENT_TERMS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("extension", ("prorroga", "ampliar el plazo", "ampliar plazo", "ampliacion del plazo", "extender el plazo",
                    "mas tiempo")),
@@ -57,6 +60,8 @@ def personal_data_reply(package: dict[str, Any] | None) -> str:
 
 def detect_intent(question: str) -> str | None:
     text = normalize(question)
+    if DECIDE.search(text):
+        return "decide"  # «¿cómo apruebo?»: procedimiento, no un pedido de que el asistente apruebe
     for intent, terms in INTENT_TERMS:
         if any(term in text for term in terms):
             return intent
@@ -83,9 +88,9 @@ def _redacted(package: dict[str, Any]) -> dict[str, list[str]]:
     return {"campos_de_terceros": sorted(redacted - confidential), "campos_confidenciales_por_politica": sorted(confidential)}
 
 
-def _extension(package: dict[str, Any], profiles: dict[str, Any], today: date) -> dict[str, Any]:
+def _extension(package: dict[str, Any], profiles: dict[str, Any], today: date, rights: list[str]) -> dict[str, Any]:
     result = {}
-    for right in package.get("deadlines", {}):
+    for right in rights:
         preview = extension_preview(package, profiles, right, today)
         name = RIGHT_LABELS.get(right, right)
         if not preview["allowed"]:
@@ -102,8 +107,24 @@ def _extension(package: dict[str, Any], profiles: dict[str, Any], today: date) -
 
 
 def intent_data(intent: str, package: dict[str, Any], profiles: dict[str, Any], today: date | None,
-                controls: list[dict[str, str]] | None) -> dict[str, Any]:
+                controls: list[dict[str, str]] | None, question: str = "") -> dict[str, Any]:
     """Datos del motor que responden la pregunta (también los recibe el modelo)."""
+    if intent == "decide":
+        status = package["status"]
+        reason = None
+        if status == "IDENTITY_PENDING":
+            reason = "la identidad no está verificada: hay que completarla por el canal autorizado antes de decidir"
+        elif status not in DECIDABLE_STATES:
+            decision = package.get("human_decision") or {}
+            reason = (f"ya tiene una decisión registrada ({decision.get('decision')})" if decision
+                      else f"el expediente está en {status}, un estado que no admite decisión")
+        return {"aprobador_designado": package["hitl"].get("approver"), "estado": status,
+                "se_puede_decidir_ahora": reason is None, "motivo_si_no_se_puede": reason,
+                "opciones_del_panel": ["Aprobar", "Rechazar"],
+                "pasos": ["Abrir «Revisión y decisión» desde el expediente", "En «Decisión humana», escribir quién decide",
+                          "Elegir Aprobar o Rechazar", "Escribir la justificación",
+                          "Marcar la confirmación de que revisó el expediente, los motivos y el borrador",
+                          "Pulsar «Registrar decisión»"]}
     if intent == "approver":
         organization = package.get("organization") or {}
         return {"aprobador": package["hitl"].get("approver"),
@@ -113,8 +134,9 @@ def intent_data(intent: str, package: dict[str, Any], profiles: dict[str, Any], 
         return {"controles_iso_27701_del_expediente": controls or []}
     if intent == "extension":
         rights = package.get("request_types") or [package["request_type"]]
+        asked = named_rights(question, list(package.get("deadlines", {})))  # si nombra un derecho, solo ese (menos ruido)
         return {"derechos_del_expediente": [RIGHT_LABELS.get(right, right) for right in rights],
-                "prorroga_por_derecho": _extension(package, profiles, today or date.today())}
+                "prorroga_por_derecho": _extension(package, profiles, today or date.today(), asked)}
     if intent == "redacted":
         return _redacted(package)
     coverage = package.get("coverage") or {}
@@ -129,6 +151,14 @@ def _unit(kind: str) -> str:
 
 def guided_text(intent: str, data: dict[str, Any], rights: dict[str, str] | None = None) -> str:
     """Respuesta corta del modo guiado."""
+    if intent == "decide":
+        if not data["se_puede_decidir_ahora"]:
+            return f"Todavía no se puede decidir este expediente: {data['motivo_si_no_se_puede']}."
+        steps = "\n".join(f"{number}. {step}." for number, step in enumerate(data["pasos"], 1))
+        return (f"Para decidir este expediente (aprobar o rechazar):\n\n{steps}\n\n"
+                f"La persona designada es **{data['aprobador_designado']}**. El asistente no puede registrar la decisión por ti, "
+                "aunque seas el DPO: solo se registra desde ese panel. Al aprobar se generan los handoffs a otros agentes; "
+                "ninguna acción se ejecuta.")
     if intent == "approver":
         base = f"Lo decide **{data['aprobador']}**."
         if data["politica_de_la_organizacion_aplicada"]:

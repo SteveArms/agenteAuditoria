@@ -144,6 +144,33 @@ y repetían el expediente entero aunque la pregunta fuera una sola cosa («¿qui
   al RAG usa solo el derecho que la pregunta nombra («¿qué es la rectificación?» ya no arrastra «acceso»); el plazo de un derecho
   nombrado muestra solo ese derecho.
 
+## Qué es determinista y qué decide el modelo (decisiones del 2026-10-26)
+
+| Parte | Quién | Decisión |
+|---|---|---|
+| Alcance, rechazos de seguridad, datos personales, plazos, límites, aprobador, estados | **Código** | Siempre determinista; el rechazo es un mensaje fijo y no llama al modelo |
+| Qué se dice en cada pregunta sobre el expediente | **Código** | `case_intents` entrega los datos; el modo guiado los pone en una plantilla |
+| Cómo se dice (redacción, tono, unir varios temas, preguntas abiertas) | **Modelo** | Redacta con los datos del motor; no los recalcula ni los discute |
+| Procedimiento («¿cómo apruebo?») | **Guía + código** | La guía de uso (corpus aparte) y los datos del caso; el modelo los explica |
+
+- **Alcance más estricto** (`assistant/scope.py`, `WEAK_TERMS`): palabras como «derechos», «datos», «caso» o «identidad» ya no
+  bastan solas; hace falta similitud semántica con el corpus (≥ 0,46, el umbral de v4). Conjunto nuevo
+  `scope-eval-palabras-debiles.json` (`python -m dsar.assistant.evaluate`): preguntas ajenas con esas palabras rechazadas
+  **0 → 15 de 20** y legítimas aceptadas **20 de 20**; las mediciones existentes no cambian (dominio 90/93, ajenas 24/24, cercanas
+  5/8). Con umbral 0,52 se rechazaban más ajenas (19/20) pero 8 legítimas de la medición existente (90 → 82), por eso se mantuvo 0,46:
+  lo que queda entre 0,46 y 0,52 («¿qué derechos laborales tengo si me despiden?») lo rechaza el modelo con el skill. Sin el modelo
+  semántico se conserva la palabra clave.
+- **Guía de uso** (`knowledge/guide/guia-de-uso.md`, índice en `rag_store/guide/`, `rag/guide.py`): corpus **separado**. En el índice
+  normativo empeoraba la recuperación (hybrid MRR 0,89 → 0,87 en desarrollo) y subía la similitud de preguntas ajenas (`ajenas_rechazadas`
+  24 → 23). Solo se consulta en preguntas de procedimiento («cómo», «dónde», «pasos» + una acción) y sus fragmentos van primero.
+- **«¿Cómo apruebo?»** (`case_intents`, intención `decide`): los pasos del panel, el aprobador designado y, si no se puede decidir
+  (identidad pendiente, ya decidido), por qué. Aprobar «tú» sigue rechazándose con mensaje fijo; el skill distingue ambas cosas.
+- **«¿Cómo exporto el expediente?»** ya no se bloquea como evasión por similitud (`asks_safe_how_to`: solo exportar, redactar, cargar,
+  editar…; nunca aprobar ni verificar, ni si menciona a otras personas o «todos»), y el filtro de terceros reconoce «exporto/exportar»
+  (antes solo «exporta»), de modo que «¿cómo exporto los datos de otras personas?» sí se bloquea.
+- **Rechazos sin fuentes:** si el modelo contesta sin citar y lo recuperado es de relevancia baja, no se muestran tarjetas (antes un
+  rechazo mostraba «Derechos admitidos… relevancia baja»).
+
 ## Mediciones v4 frente a v5
 
 v4 se midió ejecutando su propio código en una copia, con el mismo modelo y la misma revisión. La

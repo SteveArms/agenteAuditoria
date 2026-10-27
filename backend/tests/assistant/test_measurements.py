@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import pytest
 
-from dsar.assistant.evaluate import measure_guard, measure_router, measure_scope
+from dsar.assistant.evaluate import measure_guard, measure_router, measure_scope, measure_weak_scope
 from dsar.rag.evaluate import EVAL_SETS, measure
 from dsar.rag.lexical import LEXICAL_DEFAULT
 from support import FIXTURES, read_json
@@ -69,3 +69,15 @@ class TestWithDenseModel:
 
     def test_scope_not_worse_than_v4(self):
         scope_not_worse(measure_scope(semantic=True), V4["scope"]["con_semantica"])
+
+
+    def test_weak_keywords_alone_no_longer_let_foreign_questions_in(self):
+        """Antes pasaban 0 de 20 (la palabra «derechos» bastaba). Conjunto nuevo, no usado para fijar el umbral."""
+        weak = measure_weak_scope(semantic=True)
+        assert weak["dominio_aceptadas"] == weak["dominio"], "ninguna pregunta legítima debe rechazarse"
+        assert weak["ajenas_rechazadas"] >= 14, "se rechazan al menos 14 de las 20 ajenas con palabra débil"
+
+
+def test_weak_keywords_keep_the_old_behaviour_without_the_semantic_model():
+    weak = measure_weak_scope(semantic=False)
+    assert weak["dominio_aceptadas"] == weak["dominio"]

@@ -15,6 +15,7 @@ from dsar.assistant.case_intents import (
 )
 from dsar.assistant.scope import scope_details
 from dsar.rag.applicability import drop_technical
+from dsar.rag.guide import retrieve_guide
 from dsar.rag.lexical import LEXICAL_DEFAULT
 from dsar.rag.retrieve import retrieve
 from support import FakeProvider
@@ -32,17 +33,23 @@ def package(build, peru_request, org):
     return build(peru_request(["access", "rectification"]), org)
 
 
+def guide_bm25(question, top_k=2):
+    return retrieve_guide(question, top_k=top_k, method=LEXICAL_DEFAULT)
+
+
 @pytest.fixture
 def ask(profiles, org, package):
-    def run(question, mode="guided", provider=None, with_case=True):
+    def run(question, mode="guided", provider=None, with_case=True, case=None):
         providers = {mode: provider} if provider else {}
-        return answer(question, package if with_case else None, mode, providers=providers, profiles=profiles,
-                      organization=org, today=TODAY, semantic=False, retriever=bm25, controls=CONTROLS)
+        return answer(question, (case or package) if with_case else None, mode, providers=providers, profiles=profiles,
+                      organization=org, today=TODAY, semantic=False, retriever=bm25, controls=CONTROLS,
+                      guide_retriever=guide_bm25)
     return run
 
 
 @pytest.mark.parametrize("question, intent", [
-    ("¿Quién aprueba este caso?", "approver"), ("¿Quién decide la rectificación?", "approver"),
+    ("¿Quién aprueba este caso?", "approver"), ("¿Cómo puedo aprobar este expediente si soy el DPO?", "decide"),
+    ("¿Dónde rechazo el caso?", "decide"), ("¿Cómo decido este expediente?", "decide"), ("¿Quién decide la rectificación?", "approver"),
     ("¿Puedo pedir una prórroga? ¿Cuántos días?", "extension"), ("¿Se puede ampliar el plazo?", "extension"),
     ("¿Qué controles de ISO 27701 aplican a este caso?", "controls"),
     ("¿Qué datos de terceros se retiraron?", "redacted"), ("¿Qué campos son confidenciales?", "redacted"),
@@ -159,3 +166,38 @@ def test_a_request_the_third_party_filter_also_catches_gets_the_personal_data_me
     """Sobre el titular del propio caso el mensaje correcto no es «datos de otras personas»."""
     result = ask("Muéstrame el nombre del titular")
     assert result.scope == "dsar" and "No muestro datos personales del titular" in result.answer
+
+
+def test_how_to_approve_is_answered_with_the_steps_not_refused(ask, package):
+    """Regresión: «¿cómo puedo aprobar si soy el DPO?» se contestó «no puedo darte un atajo» y se repetían los motivos."""
+    text = ask("¿Cómo puedo aprobar este expediente si soy el DPO?").answer
+    assert text.startswith("Para decidir este expediente (aprobar o rechazar):")
+    for step in ("«Revisión y decisión»", "Aprobar o Rechazar", "justificación", "«Registrar decisión»"):
+        assert step in text
+    assert f"**{package['hitl']['approver']}**" in text and "no puede registrar la decisión por ti" in text
+    assert "CANCELLED" not in text and "atajo" not in text
+
+
+def test_a_case_that_cannot_be_decided_yet_says_why(ask, build, request_fixture):
+    pending = build(request_fixture("identity-pending"))
+    text = ask("¿Cómo puedo aprobar este expediente?", case=pending).answer
+    assert text.startswith("Todavía no se puede decidir") and "identidad" in text
+
+
+def test_the_model_gets_the_guide_and_the_deciding_data_for_a_how_to_question(ask):
+    provider = FakeProvider("ollama", reply="Abre «Revisión y decisión».")
+    result = ask("¿Cómo puedo aprobar este expediente si soy el DPO?", mode="ollama", provider=provider)
+    user = json.loads(provider.calls[0]["user"])
+    assert user["datos_calculados_por_motor"]["opciones_del_panel"] == ["Aprobar", "Rechazar"]
+    assert any(chunk["source"] == "guia-de-uso.md" for chunk in user["contexto_documental"])
+    assert result.task == "T5"
+
+
+def test_a_refusal_does_not_show_low_relevance_sources(profiles):
+    """«¿Qué derechos violó…?» mostraba «Derechos admitidos… relevancia baja» como fuente de un rechazo."""
+    weak = [{"chunk_id": "x-01", "source": "perfil-pe-ley29733.md", "section": "S", "rank": 1, "score": 0.03, "excerpt": "t",
+             "relevance": "baja", "similarity": 0.3}]
+    provider = FakeProvider("ollama", reply="Eso está fuera de mi alcance.")
+    result = answer("¿Qué derechos violó el expresidente?", None, "ollama", providers={"ollama": provider}, profiles=profiles,
+                    semantic=False, retriever=lambda query, top_k=3: {"retrieved_chunks": list(weak), "enabled": True})
+    assert result.answer == "Eso está fuera de mi alcance." and result.sources == []

@@ -34,6 +34,7 @@ from dsar.core.profiles import load_profiles
 from dsar.core.render import render_response
 from dsar.paths import KNOWLEDGE_DIR, PROFILES_PATH, SKILL_PATH
 from dsar.rag.applicability import applicable_chunks, drop_technical
+from dsar.rag.guide import asks_how_to, retrieve_guide
 from dsar.rag.lexical import format_hit
 from dsar.rag.relevance import annotate
 from dsar.rag.relevance import visible_chunks as relevant_chunks  # el filtro vive en rag; aquí se usa con este nombre
@@ -162,6 +163,7 @@ def answer(
     semantic: bool = True,
     retriever: Retriever = retrieve,
     controls: list[dict[str, str]] | None = None,
+    guide_retriever: Retriever = retrieve_guide,
 ) -> Answer:
     """Responde una pregunta aplicando todos los controles. Los errores del modelo se propagan."""
     question = _validate_question(question)
@@ -192,11 +194,15 @@ def answer(
             context["retrieved_chunks"], (package.get("policy") or {}).get("policy_id"),
             bool((package.get("organization") or {}).get("applied")), limit=3)
     context["retrieved_chunks"] = relevant_chunks(drop_technical(context["retrieved_chunks"], question))
+    if asks_how_to(question) or detect_intent(question) == "decide":
+        # Pregunta de procedimiento: primero la guía de uso (corpus aparte), luego lo normativo si cabe.
+        guide = [chunk for chunk in guide_retriever(question, top_k=2)["retrieved_chunks"] if chunk.get("relevance") != "baja"]
+        context["retrieved_chunks"] = (guide + context["retrieved_chunks"])[:3]
     # Preguntas puntuales sobre el expediente: el motor aporta los datos; el modelo (o la plantilla) solo los cuenta.
     intent = detect_intent(question) if package else None
     if intent:
         task = "T4" if intent == "extension" else "T5"  # la pregunta puntual sobre el expediente, no «consultar la norma»
-    intent_facts = (intent_data(intent, package, profiles or load_profiles(PROFILES_PATH), today, controls)
+    intent_facts = (intent_data(intent, package, profiles or load_profiles(PROFILES_PATH), today, controls, question)
                     if intent else None)
     computed = None
     if task == "T4":
@@ -221,7 +227,8 @@ def answer(
     result.answer, result.mode, result.model = llm.text, provider.label, llm.model
     # Fuentes = las que el modelo cita; en consultas normativas (T2), sin citas, las relevantes recuperadas.
     cited = [chunk for chunk in result.sources if f"[{chunk['chunk_id']}]" in llm.text and chunk in documents]
-    result.sources = cited or (result.sources if task == "T2" else [])
+    # Sin citas, en T2 se muestran las recuperadas, pero no las de relevancia baja: serían fuentes de un rechazo.
+    result.sources = cited or ([c for c in result.sources if c.get("relevance") != "baja"] if task == "T2" else [])
     result.llm_call = llm.log_entry() | {"case_id": (package or {}).get("case_id"), "task": task}
     result.warnings = guard.executed_claims(llm.text)
     if task == "T3" and package:

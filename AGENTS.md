@@ -79,13 +79,14 @@ Interfaz/                                 # raíz del proyecto v5
 │   ├── knowledge/
 │   │   ├── SKILL.md
 │   │   ├── references/*.md               # corpus RAG (excepto tarea-*.md)
+│   │   ├── guide/guia-de-uso.md          # guía de uso (corpus aparte, solo preguntas de «cómo se hace»; índice en rag_store/guide/)
 │   │   ├── assets/response-template.md
 │   │   └── evals/evals.json              # casos del skill (enrutador y modelos)
 │   ├── rag_store/                        # chunks.json + vectors.npy (versionados)
 │   ├── src/dsar/
 │   │   ├── core/        engine.py · procedures.py · validator.py · profiles.py · policy.py · states.py · calendar.py · render.py · hashing.py · errors.py
-│   │   ├── rag/         corpus.py · lexical.py · dense.py · store.py · retrieve.py · evaluate.py
-│   │   ├── assistant/   answer.py · scope.py · guard.py · guard_examples.json · router.py · deadline_query.py · facts.py · guided.py · evaluate.py
+│   │   ├── rag/         corpus.py · lexical.py · dense.py · store.py · retrieve.py · relevance.py · applicability.py · guide.py · evaluate.py
+│   │   ├── assistant/   answer.py · scope.py · guard.py · guard_examples.json · router.py · deadline_query.py · facts.py · query.py · case_intents.py · guided.py · evaluate.py
 │   │   │   └── llm/     base.py · ollama.py · gemini.py · claude_code.py
 │   │   ├── services/    context.py · errors.py · cases.py · catalog.py · controls.py · chat.py · drafting.py · decisions.py · export.py · org_policy.py · system.py
 │   │   ├── storage/     repository.py · sqlite.py · handoffs.py
