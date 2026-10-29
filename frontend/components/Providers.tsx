@@ -43,7 +43,8 @@ export function Providers({ children }: { children: ReactNode }) {
 
   const settingsValue = useMemo<SettingsValue>(() => ({
     mode: settings.mode,
-    model: settings.model,
+    // El modelo elegido es de Ollama: con Gemini o Claude Code se usa el modelo por defecto del proveedor.
+    model: settings.mode === "ollama" ? settings.model : "",
     setMode: (mode) => update({ mode }),
     setModel: (model) => update({ model }),
   }), [settings.mode, settings.model, update]);

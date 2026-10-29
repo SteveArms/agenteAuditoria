@@ -22,6 +22,8 @@ const csp = [
 const config: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // Sin la burbuja «N» de Next.js en desarrollo; los errores de compilación siguen apareciendo.
+  devIndicators: false,
   allowedDevOrigins: ["127.0.0.1", "localhost"],
   images: { unoptimized: true, remotePatterns: [] },
   async headers() {

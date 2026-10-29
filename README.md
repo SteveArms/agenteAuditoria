@@ -10,6 +10,7 @@ comunicaciones y no constituye asesoramiento legal.
 
 - Instrucciones del proyecto: [AGENTS.md](AGENTS.md)
 - Contexto del dominio: [docs/contexto-agente-derechos.md](docs/contexto-agente-derechos.md)
+- Trazabilidad con ISO/IEC 27701 (cláusulas 4 a 10 y controles): [docs/iso-27701-trazabilidad.md](docs/iso-27701-trazabilidad.md)
 - Plan por fases: [docs/fases/](docs/fases/)
 - Historial: [docs/historial.md](docs/historial.md)
 
