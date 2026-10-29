@@ -48,6 +48,14 @@ function AssistantMessage({ result }: { result: ChatResponse }) {
           <FuentesCitadas chunks={result.sources} anchor={anchor} />
         </section>
       )}
+      {result.controls.length > 0 && (
+        <section className="controls-block" aria-labelledby={`${prefix}-controles`} data-testid="controles-respuesta">
+          <p className="sources-title" id={`${prefix}-controles`}>Controles ISO/IEC 27701 aplicados <span className="count">{result.controls.length}</span></p>
+          <ul className="reasons">{result.controls.map((item) => (
+            <li key={item.control}><strong>{item.control}</strong> {item.title}<div className="small muted">{item.reason}</div></li>
+          ))}</ul>
+        </section>
+      )}
       <p className="small muted">Base del control de alcance: {result.scope_basis}</p>
     </div>
   );

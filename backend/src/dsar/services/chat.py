@@ -9,7 +9,7 @@ from dsar.assistant.llm import LLMError
 from dsar.assistant.llm.base import Message
 from dsar.rag.guide import retrieve_guide
 from dsar.services import cases
-from dsar.services.controls import applied_controls
+from dsar.services.controls import answer_controls, applied_controls
 from dsar.services.context import ServiceContext
 
 
@@ -35,4 +35,5 @@ def run_answer(ctx: ServiceContext, question: str, package: dict[str, Any] | Non
 def ask(ctx: ServiceContext, question: str, case_id: str | None = None, mode: str = "guided",
         model: str | None = None, history: list[Message] | None = None) -> dict[str, Any]:
     package = cases.get(ctx, case_id) if case_id else None
-    return run_answer(ctx, question, package, mode, model, history).to_dict()
+    result = run_answer(ctx, question, package, mode, model, history).to_dict()
+    return result | {"controls": answer_controls(result, package)}

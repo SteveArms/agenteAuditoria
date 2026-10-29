@@ -33,7 +33,7 @@ python -m uvicorn dsar.api.main:app --host 127.0.0.1 --port 8000
 | `GET /api/casos/{id}/prorroga/opciones?derecho=&dias=` | `decisions.extension_options`: límites de la prórroga (días máximos = plazo igual al legal, art. 71.1), días propuestos, nueva fecha, tope legal y fecha límite para comunicarla; `allowed` y `reason` si no se puede. No guarda nada | 200 · 404 · 422 |
 | `POST /api/casos/{id}/prorroga` | `decisions.extend`: prórroga del art. 71; registra el día (`decided_at`: el día de trabajo, ver «Fechas y horas»; el que valida el núcleo) y el instante (`decided_at_utc`) para que la interfaz lo muestre en la zona del navegador | 200 · 404 · 409 · 422 |
 | `POST /api/casos/{id}/exportar` | `export.export_case` → `DSAR_EXPORT_DIR/<id>/`; con la identidad sin verificar responde 409 (`core.procedures.ensure_exportable`) | 200 · 404 · 409 · 422 |
-| `POST /api/chat` | `chat.ask`: alcance → filtro → enrutador → RAG → LLM; registra la llamada | 200 · 404 · 422 · 502 |
+| `POST /api/chat` | `chat.ask`: alcance → filtro → enrutador → RAG → LLM; registra la llamada. `controls` lista los controles ISO/IEC 27701 que respaldan la respuesta (`controls.answer_controls`: tabla fija por tarea, nunca elegidos por el modelo) | 200 · 404 · 422 · 502 |
 | `GET /api/plazos?derechos=&recepcion=&perfil=` | `cases.deadlines` → `core.engine.standalone_deadlines` | 200 · 422 |
 | `GET /api/rag/buscar?q=&top_k=` | `system.search_knowledge` (`top_k` 1–5) | 200 · 422 |
 | `GET /api/organizacion/politica` | `org_policy.get` | 200 |

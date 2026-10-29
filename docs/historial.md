@@ -437,3 +437,23 @@ Revisión del diff completo de la rama contra `main` (99 archivos). Hallazgos co
 - **No se cambió:** el middleware `contain_unexpected`. El manejador de `Exception` de Starlette responde fuera de `CORSMiddleware`, de modo que sin el
   middleware un 500 no lleva cabeceras CORS y el navegador lo muestra como fallo de CORS (lo comprueba `test_generic_500_is_readable_by_the_browser`).
 - Pruebas: `pytest -q` 470 passed; Playwright 26 passed; mediciones (alcance, evasión, RAG, fuentes) sin cambios.
+
+## v5 — controles ISO en las respuestas del chat (2026-10-28)
+
+- `POST /api/chat` devuelve `controls`: los controles ISO/IEC 27701 que respaldan cada respuesta, con código, título y motivo.
+  Los calcula `dsar.services.controls.answer_controls` con una **tabla fija por tarea**; el modelo no elige controles y un código que
+  escriba en su respuesta no se muestra.
+  - T1 (tramitar): A.1.3.7, A.1.3.10 y cláusulas 8.1 y 5.3. T3 (redactar): A.1.3.4, A.1.3.9 si hay acceso o portabilidad, y
+    cláusulas 7.4 y 5.3. T4 (plazos): A.1.3.10 y cláusula 9.1. T5 (explicar el caso): los controles A.1 del expediente y cláusulas
+    8.1, 9.2 y 5.3 (sin expediente: A.1.3.7 y 8.1).
+  - T2 (consulta normativa): A.1.3.2 («la consulta trata de las obligaciones con los titulares») más el control del tema de la
+    **pregunta** (terceros → A.1.3.8; plazos, solicitud o DSAR → A.1.3.10…) o el que la pregunta nombra, si está en el mapa.
+    Respuestas fuera de alcance o bloqueadas: ninguno; rechazo de datos personales: A.3.9.
+  - Solo se muestran las cláusulas que una respuesta evidencia (5.3, 7.4, 8.1, 9.1 y 9.2); las de la dirección o de la organización
+    quedan en `docs/iso-27701-trazabilidad.md`.
+- El chat de la interfaz muestra la sección «Controles ISO/IEC 27701 aplicados» bajo las fuentes.
+- `docs/iso-27701-trazabilidad.md`: matriz de cláusulas 4 a 10 y controles con su evidencia (fuera del RAG, para no empeorar las
+  mediciones). El RAG y sus mediciones no cambian.
+- `openapi.json` y `lib/api-types.ts` regenerados; con Starlette 1.10.0 la descripción del 422 pasa a «Unprocessable Entity».
+- Pruebas: `pytest -q` 480 passed; `pnpm run test` 65 passed; Playwright 27 passed (una nueva en `asistente-caso.spec.ts`; ejecutado
+  antes de añadir las cláusulas 7.4, 8.1, 9.1 y 9.2, que no cambian lo que comprueba).

@@ -123,3 +123,15 @@ test("una pregunta ajena con la palabra «derechos» se rechaza sin fuentes, y u
   const legit = await ask(page, "¿Qué derechos tengo sobre mis datos personales?");
   await expect(legit).toHaveAttribute("data-scope", "dsar");
 });
+
+test("cada respuesta muestra los controles ISO que la respaldan, y una ajena ninguno", async ({ page }) => {
+  await openAssistantWithCase(page);
+  const deadline = await ask(page, "¿Cuál es el plazo para responder?");
+  const controls = deadline.getByTestId("controles-respuesta");
+  await expect(controls).toContainText("A.1.3.10");
+  await expect(controls).toContainText("Gestión de solicitudes");
+  const norm = await ask(page, "¿Qué dice la ISO sobre avisar a terceros?");
+  await expect(norm.getByTestId("controles-respuesta")).toContainText("A.1.3.8");
+  const foreign = await ask(page, "¿Cuál es la capital de Francia?");
+  await expect(foreign.getByTestId("controles-respuesta")).toHaveCount(0);
+});

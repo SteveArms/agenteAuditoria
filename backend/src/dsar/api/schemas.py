@@ -307,6 +307,7 @@ class ChatResponse(BaseModel):
     llm_call: dict[str, Any] | None
     warnings: list[str]
     draft: str | None
+    controls: list[AppliedControl]
 
 
 class DeadlinesResponse(Output):
