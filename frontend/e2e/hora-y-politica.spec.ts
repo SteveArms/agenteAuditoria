@@ -1,4 +1,6 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+
+import { loadDemo } from "./helpers";
 
 // Hora local (la API habla en UTC), política de la organización, errores de pantalla y seguridad del navegador.
 test.use({ timezoneId: "America/Lima", locale: "es-PE" });
@@ -17,13 +19,6 @@ test.afterEach(() => {
   // Incluye las violaciones de la política de contenido (CSP), que el navegador informa como errores de consola.
   expect(problems, "sin errores de consola ni violaciones de CSP").toEqual([]);
 });
-
-async function loadDemo(page: Page, id: string): Promise<string> {
-  await page.goto("/demostracion");
-  await page.getByTestId(`demo-${id}`).getByRole("button", { name: "Cargar caso" }).click();
-  await page.waitForURL(/\/casos\/DSAR-API-[0-9A-F]{12}$/);
-  return page.url().split("/").pop() ?? "";
-}
 
 async function localDay(timeZone: string): Promise<string> {
   const { now } = (await (await fetch("http://127.0.0.1:8000/api/sistema/salud")).json()) as { now: string };
@@ -125,7 +120,7 @@ test("el teclado llega al contenido y cada pantalla tiene un solo encabezado pri
   await expect(page.getByRole("link", { name: "Saltar al contenido" })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.locator("#contenido")).toBeFocused();
-  for (const route of ["/", "/demostracion", "/solicitudes/nueva", "/casos", "/organizacion", "/auditoria"]) {
+  for (const route of ["/", "/solicitudes/nueva", "/casos", "/organizacion", "/auditoria"]) {
     await page.goto(route);
     await page.waitForLoadState("networkidle");
     await expect(page.getByRole("heading", { level: 1 }), route).toHaveCount(1);

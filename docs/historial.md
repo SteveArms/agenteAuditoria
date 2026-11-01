@@ -472,3 +472,9 @@ Rama `fase-6`; se adelanta a la fase 5 por decisión del responsable. Ver [corre
 - **Se mantiene** «Redactar con el asistente» en la revisión del expediente (`POST /api/casos/{id}/borrador`), el servicio de chat del backend y `POST /api/chat` (lo usa la redacción y queda para clientes de la API), y el filtro de evasión y el clasificador de correos de `dsar.assistant`.
 - Pruebas: se retiran las 8 unitarias y las 9 de Playwright que cubrían solo la pantalla del chat; `pnpm run test` 66 passed, Playwright 19 passed.
 
+## v5 — fase 6: se retira la pantalla de demostración (2026-11-01)
+
+- Se quitan `/demostracion` (simulador de correos y casos de ejemplo) y su entrada en el menú, el componente `SimularCorreo`, `POST /api/correos/simular` y `intake.simulate`: duplicaban lo que ya hace la bandeja.
+- **Se mantienen** «Cargar 25/50 correos de demostración» en la bandeja (solo en desarrollo, `POST /api/correos/demo`), el generador `python -m dsar.mail.demo` y los casos de ejemplo del catálogo de la API.
+- Playwright: `e2e/helpers.ts` crea los casos de ejemplo por la API (`loadDemo`) y deja los correos en la carpeta del buzón temporal (`deliverMail`), como llegaría un correo real. `pytest -q` 570 passed; `pnpm run test` 66 passed; Playwright 19 passed.
+

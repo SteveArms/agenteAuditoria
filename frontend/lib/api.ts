@@ -144,8 +144,6 @@ export const api = {
   indicators: () => request<Indicators>("/api/indicadores"),
   reopenInbound: (ids: number[], reviewer: string) => post<InboundMessage[]>("/api/correos/reabrir", { ids, reviewer }),
   loadDemoMail: (count = 50) => post<{ seed: number; queued: Record<string, number>; pending: number }>("/api/correos/demo", { count }),
-  simulateMail: (body: { sender: string; subject: string; body: string }) =>
-    post<{ status: string; pending: number }>("/api/correos/simular", body),
   confirmInbound: (id: number, body: { reviewer: string; request_types: string[]; subject_email: string }) =>
     post<InboundMessage>(`/api/correos/${id}/confirmar`, body),
   discardInbound: (id: number, body: { reviewer: string; reason: string }) =>

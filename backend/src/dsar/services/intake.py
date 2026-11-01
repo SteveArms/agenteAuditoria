@@ -272,14 +272,7 @@ def build_message(sender: str, subject: str, body: str, sent_at: datetime, to: s
 
 def _require_development(ctx: ServiceContext) -> None:
     if not ctx.settings.is_development:
-        raise NotFoundError("La simulación de correos solo existe en desarrollo.")
-
-
-def simulate(ctx: ServiceContext, sender: str, subject: str, body: str) -> dict[str, Any]:
-    """Solo en desarrollo: deja un correo sintético en la cola como si viniera del buzón."""
-    _require_development(ctx)
-    status = enqueue(ctx, build_message(sender, subject, body, ctx.now()))
-    return {"status": status, "pending": ctx.repository.count_inbound().get(RECEIVED, 0)}
+        raise NotFoundError("Los correos de demostración solo existen en desarrollo.")
 
 
 def load_demo(ctx: ServiceContext, count: int, seed: int | None = None) -> dict[str, Any]:

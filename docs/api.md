@@ -46,7 +46,6 @@ python -m uvicorn dsar.api.main:app --host 127.0.0.1 --port 8000
 | `GET /api/correos?estado=&caso=` | `intake.list_inbound`: cola de correos entrantes, sin el cuerpo | 200 · 422 |
 | `GET /api/correos/resumen` | `intake.summary`: correos por estado | 200 |
 | `POST /api/correos/sincronizar` | `intake.synchronize`: descarga un lote del buzón y analiza hasta `limit` correos | 200 · 422 · 502 (buzón) |
-| `POST /api/correos/simular` | `intake.simulate`: deja un correo sintético en la cola; solo con `DSAR_ENV=development` | 200 · 404 · 422 |
 | `POST /api/correos/demo` | `intake.load_demo`: encola `count` (1–500) correos del generador de la demo; sin `seed`, una nueva cada vez; solo con `DSAR_ENV=development` | 200 · 404 · 422 |
 | `POST /api/correos/reabrir` | `intake.reopen`: una persona pasa a triaje, en lote (1–200), correos descartados por su contenido; los de remitentes ajenos no tienen cuerpo y no se reabren (409) | 200 · 404 · 409 · 422 |
 | `GET /api/correos/{id}` | `intake.get`: correo con cuerpo, adjuntos (huellas) y propuesta | 200 · 404 |

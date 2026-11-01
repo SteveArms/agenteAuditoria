@@ -94,12 +94,6 @@ class TriageDiscard(Input):
     reason: LongText
 
 
-class MailSimulation(Input):
-    sender: str = Field(default="titular.demo@example.test", min_length=3, max_length=254)
-    subject: str = Field(default="Solicitud de derechos", max_length=300)
-    body: str = Field(min_length=1, max_length=4000)
-
-
 class MailReopen(Input):
     reviewer: ShortText
     ids: list[int] = Field(min_length=1, max_length=200)
@@ -538,10 +532,6 @@ class MailSyncResponse(BaseModel):
     processed: dict[str, int]
     pending: int
 
-
-class MailSimulationResponse(BaseModel):
-    status: str
-    pending: int
 
 
 class OutboxItem(BaseModel):

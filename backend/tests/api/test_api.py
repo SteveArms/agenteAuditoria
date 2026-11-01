@@ -29,7 +29,7 @@ EXPECTED_ROUTES = {
     ("POST", "/api/chat"), ("GET", "/api/plazos"), ("GET", "/api/rag/buscar"),
     ("GET", "/api/organizacion/politica"), ("PUT", "/api/organizacion/politica"),
     ("GET", "/api/correos"), ("GET", "/api/correos/resumen"), ("POST", "/api/correos/sincronizar"),
-    ("POST", "/api/correos/simular"), ("POST", "/api/correos/demo"), ("POST", "/api/correos/reabrir"), ("GET", "/api/correos/{inbound_id}"), ("POST", "/api/correos/{inbound_id}/confirmar"),
+    ("POST", "/api/correos/demo"), ("POST", "/api/correos/reabrir"), ("GET", "/api/correos/{inbound_id}"), ("POST", "/api/correos/{inbound_id}/confirmar"),
     ("POST", "/api/correos/{inbound_id}/descartar"),
     ("GET", "/api/salida"), ("POST", "/api/salida"), ("GET", "/api/salida/{outbox_id}"), ("PUT", "/api/salida/{outbox_id}"),
     ("POST", "/api/salida/{outbox_id}/enviar"), ("POST", "/api/salida/{outbox_id}/descartar"),
@@ -450,9 +450,10 @@ def test_mail_flow_by_http(client, service_ctx, tmp_path):
     service_ctx.mail_source_factory = lambda: FolderSource(tmp_path / "entrada")
     service_ctx.providers["ollama"].reply = json.dumps({"is_dsar": True, "rights": ["access", "erasure"],
                                                         "subject_email": None, "missing_info": [], "confidence": "alta"})
-    simulated = client.post("/api/correos/simular", json={"sender": "persona@example.test",
-                                                           "body": "Solicito acceso a mis datos personales."})
-    assert simulated.status_code == 200 and simulated.json() == {"status": "recibido", "pending": 1}
+    inbox = tmp_path / "entrada"
+    inbox.mkdir()
+    (inbox / "1.eml").write_bytes(intake.build_message("persona@example.test", "Acceso",
+                                                       "Solicito acceso a mis datos personales.", datetime(2026, 10, 20)))
     synced = client.post("/api/correos/sincronizar", json={"limit": 5}).json()
     assert synced["processed"] == {"triaje": 1} and synced["pending"] == 0
     assert client.get("/api/correos/resumen").json()["triaje"] == 1

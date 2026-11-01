@@ -14,8 +14,6 @@ from dsar.api.schemas import (
     MailDemo,
     MailDemoResponse,
     MailReopen,
-    MailSimulation,
-    MailSimulationResponse,
     MailSummary,
     MailSync,
     MailSyncResponse,
@@ -43,11 +41,6 @@ def summary(ctx: Ctx) -> dict[str, int]:
 @router.post("/sincronizar", response_model=MailSyncResponse)
 def synchronize(body: MailSync, ctx: Ctx) -> dict[str, Any]:
     return intake.synchronize(ctx, body.limit)
-
-
-@router.post("/simular", response_model=MailSimulationResponse)
-def simulate(body: MailSimulation, ctx: Ctx) -> dict[str, Any]:
-    return intake.simulate(ctx, body.sender, body.subject, body.body)
 
 
 @router.post("/demo", response_model=MailDemoResponse)

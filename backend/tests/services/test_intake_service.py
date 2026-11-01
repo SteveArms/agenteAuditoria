@@ -182,13 +182,6 @@ def test_mailbox_failure_is_reported(service_ctx):
         intake.ingest(service_ctx)
 
 
-def test_simulation_only_in_development(service_ctx):
-    assert intake.simulate(service_ctx, "persona@example.test", "Acceso", "Solicito acceso")["pending"] == 1
-    service_ctx.settings = dataclasses.replace(service_ctx.settings, environment="production")
-    with pytest.raises(NotFoundError):
-        intake.simulate(service_ctx, "persona@example.test", "Acceso", "Solicito acceso")
-
-
 def test_unknown_inbound_and_state(service_ctx):
     with pytest.raises(NotFoundError):
         intake.get(service_ctx, 999)

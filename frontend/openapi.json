@@ -1586,77 +1586,6 @@
         }
       }
     },
-    "/api/correos/simular": {
-      "post": {
-        "tags": [
-          "correos"
-        ],
-        "summary": "Simulate",
-        "operationId": "simulate_api_correos_simular_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/MailSimulation"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MailSimulationResponse"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Unprocessable Content",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          },
-          "502": {
-            "description": "Bad Gateway",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/correos/demo": {
       "post": {
         "tags": [
@@ -5192,53 +5121,6 @@
           "ids"
         ],
         "title": "MailReopen"
-      },
-      "MailSimulation": {
-        "properties": {
-          "sender": {
-            "type": "string",
-            "maxLength": 254,
-            "minLength": 3,
-            "title": "Sender",
-            "default": "titular.demo@example.test"
-          },
-          "subject": {
-            "type": "string",
-            "maxLength": 300,
-            "title": "Subject",
-            "default": "Solicitud de derechos"
-          },
-          "body": {
-            "type": "string",
-            "maxLength": 4000,
-            "minLength": 1,
-            "title": "Body"
-          }
-        },
-        "additionalProperties": false,
-        "type": "object",
-        "required": [
-          "body"
-        ],
-        "title": "MailSimulation"
-      },
-      "MailSimulationResponse": {
-        "properties": {
-          "status": {
-            "type": "string",
-            "title": "Status"
-          },
-          "pending": {
-            "type": "integer",
-            "title": "Pending"
-          }
-        },
-        "type": "object",
-        "required": [
-          "status",
-          "pending"
-        ],
-        "title": "MailSimulationResponse"
       },
       "MailStatus": {
         "properties": {

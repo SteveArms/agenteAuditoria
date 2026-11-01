@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+
+import { loadDemo } from "./helpers";
 
 // Casos de demostración de /api/catalogo y su estado esperado.
 const DEMOS: Record<string, string> = {
@@ -27,13 +29,6 @@ test.beforeEach(async ({ page }) => {
 test.afterEach(() => {
   expect(foreign, "ninguna petición sale de 127.0.0.1").toEqual([]);
 });
-
-async function loadDemo(page: Page, id: string): Promise<string> {
-  await page.goto("/demostracion");
-  await page.getByTestId(`demo-${id}`).getByRole("button", { name: "Cargar caso" }).click();
-  await page.waitForURL(/\/casos\/DSAR-API-[0-9A-F]{12}$/);
-  return page.url().split("/").pop() ?? "";
-}
 
 test("cada caso de demostración muestra su estado esperado", async ({ page }) => {
   for (const [id, expected] of Object.entries(DEMOS)) {

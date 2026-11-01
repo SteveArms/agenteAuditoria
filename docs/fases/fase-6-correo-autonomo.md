@@ -73,7 +73,7 @@ El `principal_id` sale del correo del titular: si coincide con el campo `email` 
 
 **Triaje:** la persona confirma (con derechos y titular corregidos) o descarta. Confirmar llama a `cases.register` con origen `EMAIL`.
 
-**API:** `GET /api/correos?estado=`, `GET /api/correos/{id}`, `POST /api/correos/sincronizar`, `POST /api/correos/{id}/confirmar`, `POST /api/correos/{id}/descartar`, `POST /api/correos/simular` (solo en desarrollo).
+**API:** `GET /api/correos?estado=`, `GET /api/correos/{id}`, `POST /api/correos/sincronizar`, `POST /api/correos/{id}/confirmar`, `POST /api/correos/{id}/descartar`.
 
 ## 6c — Bandeja de salida
 
@@ -87,12 +87,12 @@ El `principal_id` sale del correo del titular: si coincide con el campo `email` 
 | Antes | Después |
 |---|---|
 | Portada con casos de demostración y «Registrar solicitud» | **Bandeja de solicitudes**: pestañas En análisis · Triaje · Identidad · Decisión · Por enviar · Cerradas, ordenadas por plazo, con contadores de vencidos y por vencer |
-| Casos de demostración en la portada | Pantalla `/demostracion` (en el menú solo con `DSAR_ENV=development`) con **«Simular correo»** y los casos de ejemplo, que siguen usando las pruebas de Playwright |
+| Casos de demostración en la portada | Se retiran de la interfaz: en desarrollo, la bandeja tiene «Cargar 25/50 correos de demostración»; los casos de ejemplo siguen en el catálogo de la API para las pruebas |
 | «Registrar solicitud» como acción principal | Acción secundaria: «Registrar solicitud recibida por otro canal» (`/solicitudes/nueva` se mantiene) |
 | — | `/correos/[id]`: correo, propuesta del modelo y del clasificador, confirmar o descartar |
 | — | Botón «Verificar identidad» en el expediente; bandeja de salida con «Enviar» |
 
-Se aplican las pautas de interfaz de `jakubkrehel-skills` (layout, accesibilidad, textos, colores). Las pruebas de Playwright cargan los casos de ejemplo desde `/demostracion`; una prueba nueva recorre el flujo de correo completo.
+Se aplican las pautas de interfaz de `jakubkrehel-skills` (layout, accesibilidad, textos, colores). Las pruebas de Playwright crean los casos de ejemplo por la API y dejan los correos en la carpeta del buzón; una prueba nueva recorre el flujo de correo completo.
 
 ## 6e — Generador de la demo y evaluación
 

@@ -1,17 +1,13 @@
 import { expect, test } from "@playwright/test";
 
+import { deliverMail } from "./helpers";
+
 // Flujo de correo contra la API real con Ollama apagado: el agente manda el correo a triaje y una persona sigue.
 test("un correo llega a triaje, una persona lo registra, verifica la identidad, decide y la respuesta queda por enviar", async ({ page }) => {
-  await page.goto("/demostracion");
-  const simulator = page.getByTestId("simular-correo");
-  await simulator.getByRole("button", { name: "Acceso claro" }).click();
-  await simulator.getByLabel("Asunto").fill(`Solicitud de acceso ${Date.now()}`);
-  await simulator.getByRole("button", { name: "Dejar en el buzón" }).click();
-  await expect(simulator.getByRole("status")).toContainText("Correo en la cola");
-  await simulator.getByRole("button", { name: "Revisar buzón ahora" }).click();
-  await expect(simulator.getByRole("status")).toContainText("El agente analizó 1 correo");
-
+  deliverMail(`Solicitud de acceso ${Date.now()}`, "Hola, solicito acceso a todos mis datos personales que tienen registrados.");
   await page.goto("/");
+  await page.getByRole("button", { name: "Revisar buzón" }).click();
+  await expect(page.getByText(/Buzón revisado: 1 nuevos, 1 analizados/)).toBeVisible();
   await page.getByTestId("pestana-triaje").click();
   const subject = page.getByTestId("bandeja-solicitudes").getByRole("link", { name: /Solicitud de acceso/ }).first();
   await subject.click();
@@ -54,9 +50,11 @@ test("un correo llega a triaje, una persona lo registra, verifica la identidad, 
   await expect(page.getByRole("button", { name: "Enviar correo" })).toBeDisabled();
 });
 
-test("en la bandeja la portada ya no muestra los casos de demostración", async ({ page }) => {
+test("la portada es la bandeja y no hay pantalla de demostración", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1, name: "Bandeja de solicitudes" })).toBeVisible();
-  await expect(page.getByTestId("demo-acceso-con-terceros")).toHaveCount(0);
-  await expect(page.getByRole("navigation", { name: "Navegación principal" }).getByRole("link", { name: "Demostración" })).toBeVisible();
+  const nav = page.getByRole("navigation", { name: "Navegación principal" });
+  await expect(nav.getByRole("link", { name: "Demostración" })).toHaveCount(0);
+  await page.goto("/demostracion");
+  await expect(page.getByRole("heading", { name: "Página no encontrada" })).toBeVisible();
 });
