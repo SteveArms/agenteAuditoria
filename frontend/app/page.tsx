@@ -17,7 +17,7 @@ import { deadlineHint, formatInstant } from "@/lib/time";
 
 const REFRESH_MS = 10_000;
 const SYNC_BATCH = 10;
-const DEMO_COUNT = 50;
+const DEMO_COUNTS = [25, 50] as const;
 
 const total = (counts: Record<string, number>) => Object.values(counts).reduce((sum, value) => sum + value, 0);
 
@@ -177,10 +177,10 @@ export default function InboxPage() {
     }
   }
 
-  async function loadDemo() {
+  async function loadDemo(count: number) {
     setSyncError(undefined);
     try {
-      await api.loadDemoMail(DEMO_COUNT);
+      await api.loadDemoMail(count);
       setSelected("todos");
       reloadAll();
       await sync();
@@ -209,9 +209,11 @@ export default function InboxPage() {
         <div className="stack header-actions">
           <div className="row">
             <Link href="/solicitudes/nueva">Registrar solicitud recibida por otro canal</Link>
-            {development && (
-              <button type="button" onClick={() => void loadDemo()} disabled={syncing}>Cargar {DEMO_COUNT} correos de demostración</button>
-            )}
+            {development && DEMO_COUNTS.map((count) => (
+              <button key={count} type="button" onClick={() => void loadDemo(count)} disabled={syncing}>
+                Cargar {count} correos de demostración
+              </button>
+            ))}
             {syncing
               ? <button type="button" onClick={() => { stopRequested.current = true; }}>Detener</button>
               : <button type="button" className="primary" onClick={() => void sync()}><Icon name="archive" /> Revisar buzón</button>}

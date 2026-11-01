@@ -168,6 +168,8 @@ it("en desarrollo, cargar correos de demostración empieza el análisis sin otro
   await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Buzón revisado: 0 nuevos, 47 analizados, 0 en cola."));
   expect(mocks.loadDemoMail).toHaveBeenCalledWith(50);
   expect(mocks.syncMail).toHaveBeenCalledOnce();
+  await userEvent.click(screen.getByRole("button", { name: "Cargar 25 correos de demostración" }));
+  await waitFor(() => expect(mocks.loadDemoMail).toHaveBeenLastCalledWith(25));
 });
 
 it("cada correo muestra su estado al lado: en cola, analizando o en triaje", async () => {

@@ -68,7 +68,9 @@ python -m dsar.services.intake_eval --dataset mail/esperado.json
 python -m dsar.services.intake_eval --dataset tests/fixtures/intake-eval-holdout.json
 ```
 
-En la interfaz: la portada es la bandeja de solicitudes; «Revisar buzón» descarga el buzón y analiza la cola por lotes de 10 hasta vaciarla (se puede detener). En desarrollo, «Cargar 50 correos de demostración» encola correos del generador sin usar la consola. En desarrollo, `/demostracion` deja correos sintéticos en la cola.
+En la interfaz: la portada es la bandeja de solicitudes; «Revisar buzón» descarga el buzón y analiza la cola por lotes de 10 hasta vaciarla (se puede detener). En desarrollo, «Cargar 25 / 50 correos de demostración» encola correos del generador sin usar la consola y empieza el análisis.
+
+**Los datos persisten** entre reinicios (SQLite en `backend/data/dsar.sqlite3`), como en un sistema real: la evidencia no se pierde al apagar el servidor. Para una demo desde cero, detén la API y borra `backend/data/dsar.sqlite3` y `backend/mail/`. En desarrollo, `/demostracion` deja correos sintéticos en la cola.
 
 ## Mediciones (2026-10-31, `qwen2.5:3b` en CPU)
 
