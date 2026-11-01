@@ -78,6 +78,7 @@ def test_routes_match_the_documented_table_and_none_executes():
 def test_health_catalog_and_skill(client):
     health = client.get("/api/sistema/salud").json()
     assert health["status"] == "ok" and health["rag"]["method"] == "bm25"
+    assert health["mail"] == {"source": "folder", "send_enabled": False}
     now = datetime.fromisoformat(health["now"])
     assert now.utcoffset() == timedelta(0)  # la API siempre habla en UTC; el navegador lo convierte a su zona
     catalog = client.get("/api/catalogo").json()

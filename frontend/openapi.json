@@ -265,7 +265,7 @@
               "anyOf": [
                 {
                   "type": "string",
-                  "pattern": "^DSAR-(API|MCP)-[0-9A-F]{12}$"
+                  "pattern": "^DSAR-(API|MCP|EMAIL)-[0-9A-F]{12}$"
                 },
                 {
                   "type": "null"
@@ -470,11 +470,11 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "^DSAR-(API|MCP)-[0-9A-F]{12}$",
-              "description": "DSAR-API-XXXXXXXXXXXX o DSAR-MCP-XXXXXXXXXXXX",
+              "pattern": "^DSAR-(API|MCP|EMAIL)-[0-9A-F]{12}$",
+              "description": "DSAR-{API|MCP|EMAIL}-XXXXXXXXXXXX",
               "title": "Case Id"
             },
-            "description": "DSAR-API-XXXXXXXXXXXX o DSAR-MCP-XXXXXXXXXXXX"
+            "description": "DSAR-{API|MCP|EMAIL}-XXXXXXXXXXXX"
           }
         ],
         "responses": {
@@ -545,11 +545,11 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "^DSAR-(API|MCP)-[0-9A-F]{12}$",
-              "description": "DSAR-API-XXXXXXXXXXXX o DSAR-MCP-XXXXXXXXXXXX",
+              "pattern": "^DSAR-(API|MCP|EMAIL)-[0-9A-F]{12}$",
+              "description": "DSAR-{API|MCP|EMAIL}-XXXXXXXXXXXX",
               "title": "Case Id"
             },
-            "description": "DSAR-API-XXXXXXXXXXXX o DSAR-MCP-XXXXXXXXXXXX"
+            "description": "DSAR-{API|MCP|EMAIL}-XXXXXXXXXXXX"
           }
         ],
         "responses": {
@@ -563,6 +563,91 @@
                     "$ref": "#/components/schemas/AppliedControl"
                   },
                   "title": "Response Case Controls Api Casos  Case Id  Controles Get"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        }
+      }
+    },
+    "/api/casos/{case_id}/identidad": {
+      "post": {
+        "tags": [
+          "casos"
+        ],
+        "summary": "Verify Identity",
+        "operationId": "verify_identity_api_casos__case_id__identidad_post",
+        "parameters": [
+          {
+            "name": "case_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^DSAR-(API|MCP|EMAIL)-[0-9A-F]{12}$",
+              "description": "DSAR-{API|MCP|EMAIL}-XXXXXXXXXXXX",
+              "title": "Case Id"
+            },
+            "description": "DSAR-{API|MCP|EMAIL}-XXXXXXXXXXXX"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IdentityVerificationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaseCreated"
                 }
               }
             }
@@ -624,11 +709,11 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "^DSAR-(API|MCP)-[0-9A-F]{12}$",
-              "description": "DSAR-API-XXXXXXXXXXXX o DSAR-MCP-XXXXXXXXXXXX",
+              "pattern": "^DSAR-(API|MCP|EMAIL)-[0-9A-F]{12}$",
+              "description": "DSAR-{API|MCP|EMAIL}-XXXXXXXXXXXX",
               "title": "Case Id"
             },
-            "description": "DSAR-API-XXXXXXXXXXXX o DSAR-MCP-XXXXXXXXXXXX"
+            "description": "DSAR-{API|MCP|EMAIL}-XXXXXXXXXXXX"
           }
         ],
         "requestBody": {
@@ -709,11 +794,11 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "^DSAR-(API|MCP)-[0-9A-F]{12}$",
-              "description": "DSAR-API-XXXXXXXXXXXX o DSAR-MCP-XXXXXXXXXXXX",
+              "pattern": "^DSAR-(API|MCP|EMAIL)-[0-9A-F]{12}$",
+              "description": "DSAR-{API|MCP|EMAIL}-XXXXXXXXXXXX",
               "title": "Case Id"
             },
-            "description": "DSAR-API-XXXXXXXXXXXX o DSAR-MCP-XXXXXXXXXXXX"
+            "description": "DSAR-{API|MCP|EMAIL}-XXXXXXXXXXXX"
           }
         ],
         "requestBody": {
@@ -794,11 +879,11 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "^DSAR-(API|MCP)-[0-9A-F]{12}$",
-              "description": "DSAR-API-XXXXXXXXXXXX o DSAR-MCP-XXXXXXXXXXXX",
+              "pattern": "^DSAR-(API|MCP|EMAIL)-[0-9A-F]{12}$",
+              "description": "DSAR-{API|MCP|EMAIL}-XXXXXXXXXXXX",
               "title": "Case Id"
             },
-            "description": "DSAR-API-XXXXXXXXXXXX o DSAR-MCP-XXXXXXXXXXXX"
+            "description": "DSAR-{API|MCP|EMAIL}-XXXXXXXXXXXX"
           }
         ],
         "requestBody": {
@@ -879,11 +964,11 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "^DSAR-(API|MCP)-[0-9A-F]{12}$",
-              "description": "DSAR-API-XXXXXXXXXXXX o DSAR-MCP-XXXXXXXXXXXX",
+              "pattern": "^DSAR-(API|MCP|EMAIL)-[0-9A-F]{12}$",
+              "description": "DSAR-{API|MCP|EMAIL}-XXXXXXXXXXXX",
               "title": "Case Id"
             },
-            "description": "DSAR-API-XXXXXXXXXXXX o DSAR-MCP-XXXXXXXXXXXX"
+            "description": "DSAR-{API|MCP|EMAIL}-XXXXXXXXXXXX"
           }
         ],
         "requestBody": {
@@ -964,11 +1049,11 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "^DSAR-(API|MCP)-[0-9A-F]{12}$",
-              "description": "DSAR-API-XXXXXXXXXXXX o DSAR-MCP-XXXXXXXXXXXX",
+              "pattern": "^DSAR-(API|MCP|EMAIL)-[0-9A-F]{12}$",
+              "description": "DSAR-{API|MCP|EMAIL}-XXXXXXXXXXXX",
               "title": "Case Id"
             },
-            "description": "DSAR-API-XXXXXXXXXXXX o DSAR-MCP-XXXXXXXXXXXX"
+            "description": "DSAR-{API|MCP|EMAIL}-XXXXXXXXXXXX"
           },
           {
             "name": "derecho",
@@ -1074,11 +1159,11 @@
             "required": true,
             "schema": {
               "type": "string",
-              "pattern": "^DSAR-(API|MCP)-[0-9A-F]{12}$",
-              "description": "DSAR-API-XXXXXXXXXXXX o DSAR-MCP-XXXXXXXXXXXX",
+              "pattern": "^DSAR-(API|MCP|EMAIL)-[0-9A-F]{12}$",
+              "description": "DSAR-{API|MCP|EMAIL}-XXXXXXXXXXXX",
               "title": "Case Id"
             },
-            "description": "DSAR-API-XXXXXXXXXXXX o DSAR-MCP-XXXXXXXXXXXX"
+            "description": "DSAR-{API|MCP|EMAIL}-XXXXXXXXXXXX"
           }
         ],
         "requestBody": {
@@ -1098,6 +1183,1039 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ExportResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        }
+      }
+    },
+    "/api/correos": {
+      "get": {
+        "tags": [
+          "correos"
+        ],
+        "summary": "List Inbound",
+        "operationId": "list_inbound_api_correos_get",
+        "parameters": [
+          {
+            "name": "estado",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "recibido",
+                    "en_analisis",
+                    "registrado",
+                    "triaje",
+                    "descartado",
+                    "asociado"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Estado"
+            }
+          },
+          {
+            "name": "caso",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 30
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Caso"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/InboundRow"
+                  },
+                  "title": "Response List Inbound Api Correos Get"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        }
+      }
+    },
+    "/api/correos/resumen": {
+      "get": {
+        "tags": [
+          "correos"
+        ],
+        "summary": "Summary",
+        "operationId": "summary_api_correos_resumen_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailSummary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Bad Gateway",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/correos/sincronizar": {
+      "post": {
+        "tags": [
+          "correos"
+        ],
+        "summary": "Synchronize",
+        "operationId": "synchronize_api_correos_sincronizar_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MailSync"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailSyncResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Bad Gateway",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/correos/simular": {
+      "post": {
+        "tags": [
+          "correos"
+        ],
+        "summary": "Simulate",
+        "operationId": "simulate_api_correos_simular_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MailSimulation"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MailSimulationResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Bad Gateway",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/correos/{inbound_id}": {
+      "get": {
+        "tags": [
+          "correos"
+        ],
+        "summary": "Get Inbound",
+        "operationId": "get_inbound_api_correos__inbound_id__get",
+        "parameters": [
+          {
+            "name": "inbound_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Inbound Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InboundMessage"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        }
+      }
+    },
+    "/api/correos/{inbound_id}/confirmar": {
+      "post": {
+        "tags": [
+          "correos"
+        ],
+        "summary": "Confirm",
+        "operationId": "confirm_api_correos__inbound_id__confirmar_post",
+        "parameters": [
+          {
+            "name": "inbound_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Inbound Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TriageConfirm"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InboundMessage"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        }
+      }
+    },
+    "/api/correos/{inbound_id}/descartar": {
+      "post": {
+        "tags": [
+          "correos"
+        ],
+        "summary": "Discard",
+        "operationId": "discard_api_correos__inbound_id__descartar_post",
+        "parameters": [
+          {
+            "name": "inbound_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Inbound Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TriageDiscard"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InboundMessage"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        }
+      }
+    },
+    "/api/salida": {
+      "get": {
+        "tags": [
+          "salida"
+        ],
+        "summary": "List Outbox",
+        "operationId": "list_outbox_api_salida_get",
+        "parameters": [
+          {
+            "name": "estado",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 20
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Estado"
+            }
+          },
+          {
+            "name": "caso",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 30
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Caso"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/OutboxItem"
+                  },
+                  "title": "Response List Outbox Api Salida Get"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "salida"
+        ],
+        "summary": "Prepare",
+        "operationId": "prepare_api_salida_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OutboxCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutboxItem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        }
+      }
+    },
+    "/api/salida/{outbox_id}": {
+      "get": {
+        "tags": [
+          "salida"
+        ],
+        "summary": "Get Outbox",
+        "operationId": "get_outbox_api_salida__outbox_id__get",
+        "parameters": [
+          {
+            "name": "outbox_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Outbox Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutboxItem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "salida"
+        ],
+        "summary": "Edit",
+        "operationId": "edit_api_salida__outbox_id__put",
+        "parameters": [
+          {
+            "name": "outbox_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Outbox Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OutboxEdit"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutboxItem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        }
+      }
+    },
+    "/api/salida/{outbox_id}/enviar": {
+      "post": {
+        "tags": [
+          "salida"
+        ],
+        "summary": "Send",
+        "operationId": "send_api_salida__outbox_id__enviar_post",
+        "parameters": [
+          {
+            "name": "outbox_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Outbox Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OutboxSend"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutboxItem"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        }
+      }
+    },
+    "/api/salida/{outbox_id}/descartar": {
+      "post": {
+        "tags": [
+          "salida"
+        ],
+        "summary": "Discard",
+        "operationId": "discard_api_salida__outbox_id__descartar_post",
+        "parameters": [
+          {
+            "name": "outbox_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Outbox Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TriageDiscard"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutboxItem"
                 }
               }
             }
@@ -1864,6 +2982,16 @@
             "type": "boolean",
             "title": "Open",
             "default": true
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "API",
+              "MCP",
+              "EMAIL"
+            ],
+            "title": "Origin",
+            "default": "API"
           }
         },
         "type": "object",
@@ -2902,6 +4030,9 @@
             "type": "string",
             "title": "Now"
           },
+          "mail": {
+            "$ref": "#/components/schemas/MailStatus"
+          },
           "rag": {
             "$ref": "#/components/schemas/RagStatus"
           }
@@ -2912,6 +4043,7 @@
           "version",
           "environment",
           "now",
+          "mail",
           "rag"
         ],
         "title": "HealthResponse"
@@ -3042,6 +4174,272 @@
         ],
         "title": "IdentityIn"
       },
+      "IdentityVerificationRequest": {
+        "properties": {
+          "reviewer": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Reviewer"
+          },
+          "method": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Method"
+          },
+          "reference": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Reference",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reviewer",
+          "method"
+        ],
+        "title": "IdentityVerificationRequest"
+      },
+      "InboundMessage": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "message_id": {
+            "type": "string",
+            "title": "Message Id"
+          },
+          "sender": {
+            "type": "string",
+            "title": "Sender"
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "received_at": {
+            "type": "string",
+            "title": "Received At"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "recibido",
+              "en_analisis",
+              "registrado",
+              "triaje",
+              "descartado",
+              "asociado"
+            ],
+            "title": "Status"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "case_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Case Id"
+          },
+          "attempts": {
+            "type": "integer",
+            "title": "Attempts"
+          },
+          "analysis_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Analysis S"
+          },
+          "decided_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided By"
+          },
+          "updated_at": {
+            "type": "string",
+            "title": "Updated At"
+          },
+          "body": {
+            "type": "string",
+            "title": "Body"
+          },
+          "in_reply_to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "In Reply To"
+          },
+          "attachments": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Attachments"
+          },
+          "proposal": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proposal"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "message_id",
+          "sender",
+          "subject",
+          "received_at",
+          "status",
+          "attempts",
+          "updated_at",
+          "body",
+          "attachments"
+        ],
+        "title": "InboundMessage"
+      },
+      "InboundRow": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "message_id": {
+            "type": "string",
+            "title": "Message Id"
+          },
+          "sender": {
+            "type": "string",
+            "title": "Sender"
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "received_at": {
+            "type": "string",
+            "title": "Received At"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "recibido",
+              "en_analisis",
+              "registrado",
+              "triaje",
+              "descartado",
+              "asociado"
+            ],
+            "title": "Status"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "case_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Case Id"
+          },
+          "attempts": {
+            "type": "integer",
+            "title": "Attempts"
+          },
+          "analysis_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Analysis S"
+          },
+          "decided_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided By"
+          },
+          "updated_at": {
+            "type": "string",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "message_id",
+          "sender",
+          "subject",
+          "received_at",
+          "status",
+          "attempts",
+          "updated_at"
+        ],
+        "title": "InboundRow"
+      },
       "LlmCall": {
         "properties": {
           "provider": {
@@ -3125,6 +4523,156 @@
           "at"
         ],
         "title": "LlmCall"
+      },
+      "MailSimulation": {
+        "properties": {
+          "sender": {
+            "type": "string",
+            "maxLength": 254,
+            "minLength": 3,
+            "title": "Sender",
+            "default": "titular.demo@example.test"
+          },
+          "subject": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Subject",
+            "default": "Solicitud de derechos"
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Body"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "body"
+        ],
+        "title": "MailSimulation"
+      },
+      "MailSimulationResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "pending": {
+            "type": "integer",
+            "title": "Pending"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "pending"
+        ],
+        "title": "MailSimulationResponse"
+      },
+      "MailStatus": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "folder",
+              "imap"
+            ],
+            "title": "Source"
+          },
+          "send_enabled": {
+            "type": "boolean",
+            "title": "Send Enabled"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source",
+          "send_enabled"
+        ],
+        "title": "MailStatus"
+      },
+      "MailSummary": {
+        "properties": {
+          "recibido": {
+            "type": "integer",
+            "title": "Recibido"
+          },
+          "en_analisis": {
+            "type": "integer",
+            "title": "En Analisis"
+          },
+          "registrado": {
+            "type": "integer",
+            "title": "Registrado"
+          },
+          "triaje": {
+            "type": "integer",
+            "title": "Triaje"
+          },
+          "descartado": {
+            "type": "integer",
+            "title": "Descartado"
+          },
+          "asociado": {
+            "type": "integer",
+            "title": "Asociado"
+          }
+        },
+        "type": "object",
+        "required": [
+          "recibido",
+          "en_analisis",
+          "registrado",
+          "triaje",
+          "descartado",
+          "asociado"
+        ],
+        "title": "MailSummary"
+      },
+      "MailSync": {
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "maximum": 200.0,
+            "minimum": 1.0,
+            "title": "Limit",
+            "default": 10
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "MailSync"
+      },
+      "MailSyncResponse": {
+        "properties": {
+          "fetched": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Fetched"
+          },
+          "processed": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Processed"
+          },
+          "pending": {
+            "type": "integer",
+            "title": "Pending"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fetched",
+          "processed",
+          "pending"
+        ],
+        "title": "MailSyncResponse"
       },
       "ModelsResponse": {
         "properties": {
@@ -3258,6 +4806,237 @@
           "policy"
         ],
         "title": "OrgPolicyUpdate"
+      },
+      "OutboxCreate": {
+        "properties": {
+          "case_id": {
+            "type": "string",
+            "pattern": "^DSAR-(API|MCP|EMAIL)-[0-9A-F]{12}$",
+            "title": "Case Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "identidad",
+              "subsanacion",
+              "respuesta"
+            ],
+            "title": "Kind"
+          },
+          "to_address": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 254
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Address"
+          },
+          "missing": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Missing"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "case_id",
+          "kind"
+        ],
+        "title": "OutboxCreate"
+      },
+      "OutboxEdit": {
+        "properties": {
+          "reviewer": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Reviewer"
+          },
+          "subject": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Subject"
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 20000,
+            "minLength": 1,
+            "title": "Body"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reviewer",
+          "subject",
+          "body"
+        ],
+        "title": "OutboxEdit"
+      },
+      "OutboxItem": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "case_id": {
+            "type": "string",
+            "title": "Case Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "identidad",
+              "subsanacion",
+              "respuesta"
+            ],
+            "title": "Kind"
+          },
+          "to_address": {
+            "type": "string",
+            "title": "To Address"
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "body": {
+            "type": "string",
+            "title": "Body"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "borrador",
+              "enviado",
+              "descartado"
+            ],
+            "title": "Status"
+          },
+          "in_reply_to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "In Reply To"
+          },
+          "message_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message Id"
+          },
+          "sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sha256"
+          },
+          "decided_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided By"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "sent_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sent At"
+          },
+          "created_at": {
+            "type": "string",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "title": "Updated At"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "case_id",
+          "kind",
+          "to_address",
+          "subject",
+          "body",
+          "status",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "OutboxItem"
+      },
+      "OutboxSend": {
+        "properties": {
+          "reviewer": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Reviewer"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reviewer"
+        ],
+        "title": "OutboxSend"
       },
       "ProfileOption": {
         "properties": {
@@ -3791,6 +5570,70 @@
           "human_only"
         ],
         "title": "StateOption"
+      },
+      "TriageConfirm": {
+        "properties": {
+          "reviewer": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Reviewer"
+          },
+          "request_types": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "information",
+                "access",
+                "portability",
+                "rectification",
+                "erasure",
+                "objection"
+              ]
+            },
+            "type": "array",
+            "maxItems": 6,
+            "minItems": 1,
+            "title": "Request Types"
+          },
+          "subject_email": {
+            "type": "string",
+            "maxLength": 254,
+            "minLength": 3,
+            "title": "Subject Email"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reviewer",
+          "request_types",
+          "subject_email"
+        ],
+        "title": "TriageConfirm"
+      },
+      "TriageDiscard": {
+        "properties": {
+          "reviewer": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Reviewer"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Reason"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reviewer",
+          "reason"
+        ],
+        "title": "TriageDiscard"
       },
       "WarningsRequest": {
         "properties": {

@@ -197,10 +197,11 @@ def get(ctx: ServiceContext, inbound_id: int) -> dict[str, Any]:
     return item
 
 
-def list_inbound(ctx: ServiceContext, status: str | None = None) -> list[dict[str, Any]]:
+def list_inbound(ctx: ServiceContext, status: str | None = None, case_id: str | None = None) -> list[dict[str, Any]]:
     if status is not None and status not in STATES:
         raise CaseInputError(f"Estado de correo desconocido: {status}")
-    return [{key: item[key] for key in LIST_FIELDS} for item in ctx.repository.list_inbound(status)]
+    rows = ctx.repository.list_inbound(status, case_id=case_id)
+    return [{key: item[key] for key in LIST_FIELDS} for item in rows]
 
 
 def summary(ctx: ServiceContext) -> dict[str, int]:

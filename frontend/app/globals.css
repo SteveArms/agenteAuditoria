@@ -192,6 +192,13 @@ th { font-size: 0.8125rem; color: var(--muted); font-weight: 600; }
 .timeline { list-style: none; padding: 0; margin: 0; border-left: 2px solid var(--line); }
 .timeline li { padding: 0 0 0.7rem 1rem; position: relative; }
 .timeline li::before { content: ""; position: absolute; left: -7px; top: 0.45rem; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); }
+/* Bandeja de solicitudes: resumen de plazos y filtros por lo que espera a una persona. */
+.stat-row { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); margin: 0; }
+.stat { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem 1.25rem; box-shadow: var(--shadow-sm); }
+.stat dt { font-size: 0.8125rem; font-weight: 600; color: var(--muted); }
+.stat dd { margin: 0.25rem 0 0; font-size: 1.75rem; line-height: 1.2; font-weight: 650; font-variant-numeric: tabular-nums; }
+button[aria-pressed="true"] { background: var(--ok-bg); border-color: var(--accent); color: var(--accent-strong); }
+.mail-body { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; max-width: 70ch; padding: 1rem; border-radius: var(--radius-field); background: var(--surface-sunken); border: 1px solid var(--line); }
 .tabs { display: flex; gap: 0.3rem; border-bottom: 1px solid var(--line); margin-bottom: 0.6rem; }
 .tabs button { border-radius: var(--radius) var(--radius) 0 0; border-bottom: none; }
 .tabs button[aria-selected="true"] { background: var(--ok-bg); border-color: var(--accent); }

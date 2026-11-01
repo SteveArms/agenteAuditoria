@@ -34,6 +34,7 @@ def health(ctx: ServiceContext) -> dict[str, Any]:
     reason = fallback_reason() if ctx.rag_method == "auto" else f"metodo fijado: {ctx.rag_method}"
     return {"status": "ok", "version": __version__, "environment": ctx.settings.environment,
             "now": ctx.now().isoformat(),
+            "mail": {"source": ctx.settings.mail.source, "send_enabled": ctx.settings.mail.send_enabled},
             "rag": {"method": "hybrid" if reason is None else "bm25", "fallback_reason": reason}}
 
 

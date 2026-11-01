@@ -16,6 +16,7 @@ const child = spawn(backendPython(), ["-m", "uvicorn", "dsar.api.main:app", "--h
     DSAR_DB_PATH: join(data, "dsar.sqlite3"),
     DSAR_HANDOFF_DIR: join(data, "handoffs"),
     DSAR_EXPORT_DIR: join(data, "exports"),
+    DSAR_MAIL_INBOX_DIR: join(data, "entrada"),
     DSAR_ENV: "development",
     // Ollama apagado a propósito: las pruebas usan el modo guiado.
     OLLAMA_URL: "http://127.0.0.1:9",

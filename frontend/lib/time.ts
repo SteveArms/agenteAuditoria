@@ -14,7 +14,7 @@ export function formatInstant(value: string | null | undefined, timeZone?: strin
   const zone = new Intl.DateTimeFormat("en", { timeZoneName: "shortOffset", timeZone }).formatToParts(date)
     .find((part) => part.type === "timeZoneName")?.value ?? "";
   const offset = zone.replace("GMT", "UTC").replace("-", "−");
-  return `${text} (${offset === "UTC" ? "UTC±0" : offset})`;
+  return `${text} (${offset === "UTC" || offset === "UTC+0" ? "UTC±0" : offset})`;
 }
 
 /** Fecha AAAA-MM-DD que corresponde a un instante en la zona del navegador (o en `timeZone`). */

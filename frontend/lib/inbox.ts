@@ -1,0 +1,50 @@
+// Agrupa lo que devuelve la API en las pestañas de la bandeja. Solo presenta: los estados los decide el motor.
+import type { CaseRow, InboundRow, OutboxItem } from "./api";
+import { daysBetween } from "./time";
+
+export type TabId = "triaje" | "identidad" | "decision" | "enviar" | "analisis" | "cerradas";
+
+export const TABS: { id: TabId; label: string; empty: string }[] = [
+  { id: "triaje", label: "Triaje", empty: "Ningún correo espera una revisión manual." },
+  { id: "identidad", label: "Identidad", empty: "Ninguna solicitud espera la verificación de identidad." },
+  { id: "decision", label: "Decisión", empty: "Ningún expediente espera una decisión." },
+  { id: "enviar", label: "Por enviar", empty: "No hay correos listos para enviar." },
+  { id: "analisis", label: "En análisis", empty: "No hay correos en la cola del agente." },
+  { id: "cerradas", label: "Cerradas", empty: "Todavía no hay expedientes cerrados." },
+];
+
+export const TAB_BY_ID = Object.fromEntries(TABS.map((tab) => [tab.id, tab])) as Record<TabId, (typeof TABS)[number]>;
+
+const DECISION_STATES = new Set(["REVIEW", "APPROVAL_REQUIRED", "ON_HOLD"]);
+export const DUE_SOON_DAYS = 3;
+
+export interface Inbox {
+  triaje: InboundRow[];
+  identidad: CaseRow[];
+  decision: CaseRow[];
+  enviar: OutboxItem[];
+  analisis: InboundRow[];
+  cerradas: CaseRow[];
+}
+
+export function groupInbox(cases: CaseRow[], inbound: InboundRow[], outbox: OutboxItem[]): Inbox {
+  return {
+    triaje: inbound.filter((item) => item.status === "triaje"),
+    identidad: cases.filter((row) => row.open && row.status === "IDENTITY_PENDING"),
+    decision: cases.filter((row) => row.open && DECISION_STATES.has(row.status)),
+    enviar: outbox.filter((item) => item.status === "borrador"),
+    analisis: inbound.filter((item) => item.status === "recibido" || item.status === "en_analisis"),
+    cerradas: cases.filter((row) => !row.open),
+  };
+}
+
+/** Pestaña inicial: la primera con trabajo para una persona, en orden de urgencia. */
+export function firstTab(inbox: Inbox): TabId {
+  return TABS.find((tab) => inbox[tab.id].length > 0)?.id ?? "decision";
+}
+
+export function deadlineCounts(cases: CaseRow[], todayLocal: string): { overdue: number; dueSoon: number } {
+  const open = cases.filter((row) => row.open).map((row) => daysBetween(todayLocal, row.deadline_at));
+  return { overdue: open.filter((days) => days < 0).length,
+           dueSoon: open.filter((days) => days >= 0 && days <= DUE_SOON_DAYS).length };
+}

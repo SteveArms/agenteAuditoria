@@ -176,6 +176,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/casos/{case_id}/identidad": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verify Identity */
+        post: operations["verify_identity_api_casos__case_id__identidad_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/casos/{case_id}/borrador": {
         parameters: {
             query?: never;
@@ -272,6 +289,195 @@ export interface paths {
         put?: never;
         /** Export Case */
         post: operations["export_case_api_casos__case_id__exportar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/correos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Inbound */
+        get: operations["list_inbound_api_correos_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/correos/resumen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Summary */
+        get: operations["summary_api_correos_resumen_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/correos/sincronizar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Synchronize */
+        post: operations["synchronize_api_correos_sincronizar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/correos/simular": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Simulate */
+        post: operations["simulate_api_correos_simular_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/correos/{inbound_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Inbound */
+        get: operations["get_inbound_api_correos__inbound_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/correos/{inbound_id}/confirmar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm */
+        post: operations["confirm_api_correos__inbound_id__confirmar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/correos/{inbound_id}/descartar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Discard */
+        post: operations["discard_api_correos__inbound_id__descartar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/salida": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Outbox */
+        get: operations["list_outbox_api_salida_get"];
+        put?: never;
+        /** Prepare */
+        post: operations["prepare_api_salida_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/salida/{outbox_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Outbox */
+        get: operations["get_outbox_api_salida__outbox_id__get"];
+        /** Edit */
+        put: operations["edit_api_salida__outbox_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/salida/{outbox_id}/enviar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send */
+        post: operations["send_api_salida__outbox_id__enviar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/salida/{outbox_id}/descartar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Discard */
+        post: operations["discard_api_salida__outbox_id__descartar_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -499,6 +705,12 @@ export interface components {
              * @default true
              */
             open: boolean;
+            /**
+             * Origin
+             * @default API
+             * @enum {string}
+             */
+            origin: "API" | "MCP" | "EMAIL";
         };
         /** CatalogResponse */
         CatalogResponse: {
@@ -827,6 +1039,7 @@ export interface components {
             environment: string;
             /** Now */
             now: string;
+            mail: components["schemas"]["MailStatus"];
             rag: components["schemas"]["RagStatus"];
         };
         /** HistoryTurn */
@@ -886,6 +1099,90 @@ export interface components {
              */
             reference: string;
         };
+        /** IdentityVerificationRequest */
+        IdentityVerificationRequest: {
+            /** Reviewer */
+            reviewer: string;
+            /** Method */
+            method: string;
+            /**
+             * Reference
+             * @default
+             */
+            reference: string;
+        };
+        /** InboundMessage */
+        InboundMessage: {
+            /** Id */
+            id: number;
+            /** Message Id */
+            message_id: string;
+            /** Sender */
+            sender: string;
+            /** Subject */
+            subject: string;
+            /** Received At */
+            received_at: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "recibido" | "en_analisis" | "registrado" | "triaje" | "descartado" | "asociado";
+            /** Reason */
+            reason?: string | null;
+            /** Case Id */
+            case_id?: string | null;
+            /** Attempts */
+            attempts: number;
+            /** Analysis S */
+            analysis_s?: number | null;
+            /** Decided By */
+            decided_by?: string | null;
+            /** Updated At */
+            updated_at: string;
+            /** Body */
+            body: string;
+            /** In Reply To */
+            in_reply_to?: string | null;
+            /** Attachments */
+            attachments: {
+                [key: string]: unknown;
+            }[];
+            /** Proposal */
+            proposal?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /** InboundRow */
+        InboundRow: {
+            /** Id */
+            id: number;
+            /** Message Id */
+            message_id: string;
+            /** Sender */
+            sender: string;
+            /** Subject */
+            subject: string;
+            /** Received At */
+            received_at: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "recibido" | "en_analisis" | "registrado" | "triaje" | "descartado" | "asociado";
+            /** Reason */
+            reason?: string | null;
+            /** Case Id */
+            case_id?: string | null;
+            /** Attempts */
+            attempts: number;
+            /** Analysis S */
+            analysis_s?: number | null;
+            /** Decided By */
+            decided_by?: string | null;
+            /** Updated At */
+            updated_at: string;
+        };
         /** LlmCall */
         LlmCall: {
             /** Provider */
@@ -908,6 +1205,74 @@ export interface components {
             error?: string | null;
         } & {
             [key: string]: unknown;
+        };
+        /** MailSimulation */
+        MailSimulation: {
+            /**
+             * Sender
+             * @default titular.demo@example.test
+             */
+            sender: string;
+            /**
+             * Subject
+             * @default Solicitud de derechos
+             */
+            subject: string;
+            /** Body */
+            body: string;
+        };
+        /** MailSimulationResponse */
+        MailSimulationResponse: {
+            /** Status */
+            status: string;
+            /** Pending */
+            pending: number;
+        };
+        /** MailStatus */
+        MailStatus: {
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "folder" | "imap";
+            /** Send Enabled */
+            send_enabled: boolean;
+        };
+        /** MailSummary */
+        MailSummary: {
+            /** Recibido */
+            recibido: number;
+            /** En Analisis */
+            en_analisis: number;
+            /** Registrado */
+            registrado: number;
+            /** Triaje */
+            triaje: number;
+            /** Descartado */
+            descartado: number;
+            /** Asociado */
+            asociado: number;
+        };
+        /** MailSync */
+        MailSync: {
+            /**
+             * Limit
+             * @default 10
+             */
+            limit: number;
+        };
+        /** MailSyncResponse */
+        MailSyncResponse: {
+            /** Fetched */
+            fetched: {
+                [key: string]: number;
+            };
+            /** Processed */
+            processed: {
+                [key: string]: number;
+            };
+            /** Pending */
+            pending: number;
         };
         /** ModelsResponse */
         ModelsResponse: {
@@ -945,6 +1310,75 @@ export interface components {
             };
             /** Text */
             text?: string | null;
+        };
+        /** OutboxCreate */
+        OutboxCreate: {
+            /** Case Id */
+            case_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "identidad" | "subsanacion" | "respuesta";
+            /** To Address */
+            to_address?: string | null;
+            /** Missing */
+            missing?: string | null;
+        };
+        /** OutboxEdit */
+        OutboxEdit: {
+            /** Reviewer */
+            reviewer: string;
+            /** Subject */
+            subject: string;
+            /** Body */
+            body: string;
+        };
+        /** OutboxItem */
+        OutboxItem: {
+            /** Id */
+            id: number;
+            /** Case Id */
+            case_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "identidad" | "subsanacion" | "respuesta";
+            /** To Address */
+            to_address: string;
+            /** Subject */
+            subject: string;
+            /** Body */
+            body: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "borrador" | "enviado" | "descartado";
+            /** In Reply To */
+            in_reply_to?: string | null;
+            /** Message Id */
+            message_id?: string | null;
+            /** Sha256 */
+            sha256?: string | null;
+            /** Decided By */
+            decided_by?: string | null;
+            /** Reason */
+            reason?: string | null;
+            /** Sent At */
+            sent_at?: string | null;
+            /** Created At */
+            created_at: string;
+            /** Updated At */
+            updated_at: string;
+            /** Warnings */
+            warnings?: string[];
+        };
+        /** OutboxSend */
+        OutboxSend: {
+            /** Reviewer */
+            reviewer: string;
         };
         /** ProfileOption */
         ProfileOption: {
@@ -1133,6 +1567,22 @@ export interface components {
             label: string;
             /** Human Only */
             human_only: boolean;
+        };
+        /** TriageConfirm */
+        TriageConfirm: {
+            /** Reviewer */
+            reviewer: string;
+            /** Request Types */
+            request_types: ("information" | "access" | "portability" | "rectification" | "erasure" | "objection")[];
+            /** Subject Email */
+            subject_email: string;
+        };
+        /** TriageDiscard */
+        TriageDiscard: {
+            /** Reviewer */
+            reviewer: string;
+            /** Reason */
+            reason: string;
         };
         /** WarningsRequest */
         WarningsRequest: {
@@ -1516,7 +1966,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description DSAR-API-XXXXXXXXXXXX o DSAR-MCP-XXXXXXXXXXXX */
+                /** @description DSAR-{API|MCP|EMAIL}-XXXXXXXXXXXX */
                 case_id: string;
             };
             cookie?: never;
@@ -1575,7 +2025,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description DSAR-API-XXXXXXXXXXXX o DSAR-MCP-XXXXXXXXXXXX */
+                /** @description DSAR-{API|MCP|EMAIL}-XXXXXXXXXXXX */
                 case_id: string;
             };
             cookie?: never;
@@ -1629,12 +2079,75 @@ export interface operations {
             };
         };
     };
+    verify_identity_api_casos__case_id__identidad_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description DSAR-{API|MCP|EMAIL}-XXXXXXXXXXXX */
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IdentityVerificationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaseCreated"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     draft_api_casos__case_id__borrador_post: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                /** @description DSAR-API-XXXXXXXXXXXX o DSAR-MCP-XXXXXXXXXXXX */
+                /** @description DSAR-{API|MCP|EMAIL}-XXXXXXXXXXXX */
                 case_id: string;
             };
             cookie?: never;
@@ -1697,7 +2210,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description DSAR-API-XXXXXXXXXXXX o DSAR-MCP-XXXXXXXXXXXX */
+                /** @description DSAR-{API|MCP|EMAIL}-XXXXXXXXXXXX */
                 case_id: string;
             };
             cookie?: never;
@@ -1760,7 +2273,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description DSAR-API-XXXXXXXXXXXX o DSAR-MCP-XXXXXXXXXXXX */
+                /** @description DSAR-{API|MCP|EMAIL}-XXXXXXXXXXXX */
                 case_id: string;
             };
             cookie?: never;
@@ -1823,7 +2336,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description DSAR-API-XXXXXXXXXXXX o DSAR-MCP-XXXXXXXXXXXX */
+                /** @description DSAR-{API|MCP|EMAIL}-XXXXXXXXXXXX */
                 case_id: string;
             };
             cookie?: never;
@@ -1889,7 +2402,7 @@ export interface operations {
             };
             header?: never;
             path: {
-                /** @description DSAR-API-XXXXXXXXXXXX o DSAR-MCP-XXXXXXXXXXXX */
+                /** @description DSAR-{API|MCP|EMAIL}-XXXXXXXXXXXX */
                 case_id: string;
             };
             cookie?: never;
@@ -1948,7 +2461,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description DSAR-API-XXXXXXXXXXXX o DSAR-MCP-XXXXXXXXXXXX */
+                /** @description DSAR-{API|MCP|EMAIL}-XXXXXXXXXXXX */
                 case_id: string;
             };
             cookie?: never;
@@ -1966,6 +2479,786 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExportResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_inbound_api_correos_get: {
+        parameters: {
+            query?: {
+                estado?: ("recibido" | "en_analisis" | "registrado" | "triaje" | "descartado" | "asociado") | null;
+                caso?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboundRow"][];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    summary_api_correos_resumen_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailSummary"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    synchronize_api_correos_sincronizar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MailSync"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailSyncResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    simulate_api_correos_simular_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MailSimulation"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailSimulationResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_inbound_api_correos__inbound_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                inbound_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboundMessage"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    confirm_api_correos__inbound_id__confirmar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                inbound_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TriageConfirm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboundMessage"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    discard_api_correos__inbound_id__descartar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                inbound_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TriageDiscard"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboundMessage"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_outbox_api_salida_get: {
+        parameters: {
+            query?: {
+                estado?: string | null;
+                caso?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutboxItem"][];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    prepare_api_salida_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OutboxCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutboxItem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_outbox_api_salida__outbox_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                outbox_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutboxItem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    edit_api_salida__outbox_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                outbox_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OutboxEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutboxItem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    send_api_salida__outbox_id__enviar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                outbox_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OutboxSend"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutboxItem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    discard_api_salida__outbox_id__descartar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                outbox_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TriageDiscard"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutboxItem"];
                 };
             };
             /** @description Not Found */

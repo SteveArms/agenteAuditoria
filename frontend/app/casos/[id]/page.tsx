@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 
 import { AccionPropuesta } from "@/components/AccionPropuesta";
+import { CorreosDelCaso } from "@/components/CorreosDelCaso";
 import { EstadoCaso } from "@/components/EstadoCaso";
 import { FuentesRag } from "@/components/FuentesRag";
 import { Icon } from "@/components/Icon";
@@ -13,9 +14,10 @@ import { Loading, Notice } from "@/components/Notice";
 import { useCatalog } from "@/components/Providers";
 import { Remaining, TablaPlazos } from "@/components/TablaPlazos";
 import { TablaRegistros } from "@/components/TablaRegistros";
+import { VerificarIdentidad } from "@/components/VerificarIdentidad";
 import { api } from "@/lib/api";
 import { useApi } from "@/lib/hooks";
-import { identityLabel } from "@/lib/labels";
+import { identityLabel, originLabel, originOf } from "@/lib/labels";
 import { today as localToday } from "@/lib/requests";
 import { formatInstant } from "@/lib/time";
 
@@ -31,6 +33,7 @@ export default function CasePage() {
   // Cuánto falta, solo mientras el expediente espera decisión; el día es el de quien mira.
   const todayLocal = pkg.human_decision ? undefined : localToday();
   const identity = pkg.identity_verification as { status?: string; method?: string; reference?: string };
+  const origin = originOf(pkg.case_id);
   const organization = pkg.organization as { name?: string; version?: string; applied?: boolean; warnings?: string[] } | null;
 
   return (
@@ -51,6 +54,8 @@ export default function CasePage() {
         </Notice>
       )}
 
+      {pkg.status === "IDENTITY_PENDING" && <VerificarIdentidad caseId={pkg.case_id} onVerified={caseData.setData} />}
+
       {/* 2. Resumen de la solicitud y plazo. */}
       <div className="split">
         <section className="card stack" aria-labelledby="solicitud">
@@ -59,6 +64,7 @@ export default function CasePage() {
             <dt>Derechos</dt><dd>{pkg.request_types.map(rightLabel).join(" + ")}</dd>
             <dt>Perfil</dt><dd>{profileLabel(pkg.policy.policy_id as string)}</dd>
             <dt>Recibida</dt><dd className="num">{pkg.received_at}</dd>
+            <dt>Canal</dt><dd>{originLabel(origin)}</dd>
             <dt>Identidad</dt><dd>{identityLabel(identity.status ?? "")}{identity.method ? ` · ${identity.method}` : ""}</dd>
             {organization && (
               <>
@@ -90,6 +96,8 @@ export default function CasePage() {
         <h2 id="registros">Registros localizados <span className="count">{pkg.discovered_records.length}</span></h2>
         <TablaRegistros records={pkg.discovered_records} identityStatus={String(identity.status)} />
       </section>
+
+      {origin === "EMAIL" && <CorreosDelCaso key={pkg.audit_trail.length} caseId={pkg.case_id} open={!pkg.human_decision} />}
 
       {/* 4. Acciones de respuesta (propuestas, nunca ejecutadas). */}
       <section className="card stack" aria-labelledby="acciones">

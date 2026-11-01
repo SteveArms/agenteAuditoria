@@ -195,3 +195,11 @@ def test_unknown_inbound_and_state(service_ctx):
     with pytest.raises(CaseInputError):
         intake.list_inbound(service_ctx, "inventado")
     assert set(intake.summary(service_ctx)) == set(intake.STATES)
+
+
+def test_inbound_can_be_listed_by_case(service_ctx):
+    model_says(service_ctx)
+    receive(service_ctx)
+    case_id = intake.process_next(service_ctx)["case_id"]
+    receive(service_ctx, "Otro mensaje sin derechos", subject="Hola")
+    assert [row["case_id"] for row in intake.list_inbound(service_ctx, case_id=case_id)] == [case_id]

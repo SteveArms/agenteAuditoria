@@ -10,13 +10,13 @@ import { useApi } from "@/lib/hooks";
 import { Icon, type IconName } from "./Icon";
 import { useSettings } from "./Providers";
 
-const NAV: { href: string; label: string; icon: IconName }[] = [
-  { href: "/", label: "Inicio", icon: "home" },
-  { href: "/solicitudes/nueva", label: "Nueva solicitud", icon: "edit" },
+const NAV: { href: string; label: string; icon: IconName; development?: boolean }[] = [
+  { href: "/", label: "Bandeja", icon: "home" },
   { href: "/casos", label: "Expedientes", icon: "folder" },
   { href: "/asistente", label: "Asistente", icon: "chat" },
   { href: "/organizacion", label: "Organización", icon: "network" },
   { href: "/auditoria", label: "Auditoría", icon: "archive" },
+  { href: "/demostracion", label: "Demostración", icon: "edit", development: true },
 ];
 
 function isCurrent(pathname: string, href: string): boolean {
@@ -80,6 +80,8 @@ function StatusPanel() {
 
 export function Shell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const health = useApi(api.health);
+  const development = health.data?.environment === "development";
   return (
     <div className="shell">
       <a className="skip-link" href="#contenido">Saltar al contenido</a>
@@ -88,7 +90,7 @@ export function Shell({ children }: { children: ReactNode }) {
           <div className="brand"><Icon name="shield" /> Agente de Derechos DSAR</div>
           <StatusPanel />
           <nav className="nav" aria-label="Navegación principal">
-            {NAV.map((item) => (
+            {NAV.filter((item) => !item.development || development).map((item) => (
               <Link key={item.href} href={item.href} aria-current={isCurrent(pathname, item.href) ? "page" : undefined}>
                 <Icon name={item.icon} /> {item.label}
               </Link>
@@ -98,7 +100,7 @@ export function Shell({ children }: { children: ReactNode }) {
       </header>
       <main className="main" id="contenido" tabIndex={-1}>{children}</main>
       <footer className="footer">
-        <p className="hint">Demostración académica con datos sintéticos. No ejecuta cambios, no envía comunicaciones ni constituye asesoramiento legal.</p>
+        <p className="hint">Demostración académica con datos sintéticos. No ejecuta cambios; un correo solo sale cuando una persona lo envía. No constituye asesoramiento legal.</p>
       </footer>
     </div>
   );

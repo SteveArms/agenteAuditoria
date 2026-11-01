@@ -391,11 +391,17 @@ class RagStatus(BaseModel):
     fallback_reason: str | None
 
 
+class MailStatus(BaseModel):
+    source: Literal["folder", "imap"]
+    send_enabled: bool
+
+
 class HealthResponse(BaseModel):
     status: str
     version: str
     environment: str
     now: str
+    mail: MailStatus
     rag: RagStatus
 
 

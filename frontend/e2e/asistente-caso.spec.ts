@@ -17,7 +17,7 @@ test.afterEach(() => {
 });
 
 async function openAssistantWithCase(page: Page): Promise<string> {
-  await page.goto("/");
+  await page.goto("/demostracion");
   await page.getByTestId("demo-pe-acceso-y-rectificacion").getByRole("button", { name: "Cargar caso" }).click();
   await page.waitForURL(/\/casos\/DSAR-API-[0-9A-F]{12}$/);
   const caseId = page.url().split("/").pop() ?? "";
@@ -101,7 +101,7 @@ test("«¿cómo apruebo?» se contesta con los pasos del panel, no se rechaza", 
 });
 
 test("un expediente con la identidad pendiente explica por qué todavía no se puede decidir", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/demostracion");
   await page.getByTestId("demo-identidad-pendiente").getByRole("button", { name: "Cargar caso" }).click();
   await page.waitForURL(/\/casos\/DSAR-API-[0-9A-F]{12}$/);
   const caseId = page.url().split("/").pop() ?? "";

@@ -4,15 +4,17 @@ import { useCallback, useSyncExternalStore } from "react";
 
 import type { Mode } from "./api";
 
-// Ajustes de la persona (modo de respuesta y modelo) en localStorage; si no está disponible, en memoria.
+// Ajustes de la persona (modo de respuesta, modelo y nombre con el que firma sus decisiones) en localStorage;
+// si no está disponible, en memoria.
 export interface Settings {
   mode: Mode;
   model: string;
+  reviewer: string;
 }
 
 const KEY = "dsar-ajustes";
 const EVENT = "dsar-ajustes";
-const DEFAULT = JSON.stringify({ mode: "guided", model: "" } satisfies Settings);
+const DEFAULT = JSON.stringify({ mode: "guided", model: "", reviewer: "" } satisfies Settings);
 let memory = DEFAULT;
 
 function read(): string {
@@ -35,9 +37,9 @@ function subscribe(callback: () => void): () => void {
 function parse(raw: string): Settings {
   try {
     const value = JSON.parse(raw) as Partial<Settings>;
-    return { mode: value.mode ?? "guided", model: value.model ?? "" };
+    return { mode: value.mode ?? "guided", model: value.model ?? "", reviewer: value.reviewer ?? "" };
   } catch {
-    return { mode: "guided", model: "" };
+    return { mode: "guided", model: "", reviewer: "" };
   }
 }
 

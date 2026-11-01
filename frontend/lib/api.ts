@@ -30,6 +30,13 @@ export type AppliedControl = Schemas["AppliedControl"];
 export type Skill = Schemas["SkillResponse"];
 export type Mode = ChatRequest["mode"];
 export type HistoryTurn = Schemas["HistoryTurn"];
+export type InboundRow = Schemas["InboundRow"];
+export type InboundMessage = Schemas["InboundMessage"];
+export type MailSummary = Schemas["MailSummary"];
+export type MailSyncResponse = Schemas["MailSyncResponse"];
+export type MailState = InboundRow["status"];
+export type OutboxItem = Schemas["OutboxItem"];
+export type OutboxKind = OutboxItem["kind"];
 
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000").replace(/\/$/, "");
 
@@ -49,7 +56,7 @@ const STATUS_MESSAGES: Record<number, string> = {
   404: "No se encontró el recurso pedido.",
   409: "La operación no está permitida en el estado actual del expediente.",
   422: "Los datos enviados no son válidos.",
-  502: "El modelo de lenguaje no respondió.",
+  502: "El modelo de lenguaje o el servidor de correo no respondió.",
   500: "Error interno del servidor.",
 };
 
@@ -85,6 +92,10 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
 const post = <T>(path: string, body: unknown) => request<T>(path, { method: "POST", body: JSON.stringify(body) });
 const put = <T>(path: string, body: unknown) => request<T>(path, { method: "PUT", body: JSON.stringify(body) });
 const caseUrl = (id: string) => `/api/casos/${encodeURIComponent(id)}`;
+const query = (params: Record<string, string | undefined>) => {
+  const entries = Object.entries(params).filter((entry): entry is [string, string] => Boolean(entry[1]));
+  return entries.length ? `?${new URLSearchParams(entries).toString()}` : "";
+};
 
 export const api = {
   health: () => request<Health>("/api/sistema/salud"),
@@ -120,6 +131,28 @@ export const api = {
   skill: () => request<Skill>("/api/auditoria/skill"),
   handoffs: (caseId?: string) =>
     request<Handoff[]>(`/api/handoffs${caseId ? `?caso=${encodeURIComponent(caseId)}` : ""}`),
+  verifyIdentity: (id: string, body: { reviewer: string; method: string; reference?: string }) =>
+    post<CaseCreated>(`${caseUrl(id)}/identidad`, body),
+  listInbound: (status?: MailState, caseId?: string) =>
+    request<InboundRow[]>(`/api/correos${query({ estado: status, caso: caseId })}`),
+  inbound: (id: number) => request<InboundMessage>(`/api/correos/${id}`),
+  inboundSummary: () => request<MailSummary>("/api/correos/resumen"),
+  syncMail: (limit = 20) => post<MailSyncResponse>("/api/correos/sincronizar", { limit }),
+  simulateMail: (body: { sender: string; subject: string; body: string }) =>
+    post<{ status: string; pending: number }>("/api/correos/simular", body),
+  confirmInbound: (id: number, body: { reviewer: string; request_types: string[]; subject_email: string }) =>
+    post<InboundMessage>(`/api/correos/${id}/confirmar`, body),
+  discardInbound: (id: number, body: { reviewer: string; reason: string }) =>
+    post<InboundMessage>(`/api/correos/${id}/descartar`, body),
+  listOutbox: (status?: OutboxItem["status"], caseId?: string) =>
+    request<OutboxItem[]>(`/api/salida${query({ estado: status, caso: caseId })}`),
+  outbox: (id: number) => request<OutboxItem>(`/api/salida/${id}`),
+  prepareOutbox: (body: { case_id: string; kind: OutboxKind; missing?: string }) => post<OutboxItem>("/api/salida", body),
+  editOutbox: (id: number, body: { reviewer: string; subject: string; body: string }) =>
+    put<OutboxItem>(`/api/salida/${id}`, body),
+  sendOutbox: (id: number, reviewer: string) => post<OutboxItem>(`/api/salida/${id}/enviar`, { reviewer }),
+  discardOutbox: (id: number, body: { reviewer: string; reason: string }) =>
+    post<OutboxItem>(`/api/salida/${id}/descartar`, body),
 };
 
 export function errorMessage(error: unknown): string {

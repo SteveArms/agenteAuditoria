@@ -26,9 +26,10 @@ ERRORS: dict[int | str, dict[str, Any]] = {code: {"model": ErrorResponse} for co
 router = APIRouter(prefix="/api/correos", tags=["correos"], responses=ERRORS)
 
 
-@router.get("", response_model=list[InboundRow], dependencies=[strict_query("estado")])
-def list_inbound(ctx: Ctx, estado: MailState | None = Query(default=None)) -> list[dict[str, Any]]:
-    return intake.list_inbound(ctx, estado)
+@router.get("", response_model=list[InboundRow], dependencies=[strict_query("estado", "caso")])
+def list_inbound(ctx: Ctx, estado: MailState | None = Query(default=None),
+                 caso: str | None = Query(default=None, max_length=30)) -> list[dict[str, Any]]:
+    return intake.list_inbound(ctx, estado, caso)
 
 
 @router.get("/resumen", response_model=MailSummary)

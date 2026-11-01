@@ -268,12 +268,17 @@ class SqliteRepository:
             row = conn.execute("SELECT * FROM inbound_messages WHERE id = ?", (inbound_id,)).fetchone()
         return _inbound(row) if row else None
 
-    def list_inbound(self, status: str | None = None, limit: int = 500) -> list[dict[str, Any]]:
-        query, params = "SELECT * FROM inbound_messages", ()
-        if status:
-            query, params = query + " WHERE status = ?", (status,)
+    def list_inbound(self, status: str | None = None, limit: int = 500,
+                     case_id: str | None = None) -> list[dict[str, Any]]:
+        clauses, params = [], []
+        for column, value in (("status", status), ("case_id", case_id)):
+            if value:
+                clauses.append(f"{column} = ?")
+                params.append(value)
+        where = f" WHERE {' AND '.join(clauses)}" if clauses else ""
         with self.connect() as conn:
-            rows = conn.execute(query + " ORDER BY received_at DESC, id DESC LIMIT ?", (*params, limit)).fetchall()
+            rows = conn.execute(f"SELECT * FROM inbound_messages{where} ORDER BY received_at DESC, id DESC LIMIT ?",
+                                (*params, limit)).fetchall()
         return [_inbound(row) for row in rows]
 
     def count_inbound(self) -> dict[str, int]:

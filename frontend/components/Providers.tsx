@@ -17,8 +17,10 @@ interface CatalogValue {
 interface SettingsValue {
   mode: Mode;
   model: string;
+  reviewer: string;
   setMode: (mode: Mode) => void;
   setModel: (model: string) => void;
+  setReviewer: (reviewer: string) => void;
 }
 
 const CatalogContext = createContext<CatalogValue | null>(null);
@@ -44,9 +46,11 @@ export function Providers({ children }: { children: ReactNode }) {
   const settingsValue = useMemo<SettingsValue>(() => ({
     mode: settings.mode,
     model: settings.model,
+    reviewer: settings.reviewer,
     setMode: (mode) => update({ mode }),
     setModel: (model) => update({ model }),
-  }), [settings.mode, settings.model, update]);
+    setReviewer: (reviewer) => update({ reviewer }),
+  }), [settings.mode, settings.model, settings.reviewer, update]);
 
   return (
     <CatalogContext.Provider value={catalogValue}>

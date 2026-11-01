@@ -29,7 +29,7 @@ test.afterEach(() => {
 });
 
 async function loadDemo(page: Page, id: string): Promise<string> {
-  await page.goto("/");
+  await page.goto("/demostracion");
   await page.getByTestId(`demo-${id}`).getByRole("button", { name: "Cargar caso" }).click();
   await page.waitForURL(/\/casos\/DSAR-API-[0-9A-F]{12}$/);
   return page.url().split("/").pop() ?? "";

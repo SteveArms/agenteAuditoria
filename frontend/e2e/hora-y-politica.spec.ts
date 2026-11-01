@@ -19,7 +19,7 @@ test.afterEach(() => {
 });
 
 async function loadDemo(page: Page, id: string): Promise<string> {
-  await page.goto("/");
+  await page.goto("/demostracion");
   await page.getByTestId(`demo-${id}`).getByRole("button", { name: "Cargar caso" }).click();
   await page.waitForURL(/\/casos\/DSAR-API-[0-9A-F]{12}$/);
   return page.url().split("/").pop() ?? "";
@@ -140,7 +140,7 @@ test("el teclado llega al contenido y cada pantalla tiene un solo encabezado pri
   await expect(page.getByRole("link", { name: "Saltar al contenido" })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.locator("#contenido")).toBeFocused();
-  for (const route of ["/", "/solicitudes/nueva", "/casos", "/asistente", "/organizacion", "/auditoria"]) {
+  for (const route of ["/", "/demostracion", "/solicitudes/nueva", "/casos", "/asistente", "/organizacion", "/auditoria"]) {
     await page.goto(route);
     await page.waitForLoadState("networkidle");
     await expect(page.getByRole("heading", { level: 1 }), route).toHaveCount(1);

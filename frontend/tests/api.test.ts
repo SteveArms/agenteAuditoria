@@ -23,7 +23,7 @@ describe("cliente de la API", () => {
 
   it("usa un mensaje en español si la respuesta no trae el formato", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("x", { status: 502 })));
-    await expect(api.health()).rejects.toThrow("El modelo de lenguaje no respondió.");
+    await expect(api.health()).rejects.toThrow("El modelo de lenguaje o el servidor de correo no respondió.");
   });
 
   it("informa si no hay conexión con la API", async () => {

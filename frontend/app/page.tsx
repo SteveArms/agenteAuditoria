@@ -1,85 +1,194 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useId, useState } from "react";
 
 import { EstadoCaso } from "@/components/EstadoCaso";
 import { Icon } from "@/components/Icon";
 import { Loading, Notice } from "@/components/Notice";
 import { useCatalog } from "@/components/Providers";
-import { api, errorMessage } from "@/lib/api";
-import { demoRequest, today, type DemoCase } from "@/lib/requests";
+import { api, errorMessage, type CaseRow, type InboundRow, type OutboxItem } from "@/lib/api";
+import { useApi } from "@/lib/hooks";
+import { deadlineCounts, DUE_SOON_DAYS, firstTab, groupInbox, TAB_BY_ID, TABS, type TabId } from "@/lib/inbox";
+import { mailStateLabel, originLabel, outboxKindLabel } from "@/lib/labels";
+import { today as localToday } from "@/lib/requests";
+import { deadlineHint, formatInstant } from "@/lib/time";
 
-export default function HomePage() {
-  const { catalog, error, rightLabel, profileLabel } = useCatalog();
-  const router = useRouter();
-  const [busy, setBusy] = useState<string>();
-  const [failure, setFailure] = useState<string>();
+const REFRESH_MS = 10_000;
 
-  async function load(demo: DemoCase) {
-    setBusy(demo.id);
-    setFailure(undefined);
+function CaseTable({ rows, todayLocal }: { rows: CaseRow[]; todayLocal: string }) {
+  const { rightLabel } = useCatalog();
+  return (
+    <table>
+      <thead>
+        <tr><th scope="col">Caso</th><th scope="col">Estado</th><th scope="col">Derechos</th><th scope="col">Canal</th><th scope="col">Vence</th></tr>
+      </thead>
+      <tbody>
+        {rows.map((row) => {
+          const hint = deadlineHint(row.deadline_at, todayLocal);
+          return (
+            <tr key={row.case_id}>
+              <td className="cell-id"><Link href={`/casos/${row.case_id}`}><code>{row.case_id}</code></Link></td>
+              <td><EstadoCaso status={row.status} /></td>
+              <td className="cell-strong">{row.request_types.map(rightLabel).join(", ")}</td>
+              <td className="cell-secondary">{originLabel(row.origin ?? "API")}</td>
+              <td className="cell-strong num">
+                {row.deadline_at}
+                {row.open && <div className={`small ${hint.overdue ? "overdue" : "muted"}`}>{hint.text}</div>}
+              </td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+}
+
+function InboundTable({ rows }: { rows: InboundRow[] }) {
+  return (
+    <table>
+      <thead>
+        <tr><th scope="col">Recibido</th><th scope="col">Remitente</th><th scope="col">Asunto</th><th scope="col">Estado</th></tr>
+      </thead>
+      <tbody>
+        {rows.map((row) => (
+          <tr key={row.id}>
+            <td className="cell-secondary num">{formatInstant(row.received_at)}</td>
+            <td className="cell-secondary">{row.sender}</td>
+            <td className="cell-strong">
+              <Link href={`/correos/${row.id}`}>{row.subject || "Sin asunto"}</Link>
+              {row.reason && <div className="small muted">{row.reason}</div>}
+            </td>
+            <td><span className="badge neutral">{mailStateLabel(row.status)}</span></td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function OutboxTable({ rows }: { rows: OutboxItem[] }) {
+  return (
+    <table>
+      <thead>
+        <tr><th scope="col">Caso</th><th scope="col">Correo</th><th scope="col">Para</th><th scope="col">Preparado</th></tr>
+      </thead>
+      <tbody>
+        {rows.map((row) => (
+          <tr key={row.id}>
+            <td className="cell-id"><Link href={`/casos/${row.case_id}`}><code>{row.case_id}</code></Link></td>
+            <td className="cell-strong"><Link href={`/salida/${row.id}`}>{outboxKindLabel(row.kind)}</Link></td>
+            <td className="cell-secondary">{row.to_address}</td>
+            <td className="cell-secondary num">{formatInstant(row.created_at)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+export default function InboxPage() {
+  const id = useId();
+  const cases = useApi(() => api.listCases());
+  const inbound = useApi(() => api.listInbound());
+  const outbox = useApi(() => api.listOutbox("borrador"));
+  const [selected, setSelected] = useState<TabId>();
+  const [live, setLive] = useState(true);
+  const [status, setStatus] = useState("");
+  const [syncing, setSyncing] = useState(false);
+  const [syncError, setSyncError] = useState<string>();
+  const todayLocal = localToday();
+  const { reload: reloadCases } = cases;
+  const { reload: reloadInbound } = inbound;
+  const { reload: reloadOutbox } = outbox;
+
+  useEffect(() => {
+    if (!live) return;
+    const timer = window.setInterval(() => { reloadCases(); reloadInbound(); reloadOutbox(); }, REFRESH_MS);
+    return () => window.clearInterval(timer);
+  }, [live, reloadCases, reloadInbound, reloadOutbox]);
+
+  async function sync() {
+    setSyncing(true);
+    setSyncError(undefined);
     try {
-      // La recepción es el día de hoy en la zona del navegador, contado desde el reloj UTC de la API.
-      const { now } = await api.health();
-      const created = await api.createCase(demoRequest(demo, today(now)));
-      router.push(`/casos/${created.case.case_id}`);
+      const result = await api.syncMail();
+      const fetched = Object.values(result.fetched).reduce((total, value) => total + value, 0);
+      const processed = Object.values(result.processed).reduce((total, value) => total + value, 0);
+      setStatus(`Buzón revisado: ${fetched} nuevos, ${processed} analizados, ${result.pending} en cola.`);
+      reloadCases(); reloadInbound(); reloadOutbox();
     } catch (reason) {
-      setFailure(errorMessage(reason));
-      setBusy(undefined);
+      setSyncError(errorMessage(reason));
+    } finally {
+      setSyncing(false);
     }
   }
+
+  const error = cases.error ?? inbound.error ?? outbox.error;
+  const ready = cases.data && inbound.data && outbox.data;
+  const inbox = ready ? groupInbox(cases.data ?? [], inbound.data ?? [], outbox.data ?? []) : undefined;
+  const tab = selected ?? (inbox ? firstTab(inbox) : "triaje");
+  const counts = deadlineCounts(cases.data ?? [], todayLocal);
+  const current = TAB_BY_ID[tab];
 
   return (
     <div className="stack page">
       <header className="page-header">
         <div>
-          <h1>Agente de Derechos DSAR</h1>
+          <h1>Bandeja de solicitudes</h1>
           <p className="lead">
-            Convierte una solicitud de derechos en un expediente trazable y un borrador de respuesta. Las decisiones las toma una persona.
+            El agente lee el buzón, registra las solicitudes y prepara los borradores. Aquí queda lo que necesita a una persona.
           </p>
         </div>
-      </header>
-      <div className="row quick-actions">
-        <Link className="button primary" href="/solicitudes/nueva"><Icon name="edit" /> Registrar solicitud</Link>
-        <Link className="button" href="/casos"><Icon name="folder" /> Expedientes</Link>
-        <Link className="button" href="/asistente"><Icon name="chat" /> Asistente</Link>
-      </div>
-      <section className="stack" aria-labelledby="demos">
-        <h2 id="demos">Casos de demostración</h2>
-        {error && <Notice kind="error">{error}</Notice>}
-        {failure && <Notice kind="error">{failure}</Notice>}
-        {!catalog && !error && <Loading what="el catálogo" />}
-        <div className="demo-grid">
-          {catalog?.demo_cases.map((demo) => (
-            <article key={demo.id} className="card demo-card" data-testid={`demo-${demo.id}`}>
-              <div className="demo-body">
-                <h3>{demo.title}</h3>
-                <dl className="demo-facts">
-                  <div>
-                    <dt>Categoría y estado</dt>
-                    <dd>
-                      {demo.request_types.map(rightLabel).join(" + ")} · {profileLabel(demo.policy_id)} ·{" "}
-                      {demo.verified ? "identidad verificada" : "identidad pendiente"}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>Escenario</dt>
-                    <dd>{demo.lesson}</dd>
-                  </div>
-                  <div>
-                    <dt>Resultado esperado</dt>
-                    <dd><EstadoCaso status={demo.expected} /></dd>
-                  </div>
-                </dl>
-              </div>
-              <button type="button" className="primary" onClick={() => void load(demo)} disabled={busy !== undefined}>
-                {busy === demo.id ? "Registrando…" : "Cargar caso"}
-              </button>
-            </article>
-          ))}
+        <div className="row">
+          <Link href="/solicitudes/nueva">Registrar solicitud recibida por otro canal</Link>
+          <button type="button" className="primary" onClick={() => void sync()} disabled={syncing}>
+            <Icon name="archive" /> {syncing ? "Revisando…" : "Revisar buzón"}
+          </button>
         </div>
+      </header>
+
+      <dl className="stat-row" aria-label="Resumen de plazos y cola">
+        <div className="stat"><dt>Vencidos</dt><dd className={counts.overdue ? "overdue" : undefined}>{counts.overdue}</dd></div>
+        <div className="stat"><dt>Vencen en {DUE_SOON_DAYS} días o menos</dt><dd>{counts.dueSoon}</dd></div>
+        <div className="stat"><dt>Correos en análisis</dt><dd>{inbox?.analisis.length ?? "—"}</dd></div>
+        <div className="stat"><dt>Esperan a una persona</dt>
+          <dd>{inbox ? inbox.triaje.length + inbox.identidad.length + inbox.decision.length + inbox.enviar.length : "—"}</dd></div>
+      </dl>
+
+      <p className="small" role="status">{status}</p>
+      {syncError && <Notice kind="error">{syncError}</Notice>}
+      {error && <Notice kind="error">{error}</Notice>}
+
+      <section className="stack" aria-labelledby={`${id}-bandeja`}>
+        <h2 id={`${id}-bandeja`} className="sr-only">Pendientes</h2>
+        <div className="toolbar">
+          <div className="row" role="group" aria-label="Mostrar">
+            {TABS.map((item) => (
+              <button key={item.id} type="button" aria-pressed={item.id === tab} onClick={() => setSelected(item.id)}
+                      data-testid={`pestana-${item.id}`}>
+                {item.label} <span className="count">{inbox ? inbox[item.id].length : "…"}</span>
+              </button>
+            ))}
+          </div>
+          <label className="inline small">
+            <input type="checkbox" checked={live} onChange={(event) => setLive(event.target.checked)} />
+            Actualizar cada 10 segundos
+          </label>
+        </div>
+        {!ready && !error && <Loading what="la bandeja" />}
+        {inbox && inbox[tab].length === 0 && (
+          <div className="empty-state"><p className="empty-title">{current.empty}</p>
+            {tab === "triaje" && <p className="small muted">Los correos dudosos llegan aquí para que una persona confirme los derechos.</p>}
+          </div>
+        )}
+        {inbox && inbox[tab].length > 0 && (
+          <div className="table-wrap" role="region" aria-label={current.label} tabIndex={0} data-testid="bandeja-solicitudes">
+            {(tab === "triaje" || tab === "analisis") && <InboundTable rows={inbox[tab]} />}
+            {(tab === "identidad" || tab === "decision" || tab === "cerradas") && <CaseTable rows={inbox[tab]} todayLocal={todayLocal} />}
+            {tab === "enviar" && <OutboxTable rows={inbox.enviar} />}
+          </div>
+        )}
       </section>
     </div>
   );
