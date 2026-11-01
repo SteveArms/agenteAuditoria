@@ -15,7 +15,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from dsar import __version__
 from dsar.api.errors import contain_unexpected, register_error_handlers
 from dsar.api.routers import asistente, casos, sistema
-from dsar.services.context import ServiceContext, build_context
+from dsar.services.context import ServiceContext, build_context, load_env_file
 from dsar.services.system import warm_up
 
 ALLOWED_ORIGINS = ["http://127.0.0.1:3000", "http://localhost:3000"]
@@ -51,6 +51,7 @@ def create_app(ctx: ServiceContext | None = None) -> FastAPI:
 def __getattr__(name: str) -> FastAPI:
     # `app` se crea al pedirlo (uvicorn dsar.api.main:app), no al importar el módulo en las pruebas.
     if name == "app":
+        load_env_file()
         globals()["app"] = application = create_app()
         return application
     raise AttributeError(name)

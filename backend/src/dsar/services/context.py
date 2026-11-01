@@ -19,6 +19,29 @@ from dsar.rag.retrieve import retrieve
 from dsar.storage.repository import CaseRepository
 from dsar.storage.sqlite import SqliteRepository
 
+ENV_FILE = BACKEND_ROOT.parent / ".env"
+
+
+def load_env_file(path: Path = ENV_FILE) -> list[str]:
+    """Carga `CLAVE=valor` de un .env sin pisar variables ya definidas; devuelve las claves añadidas.
+
+    Solo lo llaman los puntos de arranque (API y MCP), nunca las pruebas. Los valores vacíos se ignoran.
+    """
+    if not path.is_file():
+        return []
+    added = []
+    for line in path.read_text(encoding="utf-8-sig").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = (part.strip() for part in line.removeprefix("export ").split("=", 1))
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+            value = value[1:-1]
+        if key and value and key not in os.environ:
+            os.environ[key] = value
+            added.append(key)
+    return added
+
 
 def _env_path(name: str, default: Path) -> Path:
     value = os.environ.get(name, "").strip()
