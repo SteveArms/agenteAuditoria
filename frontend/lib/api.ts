@@ -131,6 +131,7 @@ export const api = {
   skill: () => request<Skill>("/api/auditoria/skill"),
   handoffs: (caseId?: string) =>
     request<Handoff[]>(`/api/handoffs${caseId ? `?caso=${encodeURIComponent(caseId)}` : ""}`),
+  resume: (id: string, body: { reviewer: string; note: string }) => post<CasePackage>(`${caseUrl(id)}/reanudar`, body),
   verifyIdentity: (id: string, body: { reviewer: string; method: string; reference?: string }) =>
     post<CaseCreated>(`${caseUrl(id)}/identidad`, body),
   listInbound: (status?: MailState, caseId?: string) =>

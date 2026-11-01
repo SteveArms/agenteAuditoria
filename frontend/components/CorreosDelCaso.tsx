@@ -62,6 +62,7 @@ export function CorreosDelCaso({ caseId, open }: { caseId: string; open: boolean
               <input id={`${id}-falta`} value={missing} onChange={(event) => setMissing(event.target.value)} maxLength={500}
                      placeholder="el dato que desea corregir" />
             </div>
+            <p className="small muted">Al enviar este correo, el plazo se suspende hasta que el titular subsane (art. 66.2).</p>
             {error && <Notice kind="error">{error}</Notice>}
             <div className="row"><button type="submit">Preparar correo</button></div>
           </form>

@@ -22,6 +22,12 @@ El script ejecuta la CLI de v4 (`skills/dsar-rights/scripts/dsar_case.py`) en un
   Dos ejecuciones seguidas producen expedientes idénticos salvo ese campo.
 - Sin RAG (`rag.enabled = false`) y sin `skill_applied`: cubren solo el motor, como la fase 1.
 
+## Diferencias intencionales con v4
+
+| Fase | Campo | Cambio | Dónde se aplica |
+|---|---|---|---|
+| 6 | `disclaimer` (y la última línea del borrador) | v4 decía «no envia comunicaciones»; v5 dice que no las envía por su cuenta y que un correo al titular solo sale cuando una persona lo envía | `tests/core/test_golden.py` sustituye el aviso de v4 por `core.engine.DISCLAIMER` antes de comparar; los archivos de v4 no se modifican |
+
 ## Contenido
 
 Cada carpeta tiene `request.json` (entrada), `case-package.json` y `response-draft.md` (salidas de v4).

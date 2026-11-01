@@ -6,7 +6,7 @@ import copy
 from typing import Any
 
 from dsar.core.errors import CaseInputError
-from dsar.core.procedures import apply_human_decision, extend_deadline, extension_preview
+from dsar.core.procedures import apply_human_decision, extend_deadline, extension_preview, resume_case
 from dsar.core.validator import validate
 from dsar.services import cases, outbox
 from dsar.services.context import ServiceContext
@@ -61,3 +61,8 @@ def extend(ctx: ServiceContext, case_id: str, right: str, reason: str, reviewer:
     # La fecha del núcleo es un día; el instante UTC permite a la interfaz mostrarlo en la zona de quien lo mira.
     extended["deadlines"][right]["extension"]["decided_at_utc"] = ctx.now().isoformat()
     return cases.save(ctx, extended)
+
+
+def resume(ctx: ServiceContext, case_id: str, reviewer: str, note: str) -> dict[str, Any]:
+    """Una persona reanuda un trámite suspendido (p. ej. el titular subsanó); el motor desplaza los plazos."""
+    return cases.save(ctx, resume_case(cases.get(ctx, case_id), ctx.profiles, ctx.today(), reviewer, note))

@@ -10,6 +10,7 @@ import { FuentesRag } from "@/components/FuentesRag";
 import { Icon } from "@/components/Icon";
 import { LineaDeTiempo } from "@/components/LineaDeTiempo";
 import { MotivosHitl } from "@/components/MotivosHitl";
+import { ReanudarTramite } from "@/components/ReanudarTramite";
 import { Loading, Notice } from "@/components/Notice";
 import { useCatalog } from "@/components/Providers";
 import { Remaining, TablaPlazos } from "@/components/TablaPlazos";
@@ -54,6 +55,7 @@ export default function CasePage() {
         </Notice>
       )}
 
+      {pkg.status === "ON_HOLD" && pkg.suspension && <ReanudarTramite pkg={pkg} onResumed={caseData.setData} />}
       {pkg.status === "IDENTITY_PENDING" && <VerificarIdentidad caseId={pkg.case_id} onVerified={caseData.setData} />}
 
       {/* 2. Resumen de la solicitud y plazo. */}

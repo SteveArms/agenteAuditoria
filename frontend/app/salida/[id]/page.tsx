@@ -73,6 +73,11 @@ function Editor({ item, sendEnabled, onChange }: { item: OutboxItem; sendEnabled
       {warnings.length > 0 && (
         <Notice kind="warn">El texto afirma una acción ejecutada y no se puede enviar: {warnings.join("; ")}</Notice>
       )}
+      {item.kind === "subsanacion" && (
+        <p className="small muted" data-testid="aviso-suspension">
+          Al enviarlo, el motor registra la observación del art. 66.2: el plazo se suspende y el titular tiene 5 días para subsanar.
+        </p>
+      )}
       {!sendEnabled && (
         <p className="small muted" data-testid="envio-desactivado">
           El envío está desactivado en este servidor (DSAR_MAIL_SEND_ENABLED). Puedes copiar el texto y enviarlo desde tu correo.

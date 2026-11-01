@@ -17,8 +17,9 @@ from .profiles import MUTATING_RIGHTS, RIGHT_ORDER, RIGHTS, holidays, legal_days
 from .states import check_transition
 
 DISCLAIMER = (
-    "Demostracion academica con datos sinteticos. No ejecuta cambios, no envia "
-    "comunicaciones y no constituye asesoramiento legal."
+    "Demostracion academica con datos sinteticos. No ejecuta cambios ni envia comunicaciones "
+    "por su cuenta: un correo al titular solo sale cuando una persona lo envia. "
+    "No constituye asesoramiento legal."
 )
 DEFAULT_APPROVER = "Responsable de privacidad (DPO)"
 ACTION_DESCRIPTIONS = {

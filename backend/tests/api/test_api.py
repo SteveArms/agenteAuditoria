@@ -25,7 +25,7 @@ EXPECTED_ROUTES = {
     ("POST", "/api/casos"), ("GET", "/api/casos"), ("GET", "/api/casos/{case_id}"), ("GET", "/api/casos/{case_id}/controles"),
     ("POST", "/api/casos/{case_id}/identidad"), ("POST", "/api/casos/{case_id}/borrador"), ("POST", "/api/borradores/avisos"),
     ("POST", "/api/casos/{case_id}/revision"), ("POST", "/api/casos/{case_id}/decision"),
-    ("POST", "/api/casos/{case_id}/prorroga"), ("GET", "/api/casos/{case_id}/prorroga/opciones"), ("POST", "/api/casos/{case_id}/exportar"),
+    ("POST", "/api/casos/{case_id}/prorroga"), ("POST", "/api/casos/{case_id}/reanudar"), ("GET", "/api/casos/{case_id}/prorroga/opciones"), ("POST", "/api/casos/{case_id}/exportar"),
     ("POST", "/api/chat"), ("GET", "/api/plazos"), ("GET", "/api/rag/buscar"),
     ("GET", "/api/organizacion/politica"), ("PUT", "/api/organizacion/politica"),
     ("GET", "/api/correos"), ("GET", "/api/correos/resumen"), ("POST", "/api/correos/sincronizar"),
@@ -528,3 +528,10 @@ def test_demo_mails_by_http(client):
     response = client.post("/api/correos/demo", json={"count": 10, "seed": 1})
     assert response.status_code == 200 and sum(response.json()["queued"].values()) == 10
     assert client.post("/api/correos/demo", json={"count": 501}).status_code == 422
+
+
+def test_resume_by_http(client):
+    created = client.post("/api/casos", json=body_for("identidad-pendiente")).json()["case"]
+    url = f"/api/casos/{created['case_id']}/reanudar"
+    assert client.post(url, json={"reviewer": "R"}).status_code == 422
+    assert_error(client.post(url, json={"reviewer": "R", "note": "El titular respondió."}), 409)

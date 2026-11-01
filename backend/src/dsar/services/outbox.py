@@ -13,6 +13,7 @@ from typing import Any
 from dsar.assistant.guard import executed_claims
 from dsar.core.engine import append_event
 from dsar.core.errors import CaseInputError, TransitionError
+from dsar.core.procedures import observe_request
 from dsar.core.render import guided_letter
 from dsar.core.states import TERMINAL_STATES
 from dsar.services import cases
@@ -63,6 +64,12 @@ def _check_kind(package: dict[str, Any], kind: str) -> None:
         raise TransitionError("La identidad del titular ya no está pendiente.")
 
 
+def _observation(ctx: ServiceContext, package: dict[str, Any], outbox_id: int | str, decided_by: str) -> dict[str, Any]:
+    """Observación del art. 66.2 que suspende el plazo; el motor rechaza si el perfil no la admite o ya pasó el plazo."""
+    return observe_request(package, ctx.profiles, ctx.today(),
+                           f"Información pendiente solicitada al titular por correo (salida {outbox_id}).", decided_by)
+
+
 def last_address(ctx: ServiceContext, case_id: str) -> tuple[str | None, str | None]:
     """Dirección y Message-ID del último correo del expediente, para responder en el mismo hilo."""
     previous = ctx.repository.list_outbox(case_id=case_id)
@@ -77,6 +84,7 @@ def prepare(ctx: ServiceContext, case_id: str, kind: str, to_address: str | None
     _check_kind(package, kind)
     if kind == "subsanacion":
         missing = _text(missing or "", "Indica qué información falta.")[:500]
+        _observation(ctx, package, "por preparar", "verificación previa")
     known, thread = last_address(ctx, case_id)
     address = (to_address or known or "").strip().lower()
     if not address:
@@ -159,6 +167,7 @@ def send(ctx: ServiceContext, outbox_id: int, reviewer: str) -> dict[str, Any]:
     if item["warnings"]:
         raise CaseInputError("El correo afirma una acción ejecutada; corrígelo antes de enviarlo.")
     package = cases.get(ctx, item["case_id"])
+    held = _observation(ctx, package, outbox_id, reviewer) if item["kind"] == "subsanacion" else None
     message = _message(ctx, item)
     try:
         ctx.mail_sender().send(message)
@@ -167,7 +176,7 @@ def send(ctx: ServiceContext, outbox_id: int, reviewer: str) -> dict[str, Any]:
     ctx.repository.update_outbox(outbox_id, status=SENT, decided_by=reviewer, sent_at=ctx.now().isoformat(),
                                  message_id=message["Message-ID"],
                                  sha256=hashlib.sha256(bytes(message)).hexdigest())
-    logged = copy.deepcopy(package)
+    logged = held or copy.deepcopy(package)
     append_event(logged, logged["status"], f"Correo «{item['kind']}» enviado al titular por {reviewer}.")
     cases.save(ctx, logged)
     return get(ctx, outbox_id)

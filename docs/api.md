@@ -30,6 +30,7 @@ python -m uvicorn dsar.api.main:app --host 127.0.0.1 --port 8000
 | `POST /api/borradores/avisos` | `drafting.warnings`: frases que afirman acciones ejecutadas | 200 · 422 |
 | `POST /api/casos/{id}/revision` | `decisions.review`: revisión simulada (queda registrada con `simulated: true`); **no cambia `status`** | 200 · 404 · 422 |
 | `POST /api/casos/{id}/decision` | `decisions.decide`: única vía a `APPROVED`/`REJECTED`/`CANCELLED`; genera handoffs. Expediente, decisión y handoffs se guardan en una sola transacción | 200 · 404 · 409 · 422 |
+| `POST /api/casos/{id}/reanudar` | `decisions.resume` (fase 6): una persona reanuda un trámite suspendido (`core.procedures.resume_case`); los plazos se desplazan los días suspendidos | 200 · 404 · 409 · 422 |
 | `GET /api/casos/{id}/prorroga/opciones?derecho=&dias=` | `decisions.extension_options`: límites de la prórroga (días máximos = plazo igual al legal, art. 71.1), días propuestos, nueva fecha, tope legal y fecha límite para comunicarla; `allowed` y `reason` si no se puede. No guarda nada | 200 · 404 · 422 |
 | `POST /api/casos/{id}/prorroga` | `decisions.extend`: prórroga del art. 71; registra el día (`decided_at`: el día de trabajo, ver «Fechas y horas»; el que valida el núcleo) y el instante (`decided_at_utc`) para que la interfaz lo muestre en la zona del navegador | 200 · 404 · 409 · 422 |
 | `POST /api/casos/{id}/exportar` | `export.export_case` → `DSAR_EXPORT_DIR/<id>/`; con la identidad sin verificar responde 409 (`core.procedures.ensure_exportable`) | 200 · 404 · 409 · 422 |
@@ -50,7 +51,7 @@ python -m uvicorn dsar.api.main:app --host 127.0.0.1 --port 8000
 | `POST /api/correos/{id}/confirmar` · `/descartar` | `intake.confirm` / `intake.discard`: triaje humano | 200 · 404 · 409 · 422 |
 | `GET /api/salida?estado=&caso=` · `POST /api/salida` | `outbox.list_outbox` / `outbox.prepare` (identidad, subsanación, respuesta) | 200 · 201 · 404 · 409 · 422 |
 | `GET /api/salida/{id}` · `PUT /api/salida/{id}` | `outbox.get` / `outbox.edit` (solo borradores) | 200 · 404 · 409 · 422 |
-| `POST /api/salida/{id}/enviar` | `outbox.send`: **única ruta de envío**; exige persona, `DSAR_MAIL_SEND_ENABLED`, destinatario en la lista blanca y texto sin acciones ejecutadas | 200 · 404 · 409 · 422 · 502 |
+| `POST /api/salida/{id}/enviar` | `outbox.send`: **única ruta de envío**; exige persona, `DSAR_MAIL_SEND_ENABLED`, destinatario en la lista blanca y texto sin acciones ejecutadas; si es una subsanación, aplica antes `core.procedures.observe_request` (art. 66.2): el caso pasa a `ON_HOLD` y el plazo se suspende | 200 · 404 · 409 · 422 · 502 |
 | `POST /api/salida/{id}/descartar` | `outbox.discard` | 200 · 404 · 409 · 422 |
 | `GET /api/handoffs?caso=` (los parámetros no declarados se rechazan con 422, igual que en `/casos`, `/plazos` y `/rag/buscar`) | `system.handoffs`: handoffs sin datos personales | 200 · 422 |
 

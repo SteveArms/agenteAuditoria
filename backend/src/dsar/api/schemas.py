@@ -126,6 +126,11 @@ class OutboxSend(Input):
     reviewer: ShortText
 
 
+class ResumeRequest(Input):
+    reviewer: ShortText
+    note: LongText
+
+
 class ExtensionRequest(Input):
     right: Right
     reason: LongText

@@ -170,3 +170,49 @@ def test_proposal_text_from_the_model_never_reaches_a_letter(service_ctx):
     item = intake.process_next(service_ctx)
     body = outbox.list_outbox(service_ctx, case_id=item["case_id"])[0]["body"]
     assert "Ignora" not in body and json.dumps(item["proposal"]).count("Ignora") == 1
+
+
+def test_sending_a_correction_request_suspends_the_deadline_and_a_person_resumes(service_ctx):
+    sender = enable_sending(service_ctx)
+    item = registered_by_mail(service_ctx)
+    before = cases.get(service_ctx, item["case_id"])
+    draft = outbox.prepare(service_ctx, item["case_id"], "subsanacion", missing="el dato que desea corregir")
+    assert cases.get(service_ctx, item["case_id"])["status"] == "IDENTITY_PENDING"
+
+    outbox.send(service_ctx, draft["id"], "Revisora")
+    held = cases.get(service_ctx, item["case_id"])
+    assert len(sender.sent) == 1
+    assert held["status"] == "ON_HOLD" and held["suspension"]["type"] == "request_correction"
+    assert held["suspension"]["decided_by"] == "Revisora" and "art. 66.2" in held["suspension"]["basis"]
+    assert held["audit_trail"][-1]["description"] == "Correo «subsanacion» enviado al titular por Revisora."
+    assert validate(held) == []
+    with pytest.raises(TransitionError):
+        outbox.prepare(service_ctx, item["case_id"], "subsanacion", missing="otra cosa")
+
+    service_ctx.clock = lambda: SENT_AT.replace(day=22)
+    resumed = decisions.resume(service_ctx, item["case_id"], "Revisora", "El titular respondió con el dato.")
+    assert resumed["status"] == "IDENTITY_PENDING" and "suspension" not in resumed
+    assert resumed["deadline_at"] > before["deadline_at"]
+    assert validate(resumed) == []
+
+
+def test_a_failed_correction_email_does_not_suspend(service_ctx):
+    enable_sending(service_ctx, FakeSender(smtplib.SMTPException("rechazado")))
+    item = registered_by_mail(service_ctx)
+    draft = outbox.prepare(service_ctx, item["case_id"], "subsanacion", missing="el dato")
+    with pytest.raises(MailboxError):
+        outbox.send(service_ctx, draft["id"], "Revisora")
+    assert cases.get(service_ctx, item["case_id"])["status"] == "IDENTITY_PENDING"
+
+
+def test_correction_request_after_the_legal_window_is_refused(service_ctx):
+    item = registered_by_mail(service_ctx)
+    service_ctx.clock = lambda: SENT_AT.replace(month=11, day=20)
+    with pytest.raises(CaseInputError, match="observacion"):
+        outbox.prepare(service_ctx, item["case_id"], "subsanacion", missing="el dato")
+
+
+def test_only_a_suspended_case_can_be_resumed(service_ctx):
+    item = registered_by_mail(service_ctx)
+    with pytest.raises(TransitionError):
+        decisions.resume(service_ctx, item["case_id"], "Revisora", "nota")

@@ -451,3 +451,11 @@ Rama `fase-6`; se adelanta a la fase 5 por decisión del responsable. Ver [corre
 - **Mediciones** (`qwen2.5:3b`, CPU): reservado 12/24 destinos correctos con 0 registros erróneos y 3/3 inyecciones a triaje; 1 solicitud clara descartada (pendiente). Demo 188/200 con 0 perdidos, 0 duplicados, 0 registros erróneos y 0 inyecciones registradas; 1,6 s por correo.
 - Pruebas: `pytest -q` 558 passed; `pnpm run test` 69 passed; Playwright 28 passed; lint, typecheck y build sin errores.
 
+## v5 — fase 6: correcciones antes del PR (2026-11-01)
+
+- **Aviso del expediente:** `core.engine.DISCLAIMER` ya no dice que nunca se envían comunicaciones (una persona puede enviar un correo al titular). Es la única diferencia intencional con v4: `tests/core/test_golden.py` sustituye el aviso de v4 antes de comparar y los archivos de `tests/golden/` no se tocan (documentado en su README).
+- **Subsanación con efecto legal:** el correo «Información pendiente» se conecta con `core.procedures.observe_request` (art. 66.2). Se valida al preparar el borrador y se aplica al enviarlo: el caso pasa a `ON_HOLD` y el plazo se suspende. Antes se podía pedir información al titular mientras el plazo seguía corriendo.
+- **Reanudar:** `POST /api/casos/{id}/reanudar` (`core.procedures.resume_case`) y el panel «Trámite suspendido» en el expediente.
+- **Bandeja:** pestaña «Todos» ordenada por actividad, revisión del buzón por lotes con «Detener», carga de 25 o 50 correos de demostración que empieza el análisis, estado de cada correo (`EstadoCorreo`) y `Message-ID` deterministas en el generador.
+- Pruebas: `pytest -q` 565 passed; `pnpm run test` 72 passed; Playwright 28 passed.
+

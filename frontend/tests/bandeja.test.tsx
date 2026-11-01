@@ -183,3 +183,19 @@ it("cada correo muestra su estado al lado: en cola, analizando o en triaje", asy
   expect(within(table).getAllByTestId("estado-correo").map((badge) => badge.textContent)).toEqual(["En cola", "Analizando", "En triaje"]);
   expect(screen.getByTestId("pestana-analisis")).toHaveTextContent("En cola");
 });
+
+it("un expediente suspendido muestra hasta cuándo responde el titular y se puede reanudar", async () => {
+  const { ReanudarTramite } = await import("@/components/ReanudarTramite");
+  const onResumed = vi.fn();
+  const resume = vi.spyOn((await import("@/lib/api")).api, "resume").mockResolvedValue({ case_id: "DSAR-EMAIL-AAAAAAAAAAAA" } as never);
+  const pkg = { case_id: "DSAR-EMAIL-AAAAAAAAAAAA", status: "ON_HOLD",
+                suspension: { type: "request_correction", started_at: "2030-01-02", due_at: "2030-01-09",
+                              basis: "D.S. 016-2024-JUS, art. 66.2", decided_by: "Revisora" } } as never;
+  render(<ReanudarTramite pkg={pkg} onResumed={onResumed} />);
+  expect(screen.getByText("Subsanación pedida al titular")).toBeInTheDocument();
+  expect(screen.getByText("2030-01-09")).toBeInTheDocument();
+  await userEvent.type(screen.getByLabelText("Motivo"), "El titular envió el dato");
+  await userEvent.click(screen.getByRole("button", { name: "Reanudar trámite" }));
+  await waitFor(() => expect(onResumed).toHaveBeenCalled());
+  expect(resume).toHaveBeenCalledWith("DSAR-EMAIL-AAAAAAAAAAAA", { reviewer: "Revisora Demo", note: "El titular envió el dato" });
+});

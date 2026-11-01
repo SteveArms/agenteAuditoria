@@ -24,6 +24,7 @@ from dsar.api.schemas import (
     ExportResponse,
     ExtensionRequest,
     IdentityVerificationRequest,
+    ResumeRequest,
     ReviewRequest,
 )
 from dsar.services import cases, controls, decisions, drafting, export
@@ -76,6 +77,11 @@ def decide(case_id: CaseId, body: DecisionRequest, ctx: Ctx) -> dict[str, Any]:
 @router.post("/{case_id}/prorroga", response_model=CasePackage, response_model_exclude_unset=True)
 def extend(case_id: CaseId, body: ExtensionRequest, ctx: Ctx) -> dict[str, Any]:
     return decisions.extend(ctx, case_id, body.right, body.reason, body.reviewer, body.days)
+
+
+@router.post("/{case_id}/reanudar", response_model=CasePackage, response_model_exclude_unset=True)
+def resume(case_id: CaseId, body: ResumeRequest, ctx: Ctx) -> dict[str, Any]:
+    return decisions.resume(ctx, case_id, body.reviewer, body.note)
 
 
 @router.get("/{case_id}/prorroga/opciones", response_model=ExtensionOptions, response_model_exclude_unset=True,

@@ -34,6 +34,7 @@ Buzón IMAP o carpeta de .eml
 
 - El modelo no tiene herramientas, no ve otros casos y solo puede llenar un JSON cuyo esquema valida el código. Solo modelos locales (`cloud = False`); Gemini y Claude nunca reciben el cuerpo de un correo.
 - Un correo nunca verifica la identidad: todo caso que entra por correo empieza en `IDENTITY_PENDING` con 0 registros, aunque el texto diga lo contrario.
+- **Subsanación con efecto legal:** el borrador «Información pendiente» solo se prepara si el motor admite la observación del art. 66.2 (perfil que la contempla y dentro de los 5 días). Al enviarlo, el motor la registra: el caso pasa a `ON_HOLD`, el plazo se suspende y el titular tiene 5 días. Si el envío falla, no cambia nada. Cuando el titular responde, una persona pulsa «Reanudar trámite» y el motor desplaza los plazos.
 - El texto del modelo nunca llega a una carta: los borradores salen de `core.render.guided_letter` y la subsanación la pide una persona.
 - El fundamento RAG del expediente sigue saliendo de una consulta estructurada (derechos + identidad), nunca del texto del correo.
 - Del remitente fuera de la lista blanca no se guarda el cuerpo.
