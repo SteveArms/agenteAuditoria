@@ -54,18 +54,28 @@ beforeEach(() => {
                                    mail: { source: "folder", send_enabled: false }, rag: { method: "bm25" } });
 });
 
-it("el panel muestra los indicadores con cifras, barras ordenadas y su tabla", async () => {
+it("el panel lidera con la cifra dentro del plazo y muestra cada gráfico con su leyenda y su tabla", async () => {
   render(<IndicatorsPage />);
   expect(await screen.findByRole("heading", { level: 1, name: "Indicadores" })).toBeInTheDocument();
-  expect(screen.getByText("88,9 %")).toBeInTheDocument();
-  expect(screen.getByText("8 de 9 decididos")).toBeInTheDocument();
+  const hero = screen.getByTestId("cifra-principal");
+  expect(hero).toHaveTextContent("88,9 %");
+  expect(within(hero).getByRole("meter")).toHaveAttribute("aria-valuenow", "88.9");
+  expect(screen.getByText(/8 de 9 decididos/)).toBeInTheDocument();
+  expect(screen.getByRole("img", { name: "Solicitudes por semana, últimas 8" })).toBeInTheDocument();
+
+  const deadlines = screen.getByRole("list", { name: "Expedientes abiertos según su plazo" });
+  expect(within(deadlines).getAllByRole("listitem").map((item) => item.getAttribute("aria-label")?.replace(/\s/g, " ")))
+    .toEqual(["En plazo: 2 (67 %)", "Vencen en 3 días o menos: 1 (33 %)"]);
+  expect(screen.getByRole("list", { name: "Leyenda: Expedientes abiertos según su plazo" })).toHaveTextContent("Vencidos");
+  await userEvent.hover(within(deadlines).getAllByRole("listitem")[0]!);
+  expect(screen.getByText(/en plazo · 67\s%/)).toBeInTheDocument();
+
   const states = screen.getByRole("list", { name: "Expedientes por estado" });
   expect(within(states).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["APPROVED9", "REVIEW3"]);
-  expect(screen.getByRole("list", { name: "Canal de entrada" })).toHaveTextContent("Correo8");
-  expect(screen.getByRole("listitem", { name: "2030-S02: 7" })).toBeInTheDocument();
-  expect(screen.getByRole("list", { name: "Llamadas por tarea" })).toHaveTextContent("Lectura de correos15");
-  expect(screen.getAllByText("Ver como tabla").length).toBeGreaterThan(3);
-  expect(screen.getAllByText("Sin datos todavía.")).toHaveLength(1);
+  expect(screen.getByRole("list", { name: "Canal de entrada" })).toBeInTheDocument();
+  expect(screen.getByRole("group", { name: /Solicitudes recibidas por semana/ })).toBeInTheDocument();
+  expect(screen.getByRole("list", { name: "Llamadas al modelo por tarea" })).toHaveTextContent("Lectura de correos15");
+  expect(screen.getAllByText("Ver como tabla").length).toBeGreaterThan(5);
 });
 
 it("los descartados por contenido se pasan a triaje en lote; los de remitentes ajenos no se pueden marcar", async () => {
