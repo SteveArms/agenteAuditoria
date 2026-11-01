@@ -14,6 +14,7 @@ from typing import Any
 from dsar.assistant.llm import Provider, default_providers
 from dsar.core.policy import load_org_policy
 from dsar.core.profiles import load_profiles
+from dsar.mail.smtp import MailSender, SmtpSender
 from dsar.mail.sources import FolderSource, ImapSource, MailSource
 from dsar.paths import BACKEND_ROOT, FIXTURES_DIR, ORGANIZATION_PATH, PROFILES_PATH, REFERENCES_DIR
 from dsar.rag.retrieve import retrieve
@@ -83,6 +84,11 @@ class MailSettings:
     allowed_senders: tuple[str, ...] = ("*@example.test",)
     max_per_sender_hour: int = 20
     batch: int = 50
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_security: str = "starttls"
+    from_address: str = "dsar@example.test"
+    send_enabled: bool = False
 
     @classmethod
     def from_env(cls) -> MailSettings:
@@ -102,6 +108,12 @@ class MailSettings:
             if senders else cls.allowed_senders,
             max_per_sender_hour=_env_int("DSAR_MAIL_MAX_PER_SENDER_HOUR", 20),
             batch=_env_int("DSAR_MAIL_BATCH", 50),
+            smtp_host=os.environ.get("DSAR_MAIL_SMTP_HOST", "").strip(),
+            smtp_port=_env_int("DSAR_MAIL_SMTP_PORT", 587),
+            smtp_security=os.environ.get("DSAR_MAIL_SMTP_SECURITY", "starttls").strip().lower() or "starttls",
+            from_address=os.environ.get("DSAR_MAIL_FROM", "").strip() or os.environ.get("DSAR_MAIL_USER", "").strip()
+            or cls.from_address,
+            send_enabled=os.environ.get("DSAR_MAIL_SEND_ENABLED", "false").strip().lower() == "true",
         )
 
 
@@ -153,6 +165,7 @@ class ServiceContext:
     rag_method: str = "auto"
     semantic: bool = True
     mail_source_factory: Callable[[], MailSource] | None = None
+    mail_sender_factory: Callable[[], MailSender] | None = None
 
     def now(self) -> datetime:
         return self.clock()
@@ -183,6 +196,12 @@ class ServiceContext:
         if mail.source == "imap":
             return ImapSource(mail.imap_host, mail.user, mail.password, mail.folder, mail.imap_port)
         return FolderSource(mail.inbox_dir)
+
+    def mail_sender(self) -> MailSender:
+        if self.mail_sender_factory is not None:
+            return self.mail_sender_factory()
+        mail = self.settings.mail
+        return SmtpSender(mail.smtp_host, mail.smtp_port, mail.user, mail.password, mail.smtp_security)
 
 
 def build_context(settings: Settings | None = None) -> ServiceContext:

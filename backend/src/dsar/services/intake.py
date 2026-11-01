@@ -27,7 +27,7 @@ from dsar.assistant.intake import (
 from dsar.assistant.llm import LLMError
 from dsar.core.errors import CaseInputError, TransitionError
 from dsar.mail.parse import parse_message
-from dsar.services import cases
+from dsar.services import cases, outbox
 from dsar.services.context import ServiceContext
 from dsar.services.errors import MailboxError, NotFoundError
 
@@ -56,11 +56,17 @@ def enqueue(ctx: ServiceContext, raw: bytes, server_received_at: datetime | None
     if repo.has_inbound(message.message_id, message.sha256):
         return DUPLICATE
     status, reason, body = RECEIVED, None, message.text
-    if not sender_allowed(message.sender, mail.allowed_senders):
+    allowed = sender_allowed(message.sender, mail.allowed_senders)
+    thread = [item for item in (message.in_reply_to, *message.references) if item]
+    linked = repo.outbox_case(thread) if allowed and not message.automatic else None
+    since = _iso(message.received_at - timedelta(hours=1))
+    if not allowed:
         status, reason, body = DISCARD, "Remitente fuera de la lista blanca.", ""
     elif message.automatic:
         status, reason = DISCARD, "Respuesta automática o envío masivo."
-    elif repo.count_inbound_from(message.sender, _iso(message.received_at - timedelta(hours=1))) >= mail.max_per_sender_hour:
+    elif linked:
+        status, reason = LINKED, f"Respuesta del titular al expediente {linked}."
+    elif repo.count_inbound_from(message.sender, since) >= mail.max_per_sender_hour:
         status, reason = DISCARD, f"Cuarentena: más de {mail.max_per_sender_hour} correos del remitente en una hora."
     elif not body:
         status, reason = TRIAGE, "El correo no tiene texto que analizar."
@@ -70,6 +76,9 @@ def enqueue(ctx: ServiceContext, raw: bytes, server_received_at: datetime | None
         "in_reply_to": message.in_reply_to, "status": status, "reason": reason,
         "attachments": [vars(item) for item in message.attachments] if body else [],
     })
+    if inserted and linked:
+        repo.update_inbound(inserted, case_id=linked)
+        outbox.link_reply(ctx, linked, inserted)
     return status if inserted else DUPLICATE
 
 
@@ -110,7 +119,9 @@ def register_from_mail(ctx: ServiceContext, item: dict[str, Any], rights: list[s
         "identity_verification": {"status": "pending", "method": "correo electrónico (sin verificar)",
                                   "reference": item["message_id"][:200]},
     }
-    return cases.register(ctx, request, origin="EMAIL")["case"]["case_id"]
+    case_id = cases.register(ctx, request, origin="EMAIL")["case"]["case_id"]
+    outbox.prepare(ctx, case_id, "identidad", subject_email, in_reply_to=item["message_id"])
+    return case_id
 
 
 def _log(ctx: ServiceContext, entry: dict[str, Any] | None) -> None:

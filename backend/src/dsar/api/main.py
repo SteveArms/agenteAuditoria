@@ -14,7 +14,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from dsar import __version__
 from dsar.api.errors import contain_unexpected, register_error_handlers
-from dsar.api.routers import asistente, casos, correos, sistema
+from dsar.api.routers import asistente, casos, correos, salida, sistema
 from dsar.services.context import ServiceContext, build_context, load_env_file
 from dsar.services.system import warm_up
 
@@ -43,7 +43,7 @@ def create_app(ctx: ServiceContext | None = None) -> FastAPI:
     app.add_middleware(CORSMiddleware, allow_origins=ALLOWED_ORIGINS, allow_credentials=False,
                        allow_methods=["GET", "POST", "PUT"], allow_headers=["Content-Type"])
     register_error_handlers(app)
-    for module in (sistema, casos, correos, asistente):
+    for module in (sistema, casos, correos, salida, asistente):
         app.include_router(module.router)
     return app
 

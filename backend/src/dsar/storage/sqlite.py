@@ -79,7 +79,26 @@ CREATE TABLE IF NOT EXISTS inbound_messages (
 );
 CREATE INDEX IF NOT EXISTS inbound_status ON inbound_messages (status, received_at, id);
 CREATE INDEX IF NOT EXISTS inbound_sender ON inbound_messages (sender, received_at);
+CREATE TABLE IF NOT EXISTS outbox (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    case_id TEXT NOT NULL REFERENCES cases(case_id),
+    kind TEXT NOT NULL,
+    to_address TEXT NOT NULL,
+    subject TEXT NOT NULL,
+    body TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'borrador',
+    in_reply_to TEXT,
+    message_id TEXT UNIQUE,
+    sha256 TEXT,
+    decided_by TEXT,
+    reason TEXT,
+    sent_at TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS outbox_case ON outbox (case_id, id);
 """
+OUTBOX_FIELDS = frozenset({"subject", "body", "status", "message_id", "sha256", "decided_by", "reason", "sent_at"})
 INBOUND_FIELDS = frozenset({"status", "reason", "proposal", "case_id", "attempts", "claimed_at", "analysis_s",
                             "decided_by"})
 
@@ -286,6 +305,51 @@ class SqliteRepository:
         with self.connect() as conn:
             conn.execute(f"UPDATE inbound_messages SET {columns}, updated_at = ? WHERE id = ?",
                          (*fields.values(), _now(), inbound_id))
+
+    def add_outbox(self, item: dict[str, Any]) -> int:
+        stamp = _now()
+        with self.connect() as conn:
+            cursor = conn.execute(
+                """INSERT INTO outbox (case_id, kind, to_address, subject, body, in_reply_to, created_at, updated_at)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+                (item["case_id"], item["kind"], item["to_address"], item["subject"], item["body"],
+                 item.get("in_reply_to"), stamp, stamp),
+            )
+            return int(cursor.lastrowid)
+
+    def get_outbox(self, outbox_id: int) -> dict[str, Any] | None:
+        with self.connect() as conn:
+            row = conn.execute("SELECT * FROM outbox WHERE id = ?", (outbox_id,)).fetchone()
+        return dict(row) if row else None
+
+    def list_outbox(self, status: str | None = None, case_id: str | None = None) -> list[dict[str, Any]]:
+        clauses, params = [], []
+        for column, value in (("status", status), ("case_id", case_id)):
+            if value:
+                clauses.append(f"{column} = ?")
+                params.append(value)
+        where = f" WHERE {' AND '.join(clauses)}" if clauses else ""
+        with self.connect() as conn:
+            rows = conn.execute(f"SELECT * FROM outbox{where} ORDER BY id DESC", params).fetchall()
+        return [dict(row) for row in rows]
+
+    def update_outbox(self, outbox_id: int, **fields: Any) -> None:
+        unknown = set(fields) - OUTBOX_FIELDS
+        if unknown:
+            raise ValueError(f"Campos desconocidos: {sorted(unknown)}")
+        columns = ", ".join(f"{name} = ?" for name in fields)
+        with self.connect() as conn:
+            conn.execute(f"UPDATE outbox SET {columns}, updated_at = ? WHERE id = ?", (*fields.values(), _now(), outbox_id))
+
+    def outbox_case(self, message_ids: list[str]) -> str | None:
+        """Expediente del correo enviado con alguno de esos Message-ID (para asociar las respuestas)."""
+        if not message_ids:
+            return None
+        marks = ", ".join("?" for _ in message_ids)
+        with self.connect() as conn:
+            row = conn.execute(f"SELECT case_id FROM outbox WHERE message_id IN ({marks}) LIMIT 1",
+                               message_ids).fetchone()
+        return row["case_id"] if row else None
 
 
 def _inbound(row: sqlite3.Row) -> dict[str, Any]:

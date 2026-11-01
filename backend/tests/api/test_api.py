@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import socket
 from datetime import datetime, timedelta
@@ -11,11 +12,13 @@ from fastapi.testclient import TestClient
 
 from dsar.api import errors as api_errors
 from dsar.api.main import create_app
-from dsar.api.routers import asistente, casos, correos, sistema
+from dsar.api.routers import asistente, casos, correos, salida, sistema
 from dsar.assistant.llm.ollama import OllamaProvider
 from dsar.core.validator import validate
 from dsar.services import cases as cases_service
+from dsar.services import intake
 from dsar.services.catalog import DEMO_CASES
+from support import model_says, receive
 
 EXPECTED_ROUTES = {
     ("GET", "/api/sistema/salud"), ("GET", "/api/sistema/modelos"), ("GET", "/api/catalogo"),
@@ -28,6 +31,8 @@ EXPECTED_ROUTES = {
     ("GET", "/api/correos"), ("GET", "/api/correos/resumen"), ("POST", "/api/correos/sincronizar"),
     ("POST", "/api/correos/simular"), ("GET", "/api/correos/{inbound_id}"), ("POST", "/api/correos/{inbound_id}/confirmar"),
     ("POST", "/api/correos/{inbound_id}/descartar"),
+    ("GET", "/api/salida"), ("POST", "/api/salida"), ("GET", "/api/salida/{outbox_id}"), ("PUT", "/api/salida/{outbox_id}"),
+    ("POST", "/api/salida/{outbox_id}/enviar"), ("POST", "/api/salida/{outbox_id}/descartar"),
     ("GET", "/api/auditoria/llm"), ("GET", "/api/auditoria/skill"), ("GET", "/api/handoffs"),
 }
 UNKNOWN_ID = "DSAR-API-000000000000"
@@ -58,12 +63,14 @@ def assert_error(response, status: int, code: str | None = None) -> dict:
 
 def test_routes_match_the_documented_table_and_none_executes():
     routes = set()
-    for module in (sistema, casos, correos, asistente):
+    for module in (sistema, casos, correos, salida, asistente):
         for route in module.router.routes:
             routes.update((method, route.path) for method in route.methods)
     assert routes == EXPECTED_ROUTES
     forbidden = ("ejecut", "enviar", "envio", "execute", "send", "borrar", "eliminar", "suprimir", "notificar")
-    assert not [path for _, path in routes if any(word in path.lower() for word in forbidden)]
+    # Única excepción (fase 6): el envío de un correo que una persona revisó; nunca ejecuta un derecho.
+    human_send = {("POST", "/api/salida/{outbox_id}/enviar")}
+    assert not [path for _, path in routes - human_send if any(word in path.lower() for word in forbidden)]
 
 
 # --- Sistema, catálogo y auditoría ---
@@ -479,3 +486,38 @@ def test_mailbox_down_is_a_502(client, service_ctx):
     service_ctx.mail_source_factory = Broken
     response = client.post("/api/correos/sincronizar", json={})
     assert response.status_code == 502 and response.json()["error"]["codigo"] == "buzon"
+
+
+class RecordingSender:
+    def __init__(self) -> None:
+        self.sent = []
+
+    def send(self, message) -> None:
+        self.sent.append(message)
+
+
+def test_outbox_by_http(client, service_ctx):
+    model_says(service_ctx)
+    receive(service_ctx)
+    case_id = intake.process_next(service_ctx)["case_id"]
+    [draft] = client.get("/api/salida", params={"caso": case_id}).json()
+    assert draft["kind"] == "identidad" and draft["warnings"] == []
+    url = f"/api/salida/{draft['id']}"
+    assert_error(client.post(f"{url}/enviar", json={"reviewer": "Revisora"}), 409)
+
+    sender = RecordingSender()
+    service_ctx.settings = dataclasses.replace(
+        service_ctx.settings, mail=dataclasses.replace(service_ctx.settings.mail, send_enabled=True))
+    service_ctx.mail_sender_factory = lambda: sender
+    edited = client.put(url, json={"reviewer": "Revisora", "subject": draft["subject"], "body": "Hola de nuevo."})
+    assert edited.status_code == 200 and edited.json()["body"] == "Hola de nuevo."
+    assert client.post(f"{url}/enviar", json={}).status_code == 422
+    response = client.post(f"{url}/enviar", json={"reviewer": "Revisora"})
+    assert response.status_code == 200 and response.json()["status"] == "enviado" and len(sender.sent) == 1
+    assert_error(client.post(f"{url}/enviar", json={"reviewer": "Revisora"}), 409)
+
+    created = client.post("/api/salida", json={"case_id": case_id, "kind": "subsanacion", "missing": "su DNI"})
+    assert created.status_code == 201 and "su DNI" in created.json()["body"]
+    assert client.post("/api/salida", json={"case_id": "x", "kind": "identidad"}).status_code == 422
+    assert client.get("/api/salida/999").status_code == 404
+    assert client.get("/api/salida", params={"estado": "otro"}).status_code == 422

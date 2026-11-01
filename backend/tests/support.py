@@ -38,3 +38,21 @@ class FakeProvider:
             raise self.error
         return LlmResult(text=self.reply, provider=self.name, model=model or self.default_model,
                          prompt_sha256="0" * 64, at="2026-10-21T00:00:00+00:00", latency_s=0.1)
+
+
+SENT_AT = datetime(2026, 10, 20, 15, 0, tzinfo=timezone.utc)
+
+
+def model_says(ctx, **changes) -> FakeProvider:
+    """Respuesta JSON del modelo simulado al leer un correo."""
+    provider = ctx.providers["ollama"]
+    provider.reply = json.dumps({"is_dsar": True, "rights": ["access"], "subject_email": None, "missing_info": [],
+                                 "confidence": "alta"} | changes)
+    return provider
+
+
+def receive(ctx, body: str = "Solicito acceso a mis datos personales.", sender: str = "persona@example.test",
+            subject: str = "Solicitud de acceso", sent_at: datetime = SENT_AT) -> str:
+    from dsar.services import intake
+
+    return intake.enqueue(ctx, intake.build_message(sender, subject, body, sent_at))

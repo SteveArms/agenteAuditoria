@@ -8,7 +8,7 @@ from typing import Any
 from dsar.core.errors import CaseInputError
 from dsar.core.procedures import apply_human_decision, extend_deadline, extension_preview
 from dsar.core.validator import validate
-from dsar.services import cases
+from dsar.services import cases, outbox
 from dsar.services.context import ServiceContext
 from dsar.storage.handoffs import build_handoffs, summary, write_handoffs
 
@@ -45,6 +45,7 @@ def decide(ctx: ServiceContext, case_id: str, reviewer: str, decision: str, note
     # Caso, decisión y handoffs en una sola transacción; los archivos se escriben solo si la BD confirmó.
     ctx.repository.save_decision(decided, decided["human_decision"], handoffs)
     write_handoffs(handoffs, ctx.settings.handoff_dir)
+    outbox.after_decision(ctx, decided)
     return {"case": decided, "handoffs": handoffs}
 
 

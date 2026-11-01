@@ -7,6 +7,8 @@ from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from dsar.services.errors import CASE_ID_PATTERN
+
 Right = Literal["information", "access", "portability", "rectification", "erasure", "objection"]
 Mode = Literal["guided", "ollama", "gemini", "claude_code"]
 Decision = Literal["APPROVED", "REJECTED", "CANCELLED"]
@@ -100,6 +102,23 @@ class MailSimulation(Input):
 
 class MailSync(Input):
     limit: int = Field(default=10, ge=1, le=200)
+
+
+class OutboxCreate(Input):
+    case_id: str = Field(pattern=CASE_ID_PATTERN)
+    kind: Literal["identidad", "subsanacion", "respuesta"]
+    to_address: str | None = Field(default=None, max_length=254)
+    missing: str | None = Field(default=None, max_length=500)
+
+
+class OutboxEdit(Input):
+    reviewer: ShortText
+    subject: ShortText
+    body: str = Field(min_length=1, max_length=20_000)
+
+
+class OutboxSend(Input):
+    reviewer: ShortText
 
 
 class ExtensionRequest(Input):
@@ -502,3 +521,22 @@ class MailSyncResponse(BaseModel):
 class MailSimulationResponse(BaseModel):
     status: str
     pending: int
+
+
+class OutboxItem(BaseModel):
+    id: int
+    case_id: str
+    kind: Literal["identidad", "subsanacion", "respuesta"]
+    to_address: str
+    subject: str
+    body: str
+    status: Literal["borrador", "enviado", "descartado"]
+    in_reply_to: str | None = None
+    message_id: str | None = None
+    sha256: str | None = None
+    decided_by: str | None = None
+    reason: str | None = None
+    sent_at: str | None = None
+    created_at: str
+    updated_at: str
+    warnings: list[str] = Field(default_factory=list)

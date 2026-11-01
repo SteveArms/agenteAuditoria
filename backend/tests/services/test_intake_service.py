@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import dataclasses
-import json
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -11,22 +10,7 @@ from dsar.core.validator import validate
 from dsar.mail.sources import FolderSource
 from dsar.services import cases, intake
 from dsar.services.errors import CaseInputError, MailboxError, NotFoundError, TransitionError
-from support import FakeProvider
-
-SENT_AT = datetime(2026, 10, 20, 15, 0, tzinfo=timezone.utc)
-
-
-def model_says(ctx, **changes) -> FakeProvider:
-    provider = ctx.providers["ollama"]
-    provider.reply = json.dumps({"is_dsar": True, "rights": ["access"], "subject_email": None, "missing_info": [],
-                                 "confidence": "alta"} | changes)
-    return provider
-
-
-def receive(ctx, body="Solicito acceso a mis datos personales.", sender="persona@example.test",
-            subject="Solicitud de acceso", sent_at=SENT_AT) -> str:
-    return intake.enqueue(ctx, intake.build_message(sender, subject, body, sent_at))
-
+from support import SENT_AT, FakeProvider, model_says, receive
 
 def only_item(ctx) -> dict:
     [row] = intake.list_inbound(ctx)
