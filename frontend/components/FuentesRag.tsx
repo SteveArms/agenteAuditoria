@@ -1,7 +1,7 @@
 import type { RagChunk } from "@/lib/api";
 import { parseExcerpt } from "@/lib/excerpt";
 
-import { BlockView } from "./FuentesCitadas";
+import { BlockView } from "./BloqueFuente";
 
 interface Props {
   chunks: RagChunk[];

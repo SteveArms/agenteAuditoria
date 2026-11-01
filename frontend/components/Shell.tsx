@@ -14,7 +14,6 @@ const NAV: { href: string; label: string; icon: IconName; development?: boolean 
   { href: "/", label: "Bandeja", icon: "home" },
   { href: "/casos", label: "Expedientes", icon: "folder" },
   { href: "/indicadores", label: "Indicadores", icon: "chart" },
-  { href: "/asistente", label: "Asistente", icon: "chat" },
   { href: "/organizacion", label: "Organización", icon: "network" },
   { href: "/auditoria", label: "Auditoría", icon: "archive" },
   { href: "/demostracion", label: "Demostración", icon: "edit", development: true },

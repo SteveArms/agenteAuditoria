@@ -466,3 +466,9 @@ Rama `fase-6`; se adelanta a la fase 5 por decisión del responsable. Ver [corre
 - **Descartados en lote:** pestaña «Descartados» y `POST /api/correos/reabrir`. `intake_eval --modelo` para comparar modelos.
 - Pruebas: `pytest -q` 571 passed; `pnpm run test` 74 passed; Playwright 28 passed.
 
+## v5 — fase 6: se retira la pantalla del asistente (2026-11-01)
+
+- Se quita la pantalla `/asistente` (chat) y su entrada en el menú, con el componente `Chat` y lo que solo usaba él: `RespuestaFormateada` y `FuentesCitadas`, `splitAnswer`, `linkCitations`, `relevance` y `relevanceOf` de `lib/excerpt.ts`, sus estilos y el icono `chat`. `BlockView` pasa a `components/BloqueFuente.tsx` (lo usan las fuentes del expediente).
+- **Se mantiene** «Redactar con el asistente» en la revisión del expediente (`POST /api/casos/{id}/borrador`), el servicio de chat del backend y `POST /api/chat` (lo usa la redacción y queda para clientes de la API), y el filtro de evasión y el clasificador de correos de `dsar.assistant`.
+- Pruebas: se retiran las 8 unitarias y las 9 de Playwright que cubrían solo la pantalla del chat; `pnpm run test` 66 passed, Playwright 19 passed.
+

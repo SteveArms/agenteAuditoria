@@ -1,7 +1,6 @@
 // Presentación de fragmentos RAG. El backend aplana los saltos de línea y recorta a 1500 caracteres,
 // así que aquí se reconstruyen tablas, listas y bloques de código solo para mostrarlos.
 
-export const EXCERPT_LIMIT = 1500;
 
 export type Block =
   | { kind: "text"; text: string }
@@ -202,66 +201,4 @@ function matchingBracket(text: string, open: number): number {
     else if (char === "[") return -1;
   }
   return -1;
-}
-
-export type AnswerPart = { kind: "markdown"; text: string } | { kind: "blocks"; blocks: Block[] };
-
-/** Párrafo de una sola línea con una estructura aplanada: tabla, bloque de código o lista. */
-function isFlattened(paragraph: string): boolean {
-  if (paragraph.includes("\n")) return false;
-  return paragraph.includes("```") || SEPARATOR.test(paragraph)
-    || parseLists(paragraph).some((block) => block.kind === "list");
-}
-
-/**
- * Separa la respuesta en Markdown normal y párrafos aplanados (p. ej. fragmentos copiados por el
- * modo guiado). El Markdown con saltos de línea reales se deja intacto.
- */
-export function splitAnswer(answer: string): AnswerPart[] {
-  const parts: AnswerPart[] = [];
-  for (const paragraph of answer.split(/\n{2,}/)) {
-    const trimmed = paragraph.trim();
-    if (!trimmed) continue;
-    if (isFlattened(trimmed)) {
-      parts.push({ kind: "blocks", blocks: parseExcerpt(trimmed) });
-      continue;
-    }
-    const last = parts.at(-1);
-    if (last?.kind === "markdown") last.text += `\n\n${paragraph}`;
-    else parts.push({ kind: "markdown", text: paragraph });
-  }
-  return parts;
-}
-
-export type Relevance = { level: 1 | 2 | 3; label: string };
-
-/**
- * Relevancia relativa al mejor fragmento de la misma respuesta. Los puntajes (RRF, BM25 o coseno)
- * no son probabilidades, así que no se muestran como porcentaje.
- */
-const LEVELS: Record<string, Relevance> = {
-  alta: { level: 3, label: "Alta" },
-  media: { level: 2, label: "Media" },
-  baja: { level: 1, label: "Baja" },
-};
-
-/** Nivel que calcula la API (similitud con la pregunta); solo si falta, el relativo al mejor puntaje. */
-export function relevanceOf(chunk: { relevance?: string | null; score: number; rank: number }, best: number): Relevance {
-  return (chunk.relevance ? LEVELS[chunk.relevance] : undefined) ?? relevance(chunk.score, best, chunk.rank);
-}
-
-export function relevance(score: number, best: number, rank: number): Relevance {
-  const ratio = best > 0 ? score / best : 0;
-  if (rank === 1 || ratio >= 0.85) return { level: 3, label: "Alta" };
-  if (ratio >= 0.6) return { level: 2, label: "Media" };
-  return { level: 1, label: "Baja" };
-}
-
-/**
- * Sustituye «[chunk_id]» de las fuentes citadas por un enlace numerado a su tarjeta.
- * Los identificadores que no corresponden a ninguna fuente se dejan tal cual.
- */
-export function linkCitations(answer: string, chunkIds: string[], anchor: (index: number) => string): string {
-  return chunkIds.reduce((text, chunkId, index) =>
-    text.split(`[${chunkId}]`).join(`[${index + 1}](#${anchor(index)})`), answer);
 }

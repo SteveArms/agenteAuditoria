@@ -295,10 +295,6 @@ button[aria-pressed="true"] { background: var(--ok-bg); border-color: var(--acce
 .tabs button { border-radius: var(--radius) var(--radius) 0 0; border-bottom: none; }
 .tabs button[aria-selected="true"] { background: var(--ok-bg); border-color: var(--accent); }
 .markdown { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 0.4rem 1.1rem; overflow-wrap: anywhere; }
-.chat { display: flex; flex-direction: column; gap: 0.8rem; }
-.bubble { border-radius: var(--radius); padding: 1.25rem 1.5rem; border: 1px solid var(--line); background: var(--surface); box-shadow: var(--shadow-sm); }
-.bubble.stack { gap: 1.25rem; }
-.bubble.user { background: #e9f1f7; align-self: flex-end; max-width: 85%; padding: 0.75rem 1rem; box-shadow: none; }
 .kv { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.4rem 1.25rem; margin: 0; }
 .kv dt { color: var(--muted); }
 .kv dd { margin: 0; font-weight: 500; overflow-wrap: anywhere; }
@@ -375,43 +371,14 @@ details.card.disclosure { padding: 0; }
 .markdown h2.letter-heading { padding: 0.5rem 0.875rem; border-inline-start: 3px solid var(--accent); border-radius: 0 var(--radius-field) var(--radius-field) 0; background: var(--ok-bg); scroll-margin-top: 1rem; }
 .disclosure-body h2 { font-size: 1.0625rem; }
 
-/* Fuentes citadas por el asistente */
+/* Fragmentos normativos (fuentes del expediente) */
 .markdown-bare { overflow-wrap: anywhere; }
-.markdown.answer { display: flex; flex-direction: column; gap: 0.875rem; padding: 1.25rem 1.5rem; line-height: 1.6; }
-.answer-blocks { display: flex; flex-direction: column; gap: 0.875rem; }
 .markdown-bare > * { margin: 0; }
 .markdown-bare > * + * { margin-top: 0.5rem; }
 .cite { display: inline-flex; align-items: center; justify-content: center; min-width: 1.25rem; height: 1.25rem; padding: 0 0.3rem; margin-inline: 0.1rem; border-radius: 999px; background: var(--info-bg); color: var(--info-ink); font-size: 0.75rem; font-weight: 600; text-decoration: none; vertical-align: 0.1em; font-variant-numeric: tabular-nums; transition-property: background-color; transition-duration: 150ms; transition-timing-function: ease-out; }
 @media (hover: hover) {
   .cite:hover { background: #d6e6f7; }
 }
-.sources-block { display: flex; flex-direction: column; gap: 0.75rem; padding-top: 1.25rem; border-top: 1px solid var(--line); }
-.sources-title { margin: 0; font-size: 0.875rem; font-weight: 600; color: var(--muted); }
-.source-cards { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.75rem; }
-.source-card { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow-sm); scroll-margin: 1rem; }
-.source-card summary { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 0.75rem 1rem; min-height: 3.5rem; padding: 0.875rem 1.25rem; cursor: pointer; list-style: none; border-radius: var(--radius); -webkit-tap-highlight-color: transparent; transition-property: background-color; transition-duration: 150ms; transition-timing-function: ease-out; }
-.source-card summary::-webkit-details-marker { display: none; }
-.source-card summary::after { content: ""; width: 0.5rem; height: 0.5rem; margin-inline: 0.25rem; border-inline-end: 2px solid var(--muted); border-block-end: 2px solid var(--muted); rotate: 45deg; translate: 0 -0.15rem; }
-.source-card[open] summary::after { rotate: 225deg; translate: 0 0.15rem; }
-.source-card[open] summary { border-end-start-radius: 0; border-end-end-radius: 0; }
-@media (hover: hover) {
-  .source-card summary:hover { background: var(--surface-sunken); }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .source-card summary::after { transition-property: rotate, translate; transition-duration: 150ms; transition-timing-function: ease-out; }
-}
-.source-number { display: inline-flex; align-items: center; justify-content: center; width: 1.75rem; height: 1.75rem; border-radius: 999px; background: var(--info-bg); color: var(--info-ink); font-size: 0.8125rem; font-weight: 600; font-variant-numeric: tabular-nums; }
-.source-heading { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
-.source-name { font-weight: 600; font-size: 0.9375rem; line-height: 1.35; text-wrap: balance; }
-.source-file { font-size: 0.8125rem; color: var(--muted); overflow-wrap: anywhere; }
-.relevance { display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.2rem 0.6rem; border-radius: 999px; background: var(--surface-sunken); border: 1px solid var(--line); font-size: 0.8125rem; font-weight: 600; color: #3c5266; white-space: nowrap; }
-.relevance-bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 0.75rem; }
-.relevance-bars i { width: 3px; border-radius: 1px; background: var(--field-border); opacity: 0.35; }
-.relevance-bars i:nth-child(1) { height: 40%; }
-.relevance-bars i:nth-child(2) { height: 70%; }
-.relevance-bars i:nth-child(3) { height: 100%; }
-.relevance.level-1 i:nth-child(-n+1), .relevance.level-2 i:nth-child(-n+2), .relevance.level-3 i { background: var(--accent); opacity: 1; }
-.source-body { display: flex; flex-direction: column; gap: 0.875rem; padding: 1.25rem; border-top: 1px solid var(--line); font-size: 0.9375rem; line-height: 1.6; }
 .source-list { margin: 0; padding-inline-start: 1.25rem; display: flex; flex-direction: column; gap: 0.35rem; }
 .source-table { overflow-x: auto; overscroll-behavior-x: contain; border: 1px solid var(--line); border-radius: var(--radius-field); }
 .source-table table { font-size: 0.875rem; }
@@ -419,13 +386,6 @@ details.card.disclosure { padding: 0; }
 .source-table :is(th, td) { padding: 0.5rem 0.75rem; font-size: 0.875rem; }
 .source-table tr:last-child td { border-bottom: none; }
 .source-code { margin: 0; padding: 0.875rem 1rem; border-radius: var(--radius-field); background: var(--surface-sunken); border: 1px solid var(--line); overflow-x: auto; overscroll-behavior-x: contain; font-size: 0.8125rem; line-height: 1.55; tab-size: 2; }
-.source-cut { margin: 0; font-style: italic; }
-@media (max-width: 640px) {
-  .source-card summary { grid-template-columns: auto minmax(0, 1fr) auto; padding: 0.875rem 1rem; }
-  .source-card .relevance { grid-column: 2; justify-self: start; grid-row: 2; }
-  .source-card summary::after { grid-column: 3; grid-row: 1; }
-  .bubble { padding: 1rem; }
-}
 
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); border: 0; }
 

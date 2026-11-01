@@ -99,21 +99,6 @@ test("un fallo al dibujar la pantalla muestra el aviso y permite volver", async 
   await page.waitForURL("/");
 });
 
-test("«¿Qué fuentes usaste?» muestra las fuentes de la respuesta anterior", async ({ page }) => {
-  await page.goto("/asistente");
-  await page.getByRole("button", { name: "¿Qué es una solicitud DSAR?" }).click();
-  await expect(page.getByTestId("respuesta-asistente")).toHaveCount(1);
-  // La relevancia sale de la similitud con la pregunta: la primera fuente responde la pregunta.
-  await expect(page.getByTestId("respuesta-asistente").first().getByTestId("fuentes-rag").locator(".relevance").first())
-    .toContainText("Relevancia alta");
-  await page.getByRole("button", { name: "¿Qué fuentes usaste para responder?" }).click();
-  await expect(page.getByTestId("respuesta-asistente")).toHaveCount(2);
-  const answer = page.getByTestId("respuesta-asistente").last();
-  await expect(answer).toContainText("La respuesta anterior se apoyó en estos fragmentos");
-  await expect(answer.locator(".sources-block")).toContainText("Fuentes consultadas");
-  await expect(page.locator(".chat").getByRole("alert")).toHaveCount(0); // ningún error del servidor en el chat
-});
-
 test("un borrador con HTML, scripts e imágenes remotas se muestra inerte", async ({ page }) => {
   const caseId = await loadDemo(page, "acceso-con-terceros");
   await page.goto(`/casos/${caseId}/revision`);
@@ -140,7 +125,7 @@ test("el teclado llega al contenido y cada pantalla tiene un solo encabezado pri
   await expect(page.getByRole("link", { name: "Saltar al contenido" })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.locator("#contenido")).toBeFocused();
-  for (const route of ["/", "/demostracion", "/solicitudes/nueva", "/casos", "/asistente", "/organizacion", "/auditoria"]) {
+  for (const route of ["/", "/demostracion", "/solicitudes/nueva", "/casos", "/organizacion", "/auditoria"]) {
     await page.goto(route);
     await page.waitForLoadState("networkidle");
     await expect(page.getByRole("heading", { level: 1 }), route).toHaveCount(1);
