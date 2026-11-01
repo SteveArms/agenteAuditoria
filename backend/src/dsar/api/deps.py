@@ -16,7 +16,7 @@ def get_context(request: Request) -> ServiceContext:
 
 
 Ctx = Annotated[ServiceContext, Depends(get_context)]
-CaseId = Annotated[str, Path(pattern=CASE_ID_PATTERN, description="DSAR-API-XXXXXXXXXXXX o DSAR-MCP-XXXXXXXXXXXX")]
+CaseId = Annotated[str, Path(pattern=CASE_ID_PATTERN, description="DSAR-{API|MCP|EMAIL}-XXXXXXXXXXXX")]
 
 
 def strict_query(*allowed: str) -> Any:

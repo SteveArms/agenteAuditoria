@@ -14,6 +14,7 @@ from .calendar import add_days
 from .errors import CaseInputError
 from .policy import apply_org_deadlines, ensure_valid_org_policy, org_policy_hash
 from .profiles import MUTATING_RIGHTS, RIGHT_ORDER, RIGHTS, holidays, legal_days, resolve_profile
+from .states import check_transition
 
 DISCLAIMER = (
     "Demostracion academica con datos sinteticos. No ejecuta cambios, no envia "
@@ -329,12 +330,20 @@ def build_case(
         return package
 
     append_event(package, "VERIFIED", "Verificacion externa confirmada.")
-    matched = discover_records(records, principal_id, active_org)
+    _discover_and_route(package, records, profile, active_org)
+    return package
+
+
+def _discover_and_route(
+    package: dict[str, Any], records: list[dict[str, Any]], profile: dict[str, Any], active_org: dict[str, Any] | None
+) -> None:
+    matched = discover_records(records, package["principal_id"], active_org)
     package["discovered_records"] = matched
     package["source_systems"] = sorted({item["source_system"] for item in matched})
     package["coverage"] = _coverage(matched, active_org)
     append_event(package, "DISCOVERY", f"Se localizaron {len(matched)} registros sinteticos.")
 
+    approver = package["hitl"]["approver"]
     reasons = hitl_reasons(package, profile)
     if reasons:
         package["status"] = "APPROVAL_REQUIRED"
@@ -342,5 +351,39 @@ def build_case(
         append_event(package, "APPROVAL_REQUIRED", "El caso requiere decision humana.")
     else:
         package["status"] = "REVIEW"
+        package["hitl"] = {"required": False, "reasons": [], "approver": approver}
         append_event(package, "REVIEW", "Borrador preparado para revision humana.")
-    return package
+
+
+def verify_identity(
+    package: dict[str, Any],
+    records: list[dict[str, Any]],
+    profiles: dict[str, Any],
+    *,
+    verified_by: str,
+    method: str,
+    reference: str,
+    verified_at: datetime,
+    organization: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Una persona verifica la identidad de un caso en IDENTITY_PENDING y el motor continúa el trámite."""
+    verified_by = require_text({"verified_by": verified_by}, "verified_by")
+    method = require_text({"method": method}, "method")
+    check_transition(package["status"], "VERIFIED")
+    summary = package.get("organization") or {}
+    active_org = None
+    if summary.get("applied"):
+        if organization is None or org_policy_hash(organization) != summary.get("sha256"):
+            raise CaseInputError(
+                "La politica de la organizacion cambio desde el registro; registra la solicitud de nuevo.")
+        active_org = organization
+    profile = resolve_profile(profiles, package["policy"]["policy_id"], package["request_types"])
+
+    verified = copy.deepcopy(package)
+    verified["identity_verification"] = {
+        "status": "verified", "method": method, "reference": (reference or "").strip() or None,
+        "verified_by": verified_by, "verified_at": format_instant(verified_at),
+    }
+    append_event(verified, "VERIFIED", f"Identidad verificada por {verified_by} ({method}).")
+    _discover_and_route(verified, records, profile, active_org)
+    return verified

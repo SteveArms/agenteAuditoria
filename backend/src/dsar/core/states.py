@@ -24,7 +24,7 @@ TRANSITIONS: dict[str, frozenset[str]] = {
     "TRIAGED": frozenset({"IDENTITY_PENDING", "VERIFIED"}),
     "VERIFIED": frozenset({"DISCOVERY"}),
     "DISCOVERY": frozenset({"REVIEW", "APPROVAL_REQUIRED"}),
-    "IDENTITY_PENDING": frozenset({"ON_HOLD"}),
+    "IDENTITY_PENDING": frozenset({"ON_HOLD", "VERIFIED"}),
     "REVIEW": frozenset({"APPROVED", "REJECTED", "ON_HOLD"}),
     "APPROVAL_REQUIRED": frozenset({"APPROVED", "REJECTED", "ON_HOLD"}),
     "ON_HOLD": frozenset({"IDENTITY_PENDING", "REVIEW", "APPROVAL_REQUIRED", "CANCELLED"}),

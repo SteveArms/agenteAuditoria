@@ -20,7 +20,7 @@ from dsar.services.catalog import DEMO_CASES
 EXPECTED_ROUTES = {
     ("GET", "/api/sistema/salud"), ("GET", "/api/sistema/modelos"), ("GET", "/api/catalogo"),
     ("POST", "/api/casos"), ("GET", "/api/casos"), ("GET", "/api/casos/{case_id}"), ("GET", "/api/casos/{case_id}/controles"),
-    ("POST", "/api/casos/{case_id}/borrador"), ("POST", "/api/borradores/avisos"),
+    ("POST", "/api/casos/{case_id}/identidad"), ("POST", "/api/casos/{case_id}/borrador"), ("POST", "/api/borradores/avisos"),
     ("POST", "/api/casos/{case_id}/revision"), ("POST", "/api/casos/{case_id}/decision"),
     ("POST", "/api/casos/{case_id}/prorroga"), ("GET", "/api/casos/{case_id}/prorroga/opciones"), ("POST", "/api/casos/{case_id}/exportar"),
     ("POST", "/api/chat"), ("GET", "/api/plazos"), ("GET", "/api/rag/buscar"),
@@ -418,3 +418,16 @@ def test_catalog_profiles_carry_the_legal_days_per_right(client):
     assert profiles["PE-LEY29733"]["legal_days"] == {"information": 8, "access": 20, "portability": 20, "rectification": 10,
                                                       "erasure": 10, "objection": 10}
     assert set(profiles["LAB-30"]["legal_days"].values()) == {30}
+
+
+def test_identity_verification_by_http(client):
+    created = client.post("/api/casos", json=body_for("identidad-pendiente")).json()["case"]
+    url = f"/api/casos/{created['case_id']}/identidad"
+    assert client.post(url, json={"reviewer": "", "method": "documento"}).status_code == 422
+    response = client.post(url, json={"reviewer": "Revisora Demo", "method": "documento cotejado"})
+    assert response.status_code == 200
+    case = response.json()["case"]
+    assert case["status"] in {"REVIEW", "APPROVAL_REQUIRED"} and case["identity_verification"]["status"] == "verified"
+    assert validate(case) == []
+    assert client.post(url, json={"reviewer": "Revisora Demo", "method": "documento cotejado"}).status_code == 409
+    assert client.post(f"/api/casos/{UNKNOWN_ID}/identidad", json={"reviewer": "R", "method": "m"}).status_code == 404

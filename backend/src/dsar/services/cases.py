@@ -10,7 +10,7 @@ from uuid import uuid4
 from dsar.assistant.facts import case_facts
 from dsar.assistant.guided import RIGHT_LABELS
 from dsar.assistant.query import CASE_CANDIDATES
-from dsar.core.engine import build_case, resolve_rights, standalone_deadlines
+from dsar.core.engine import build_case, resolve_rights, standalone_deadlines, verify_identity as engine_verify_identity
 from dsar.core.errors import CaseInputError
 from dsar.core.procedures import upgrade_legacy_extensions
 from dsar.core.hashing import sha256_file, sha256_text
@@ -23,7 +23,7 @@ from dsar.rag.relevance import visible_chunks
 from dsar.services.context import ServiceContext
 from dsar.services.errors import NotFoundError, check_case_id
 
-ORIGINS = frozenset({"API", "MCP"})
+ORIGINS = frozenset({"API", "MCP", "EMAIL"})
 SKILL_CONTROLS = ["Verificación de identidad", "Minimización y datos de terceros", "Plazo desde política",
                   "Acción propuesta no ejecutada", "Revisión humana"]
 
@@ -109,7 +109,29 @@ def list_cases(ctx: ServiceContext, status: str | None = None) -> list[dict[str,
     if status is not None and status not in ALLOWED_STATES:
         raise CaseInputError(f"Estado desconocido: {status}")
     # `open`: el expediente aún espera una resolución (la interfaz solo cuenta días restantes en esos casos).
-    return [row | {"open": row["status"] not in TERMINAL_STATES} for row in ctx.repository.list_cases(status)]
+    return [row | {"open": row["status"] not in TERMINAL_STATES, "origin": origin_of(row["case_id"])}
+            for row in ctx.repository.list_cases(status)]
+
+
+def origin_of(case_id: str) -> str:
+    return case_id.split("-")[1]
+
+
+def verify_identity(ctx: ServiceContext, case_id: str, verified_by: str, method: str,
+                    reference: str = "") -> dict[str, Any]:
+    """Una persona verifica la identidad; el motor busca los registros y deja el caso listo para decidir."""
+    package = get(ctx, case_id)
+    verified = engine_verify_identity(
+        package, ctx.records(), ctx.profiles, verified_by=verified_by, method=method, reference=reference,
+        verified_at=ctx.now(), organization=ctx.organization())
+    request = (payload(ctx, case_id) or {}) | {"identity_verification": verified["identity_verification"]}
+    verified["rag"] = _case_rag_context(ctx, request)
+    verified["skill_applied"] = skill_applied(verified)
+    errors = validate(verified)
+    if errors:
+        raise CaseInputError("Expediente invalido: " + "; ".join(errors))
+    ctx.repository.save_case(verified, request)
+    return {"case": verified, "draft": render_response(verified)}
 
 
 def save(ctx: ServiceContext, package: dict[str, Any]) -> dict[str, Any]:

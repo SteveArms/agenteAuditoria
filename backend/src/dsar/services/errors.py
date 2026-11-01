@@ -9,8 +9,8 @@ from dsar.core.errors import CaseInputError, TransitionError
 
 __all__ = ["CASE_ID_PATTERN", "CaseInputError", "LLMError", "NotFoundError", "TransitionError", "check_case_id"]
 
-# Identificadores que genera el sistema: origen (API o MCP) + 12 hexadecimales.
-CASE_ID_PATTERN = r"^DSAR-(API|MCP)-[0-9A-F]{12}$"
+# Identificadores que genera el sistema: origen + 12 hexadecimales.
+CASE_ID_PATTERN = r"^DSAR-(API|MCP|EMAIL)-[0-9A-F]{12}$"
 _CASE_ID = re.compile(CASE_ID_PATTERN)
 
 

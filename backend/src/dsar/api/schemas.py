@@ -75,6 +75,12 @@ class DecisionRequest(Input):
     note: LongText
 
 
+class IdentityVerificationRequest(Input):
+    reviewer: ShortText
+    method: ShortText
+    reference: str = Field(default="", max_length=200)
+
+
 class ExtensionRequest(Input):
     right: Right
     reason: LongText
@@ -252,6 +258,7 @@ class CaseRow(BaseModel):
     approver: str | None
     updated_at: str
     open: bool = True
+    origin: Literal["API", "MCP", "EMAIL"] = "API"
 
 
 class DraftResponse(BaseModel):

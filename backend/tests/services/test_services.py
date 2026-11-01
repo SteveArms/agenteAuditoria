@@ -353,3 +353,26 @@ def test_env_file_fills_missing_variables_without_overriding(tmp_path, monkeypat
     for key in ("DSAR_ENV_A", "DSAR_ENV_B"):
         monkeypatch.delenv(key)
     assert load_env_file(tmp_path / "no-existe.env") == []
+
+
+def test_identity_verified_by_a_person_continues_the_case(service_ctx):
+    pending = register(service_ctx, "identidad-pendiente")
+    assert pending["status"] == "IDENTITY_PENDING" and pending["discovered_records"] == []
+
+    result = cases.verify_identity(service_ctx, pending["case_id"], "Revisora Demo", "documento cotejado", "ref-9")
+    verified = result["case"]
+    assert verified["status"] in {"REVIEW", "APPROVAL_REQUIRED"}
+    assert verified["identity_verification"]["verified_by"] == "Revisora Demo"
+    assert "identidad verificada" in verified["rag"]["query"]
+    assert validate(verified) == []
+    assert cases.get(service_ctx, pending["case_id"]) == verified
+    assert cases.payload(service_ctx, pending["case_id"])["identity_verification"]["status"] == "verified"
+    with pytest.raises(TransitionError):
+        cases.verify_identity(service_ctx, pending["case_id"], "Revisora Demo", "documento cotejado")
+
+
+def test_case_rows_carry_their_origin(service_ctx):
+    register(service_ctx)
+    cases.register(service_ctx, demo_request(DEMO_CASES[0]), origin="EMAIL")
+    assert sorted(row["origin"] for row in cases.list_cases(service_ctx)) == ["API", "EMAIL"]
+    assert all(re.fullmatch(CASE_ID_PATTERN, row["case_id"]) for row in cases.list_cases(service_ctx))

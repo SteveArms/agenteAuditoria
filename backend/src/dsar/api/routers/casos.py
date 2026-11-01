@@ -23,6 +23,7 @@ from dsar.api.schemas import (
     Right,
     ExportResponse,
     ExtensionRequest,
+    IdentityVerificationRequest,
     ReviewRequest,
 )
 from dsar.services import cases, controls, decisions, drafting, export
@@ -50,6 +51,11 @@ def get_case(case_id: CaseId, ctx: Ctx) -> dict[str, Any]:
 @router.get("/{case_id}/controles", response_model=list[AppliedControl], response_model_exclude_unset=True)
 def case_controls(case_id: CaseId, ctx: Ctx) -> list[dict[str, Any]]:
     return controls.for_case(ctx, case_id)
+
+
+@router.post("/{case_id}/identidad", response_model=CaseCreated, response_model_exclude_unset=True)
+def verify_identity(case_id: CaseId, body: IdentityVerificationRequest, ctx: Ctx) -> dict[str, Any]:
+    return cases.verify_identity(ctx, case_id, body.reviewer, body.method, body.reference)
 
 
 @router.post("/{case_id}/borrador", response_model=DraftResponse, response_model_exclude_unset=True)

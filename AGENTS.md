@@ -140,6 +140,7 @@ Cada fase tiene su documento con objetivo, alcance, tareas, pruebas y criterios 
 | 3 | [docs/fases/fase-3-servicios-y-api.md](docs/fases/fase-3-servicios-y-api.md) | Casos de uso, persistencia, handoffs, API FastAPI y MCP |
 | 4 | [docs/fases/fase-4-frontend.md](docs/fases/fase-4-frontend.md) | Frontend Next.js con todas las pantallas |
 | 5 | [docs/fases/fase-5-produccion.md](docs/fases/fase-5-produccion.md) | Usuarios y roles, PostgreSQL, auditoría solo-añadir, Docker, CI |
+| 6 | [docs/fases/fase-6-correo-autonomo.md](docs/fases/fase-6-correo-autonomo.md) | Entrada por correo autónoma hasta la decisión humana, bandeja de solicitudes y de salida, generador de la demo |
 
 Cada fase se desarrolla en su rama (`fase-N`) y se une a `main` solo cuando cumple sus criterios de aceptación.
 
@@ -227,3 +228,4 @@ docker compose up --build
 | 3 | Cerrada | 2026-10-21 | `pytest -q`: 325 passed con `dense`; 312 passed + 13 skipped sin él | Servicios, SQLite, handoffs, API (20 rutas) y MCP (8 herramientas); flujo completo probado contra Uvicorn y MCP por stdio; ver `docs/api.md` y `docs/integracion.md` |
 | 4 | Cerrada | 2026-10-21 | `npm run test`: 14 passed; `npm run test:e2e`: 7 passed; lint, typecheck y build sin errores; `pytest -q`: 327 passed con `dense`, 314 + 13 skipped sin él | 9 pantallas; tipos generados del OpenAPI; nuevo `GET /api/casos/{id}/controles`; precarga de los ejemplos del filtro al arrancar; ver `docs/interfaz.md`. **Mejoras posteriores al cierre** (rama `mejora-rag-contextual`, PR #5; detalle en `docs/historial.md`): RAG con relevancia por similitud y fundamento por perfil, prórroga conforme al art. 71, hora local en la interfaz, asistente con respuestas puntuales y guía de uso, formulario de la política, tildes en etiquetas; `pytest -q` 470 passed, `pnpm run test` 63 passed, Playwright 26 passed |
 | 5 | Pendiente | — | — | — |
+| 6 | En curso (se adelanta a la 5) | — | — | Rama `fase-6`. 6a hecha: `verify_identity` en el núcleo (`IDENTITY_PENDING → VERIFIED` por decisión humana), `POST /api/casos/{id}/identidad`, origen `EMAIL` |

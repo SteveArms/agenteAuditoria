@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from .engine import build_case, standalone_deadlines
+from .engine import build_case, standalone_deadlines, verify_identity
 from .errors import CaseInputError, TransitionError
 from .procedures import (
     apply_human_decision,
@@ -28,4 +28,5 @@ __all__ = [
     "resume_case",
     "standalone_deadlines",
     "validate",
+    "verify_identity",
 ]
