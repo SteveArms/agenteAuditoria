@@ -12,17 +12,23 @@ from dsar.api.schemas import (
     ErrorResponse,
     Handoff,
     HealthResponse,
+    Indicators,
     LlmCall,
     ModelsResponse,
     OrgPolicyResponse,
     OrgPolicyUpdate,
     SkillResponse,
 )
-from dsar.services import catalog, org_policy, system
+from dsar.services import catalog, metrics, org_policy, system
 from dsar.services.errors import CASE_ID_PATTERN
 
 ERRORS: dict[int | str, dict[str, Any]] = {422: {"model": ErrorResponse}}
 router = APIRouter(prefix="/api", tags=["sistema"], responses=ERRORS)
+
+
+@router.get("/indicadores", response_model=Indicators)
+def indicators(ctx: Ctx) -> dict[str, Any]:
+    return metrics.indicators(ctx)
 
 
 @router.get("/sistema/salud", response_model=HealthResponse, response_model_exclude_unset=True)

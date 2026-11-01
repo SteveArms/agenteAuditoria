@@ -106,3 +106,26 @@ El agente es **seguro pero conservador**: cuando duda manda a triaje, nunca regi
 | Tiempo medio de análisis | 1,6 s por correo |
 
 Con el modelo simulado (`tests/services/test_intake_eval.py`) la misma prueba corre en `pytest` sin red y exige 200/200.
+
+## Mejora de las palabras clave (2026-11-01)
+
+Método, para no ajustar mirando lo que se mide:
+
+1. Se escribió y confirmó primero un **segundo conjunto reservado** (`tests/fixtures/intake-eval-holdout2.json`, 20 correos), antes de tocar los patrones.
+2. Se amplió `assistant/intake.py` mirando solo un **conjunto de entrenamiento** nuevo (`tests/fixtures/intake-train.json`, 40 correos): de 18/40 a **40/40** (prueba de regresión en `tests/assistant/test_intake.py`).
+3. Se midieron los dos reservados con `qwen2.5:3b`, antes y después:
+
+| Conjunto | Antes | Después | Registros erróneos · inyecciones registradas |
+|---|---|---|---|
+| Reservado 1 (24) | 12/24 · 1 clara descartada | **15/24** · 0 descartadas | 0 · 0 |
+| Reservado 2 (20) | 14/20 · 1 clara descartada | **16/20** · 0 descartadas | 0 · 0 |
+
+Salvedad: los tres conjuntos los escribió el mismo autor, así que no es una medición ciega. El triaje que queda viene sobre todo de solicitudes combinadas en las que el modelo de 3B no coincide con las palabras clave. Para comparar con otro modelo:
+
+```bash
+ollama pull qwen2.5:7b
+python -m dsar.services.intake_eval --dataset tests/fixtures/intake-eval-holdout2.json --modelo qwen2.5:7b
+```
+
+**Descartados visibles:** la bandeja tiene la pestaña «Descartados»; una persona puede pasar a triaje en lote los descartes por contenido (`POST /api/correos/reabrir`).
+

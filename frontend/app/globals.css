@@ -193,12 +193,35 @@ th { font-size: 0.8125rem; color: var(--muted); font-weight: 600; }
 .timeline li { padding: 0 0 0.7rem 1rem; position: relative; }
 .timeline li::before { content: ""; position: absolute; left: -7px; top: 0.45rem; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); }
 /* Bandeja de solicitudes: resumen de plazos y filtros por lo que espera a una persona. */
+.discard-actions { justify-content: space-between; }
 .header-actions { align-items: flex-end; gap: 0.5rem; }
 .header-actions > p { margin: 0; min-height: 1.5em; text-align: end; }
-.stat-row { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); margin: 0; }
+.stat-row { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); margin: 0; }
 .stat { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem 1.25rem; box-shadow: var(--shadow-sm); }
 .stat dt { font-size: 0.8125rem; font-weight: 600; color: var(--muted); }
-.stat dd { margin: 0.25rem 0 0; font-size: 1.75rem; line-height: 1.2; font-weight: 650; font-variant-numeric: tabular-nums; }
+.stat dd { margin: 0.25rem 0 0; font-size: 1.75rem; line-height: 1.2; font-weight: 650; }
+.stat-hint { margin: 0.25rem 0 0; }
+
+/* Gráficos de una serie: el color es el acento; los textos usan los tokens de texto. */
+.chart-grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); }
+.chart h3 { margin: 0; }
+.bar-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.6rem; }
+.bar-row { display: grid; grid-template-columns: minmax(0, 11rem) minmax(0, 1fr) auto; align-items: center; gap: 0.75rem; }
+.bar-label { font-size: 0.875rem; color: var(--ink); overflow-wrap: anywhere; }
+.bar-track { display: block; height: 12px; border-inline-start: 1px solid var(--line); }
+.bar-fill { display: block; height: 100%; min-width: 2px; background: var(--accent); border-start-end-radius: 4px; border-end-end-radius: 4px; }
+.bar-value { font-size: 0.875rem; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); }
+.columns { display: flex; align-items: flex-end; gap: 0.5rem; height: 12rem; padding-block-start: 1.5rem; border-block-end: 1px solid var(--line); }
+.column { position: relative; flex: 1 1 0; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; outline-offset: 2px; }
+.column-bar { display: block; width: min(24px, 70%); min-height: 2px; background: var(--accent); border-start-start-radius: 4px; border-start-end-radius: 4px; }
+.column-value { font-size: 0.8125rem; font-weight: 600; color: var(--ink); min-height: 1.2em; }
+.column-label { position: absolute; inset-block-start: 100%; margin-block-start: 0.35rem; font-size: 0.75rem; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.columns + .chart-table { margin-block-start: 1.75rem; }
+.chart-tip { position: absolute; inset-block-end: calc(100% - 1rem); z-index: 2; padding: 0.3rem 0.55rem; border-radius: var(--radius-field); background: var(--panel); color: var(--panel-ink); font-size: 0.8125rem; white-space: nowrap; pointer-events: none; opacity: 0; }
+.column:focus-visible .chart-tip { opacity: 1; }
+@media (hover: hover) { .column:hover .chart-tip { opacity: 1; } }
+.chart-table summary { cursor: pointer; font-size: 0.875rem; color: var(--accent-strong); }
+.chart-table table { margin-block-start: 0.5rem; }
 button[aria-pressed="true"] { background: var(--ok-bg); border-color: var(--accent); color: var(--accent-strong); }
 .mail-body { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; max-width: 70ch; padding: 1rem; border-radius: var(--radius-field); background: var(--surface-sunken); border: 1px solid var(--line); }
 .tabs { display: flex; gap: 0.3rem; border-bottom: 1px solid var(--line); margin-bottom: 0.6rem; }

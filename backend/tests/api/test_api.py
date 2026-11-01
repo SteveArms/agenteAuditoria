@@ -21,7 +21,7 @@ from dsar.services.catalog import DEMO_CASES
 from support import model_says, receive
 
 EXPECTED_ROUTES = {
-    ("GET", "/api/sistema/salud"), ("GET", "/api/sistema/modelos"), ("GET", "/api/catalogo"),
+    ("GET", "/api/sistema/salud"), ("GET", "/api/sistema/modelos"), ("GET", "/api/catalogo"), ("GET", "/api/indicadores"),
     ("POST", "/api/casos"), ("GET", "/api/casos"), ("GET", "/api/casos/{case_id}"), ("GET", "/api/casos/{case_id}/controles"),
     ("POST", "/api/casos/{case_id}/identidad"), ("POST", "/api/casos/{case_id}/borrador"), ("POST", "/api/borradores/avisos"),
     ("POST", "/api/casos/{case_id}/revision"), ("POST", "/api/casos/{case_id}/decision"),
@@ -29,7 +29,7 @@ EXPECTED_ROUTES = {
     ("POST", "/api/chat"), ("GET", "/api/plazos"), ("GET", "/api/rag/buscar"),
     ("GET", "/api/organizacion/politica"), ("PUT", "/api/organizacion/politica"),
     ("GET", "/api/correos"), ("GET", "/api/correos/resumen"), ("POST", "/api/correos/sincronizar"),
-    ("POST", "/api/correos/simular"), ("POST", "/api/correos/demo"), ("GET", "/api/correos/{inbound_id}"), ("POST", "/api/correos/{inbound_id}/confirmar"),
+    ("POST", "/api/correos/simular"), ("POST", "/api/correos/demo"), ("POST", "/api/correos/reabrir"), ("GET", "/api/correos/{inbound_id}"), ("POST", "/api/correos/{inbound_id}/confirmar"),
     ("POST", "/api/correos/{inbound_id}/descartar"),
     ("GET", "/api/salida"), ("POST", "/api/salida"), ("GET", "/api/salida/{outbox_id}"), ("PUT", "/api/salida/{outbox_id}"),
     ("POST", "/api/salida/{outbox_id}/enviar"), ("POST", "/api/salida/{outbox_id}/descartar"),
@@ -535,3 +535,14 @@ def test_resume_by_http(client):
     url = f"/api/casos/{created['case_id']}/reanudar"
     assert client.post(url, json={"reviewer": "R"}).status_code == 422
     assert_error(client.post(url, json={"reviewer": "R", "note": "El titular respondió."}), 409)
+
+
+def test_reopen_by_http(client):
+    assert client.post("/api/correos/reabrir", json={"reviewer": "R", "ids": []}).status_code == 422
+    assert client.post("/api/correos/reabrir", json={"reviewer": "R", "ids": [999]}).status_code == 404
+
+
+def test_indicators_by_http(client):
+    client.post("/api/casos", json=body_for())
+    report = client.get("/api/indicadores").json()
+    assert report["cases_total"] == 1 and report["deadlines"]["open"] == 1

@@ -6,6 +6,37 @@
     "version": "5.0.0.dev0"
   },
   "paths": {
+    "/api/indicadores": {
+      "get": {
+        "tags": [
+          "sistema"
+        ],
+        "summary": "Indicators",
+        "operationId": "indicators_api_indicadores_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Indicators"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/sistema/salud": {
       "get": {
         "tags": [
@@ -1650,6 +1681,81 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/MailDemoResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Bad Gateway",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/correos/reabrir": {
+      "post": {
+        "tags": [
+          "correos"
+        ],
+        "summary": "Reopen",
+        "operationId": "reopen_api_correos_reabrir_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MailReopen"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/InboundMessage"
+                  },
+                  "type": "array",
+                  "title": "Response Reopen Api Correos Reabrir Post"
                 }
               }
             }
@@ -3429,6 +3535,24 @@
         ],
         "title": "ChatResponse"
       },
+      "CountItem": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "count"
+        ],
+        "title": "CountItem"
+      },
       "Deadline": {
         "properties": {
           "days": {
@@ -3534,6 +3658,78 @@
           "deadline_at"
         ],
         "title": "Deadline"
+      },
+      "DeadlineIndicators": {
+        "properties": {
+          "open": {
+            "type": "integer",
+            "title": "Open"
+          },
+          "on_time": {
+            "type": "integer",
+            "title": "On Time"
+          },
+          "due_soon": {
+            "type": "integer",
+            "title": "Due Soon"
+          },
+          "overdue": {
+            "type": "integer",
+            "title": "Overdue"
+          },
+          "decided": {
+            "type": "integer",
+            "title": "Decided"
+          },
+          "decided_within": {
+            "type": "integer",
+            "title": "Decided Within"
+          },
+          "within_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Within Pct"
+          },
+          "avg_resolution_days": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Resolution Days"
+          },
+          "extensions": {
+            "type": "integer",
+            "title": "Extensions"
+          },
+          "suspensions": {
+            "type": "integer",
+            "title": "Suspensions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "open",
+          "on_time",
+          "due_soon",
+          "overdue",
+          "decided",
+          "decided_within",
+          "within_pct",
+          "avg_resolution_days",
+          "extensions",
+          "suspensions"
+        ],
+        "title": "DeadlineIndicators"
       },
       "DeadlinesResponse": {
         "properties": {
@@ -4255,6 +4451,52 @@
         ],
         "title": "Hitl"
       },
+      "HitlIndicators": {
+        "properties": {
+          "verified": {
+            "type": "integer",
+            "title": "Verified"
+          },
+          "required": {
+            "type": "integer",
+            "title": "Required"
+          },
+          "required_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Required Pct"
+          },
+          "top_reasons": {
+            "items": {
+              "$ref": "#/components/schemas/CountItem"
+            },
+            "type": "array",
+            "title": "Top Reasons"
+          },
+          "decisions": {
+            "items": {
+              "$ref": "#/components/schemas/CountItem"
+            },
+            "type": "array",
+            "title": "Decisions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "verified",
+          "required",
+          "required_pct",
+          "top_reasons",
+          "decisions"
+        ],
+        "title": "HitlIndicators"
+      },
       "HumanDecision": {
         "properties": {
           "reviewer": {
@@ -4329,6 +4571,31 @@
           "status"
         ],
         "title": "IdentityIn"
+      },
+      "IdentityIndicators": {
+        "properties": {
+          "pending": {
+            "type": "integer",
+            "title": "Pending"
+          },
+          "avg_age_days": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Age Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pending",
+          "avg_age_days"
+        ],
+        "title": "IdentityIndicators"
       },
       "IdentityVerificationRequest": {
         "properties": {
@@ -4596,6 +4863,80 @@
         ],
         "title": "InboundRow"
       },
+      "Indicators": {
+        "properties": {
+          "as_of": {
+            "type": "string",
+            "title": "As Of"
+          },
+          "cases_total": {
+            "type": "integer",
+            "title": "Cases Total"
+          },
+          "by_status": {
+            "items": {
+              "$ref": "#/components/schemas/CountItem"
+            },
+            "type": "array",
+            "title": "By Status"
+          },
+          "by_right": {
+            "items": {
+              "$ref": "#/components/schemas/CountItem"
+            },
+            "type": "array",
+            "title": "By Right"
+          },
+          "by_origin": {
+            "items": {
+              "$ref": "#/components/schemas/CountItem"
+            },
+            "type": "array",
+            "title": "By Origin"
+          },
+          "by_week": {
+            "items": {
+              "$ref": "#/components/schemas/CountItem"
+            },
+            "type": "array",
+            "title": "By Week"
+          },
+          "deadlines": {
+            "$ref": "#/components/schemas/DeadlineIndicators"
+          },
+          "hitl": {
+            "$ref": "#/components/schemas/HitlIndicators"
+          },
+          "identity": {
+            "$ref": "#/components/schemas/IdentityIndicators"
+          },
+          "mail": {
+            "$ref": "#/components/schemas/MailIndicators"
+          },
+          "outbox": {
+            "$ref": "#/components/schemas/OutboxIndicators"
+          },
+          "llm": {
+            "$ref": "#/components/schemas/LlmIndicators"
+          }
+        },
+        "type": "object",
+        "required": [
+          "as_of",
+          "cases_total",
+          "by_status",
+          "by_right",
+          "by_origin",
+          "by_week",
+          "deadlines",
+          "hitl",
+          "identity",
+          "mail",
+          "outbox",
+          "llm"
+        ],
+        "title": "Indicators"
+      },
       "LlmCall": {
         "properties": {
           "provider": {
@@ -4680,6 +5021,44 @@
         ],
         "title": "LlmCall"
       },
+      "LlmIndicators": {
+        "properties": {
+          "calls": {
+            "type": "integer",
+            "title": "Calls"
+          },
+          "errors": {
+            "type": "integer",
+            "title": "Errors"
+          },
+          "avg_latency_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Latency S"
+          },
+          "by_task": {
+            "items": {
+              "$ref": "#/components/schemas/CountItem"
+            },
+            "type": "array",
+            "title": "By Task"
+          }
+        },
+        "type": "object",
+        "required": [
+          "calls",
+          "errors",
+          "avg_latency_s",
+          "by_task"
+        ],
+        "title": "LlmIndicators"
+      },
       "MailDemo": {
         "properties": {
           "count": {
@@ -4731,6 +5110,88 @@
           "pending"
         ],
         "title": "MailDemoResponse"
+      },
+      "MailIndicators": {
+        "properties": {
+          "by_status": {
+            "items": {
+              "$ref": "#/components/schemas/CountItem"
+            },
+            "type": "array",
+            "title": "By Status"
+          },
+          "auto_registered": {
+            "type": "integer",
+            "title": "Auto Registered"
+          },
+          "triage_registered": {
+            "type": "integer",
+            "title": "Triage Registered"
+          },
+          "model_confirmed": {
+            "type": "integer",
+            "title": "Model Confirmed"
+          },
+          "model_corrected": {
+            "type": "integer",
+            "title": "Model Corrected"
+          },
+          "discard_reasons": {
+            "items": {
+              "$ref": "#/components/schemas/CountItem"
+            },
+            "type": "array",
+            "title": "Discard Reasons"
+          },
+          "avg_analysis_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Analysis S"
+          }
+        },
+        "type": "object",
+        "required": [
+          "by_status",
+          "auto_registered",
+          "triage_registered",
+          "model_confirmed",
+          "model_corrected",
+          "discard_reasons",
+          "avg_analysis_s"
+        ],
+        "title": "MailIndicators"
+      },
+      "MailReopen": {
+        "properties": {
+          "reviewer": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Reviewer"
+          },
+          "ids": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Ids"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "reviewer",
+          "ids"
+        ],
+        "title": "MailReopen"
       },
       "MailSimulation": {
         "properties": {
@@ -5093,6 +5554,29 @@
           "body"
         ],
         "title": "OutboxEdit"
+      },
+      "OutboxIndicators": {
+        "properties": {
+          "drafts": {
+            "type": "integer",
+            "title": "Drafts"
+          },
+          "sent": {
+            "type": "integer",
+            "title": "Sent"
+          },
+          "discarded": {
+            "type": "integer",
+            "title": "Discarded"
+          }
+        },
+        "type": "object",
+        "required": [
+          "drafts",
+          "sent",
+          "discarded"
+        ],
+        "title": "OutboxIndicators"
       },
       "OutboxItem": {
         "properties": {

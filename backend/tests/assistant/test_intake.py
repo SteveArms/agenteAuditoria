@@ -16,7 +16,8 @@ from dsar.assistant.intake import (
     route,
 )
 from dsar.assistant.llm import LLMError
-from support import FakeProvider
+from dsar.core.profiles import RIGHT_ORDER
+from support import FIXTURES, FakeProvider
 
 
 @pytest.mark.parametrize("text, rights", [
@@ -88,3 +89,15 @@ def make(**changes) -> Proposal:
 ])
 def test_route(keywords, hinted, proposal, email, expected):
     assert route(keywords, hinted, proposal, email)[0] == expected
+
+
+def test_keywords_cover_the_training_set():
+    """Conjunto con el que se ampliaron los patrones; los reservados (intake-eval-holdout*.json) solo miden."""
+    items = json.loads((FIXTURES / "intake-train.json").read_text(encoding="utf-8"))
+    for item in items:
+        expected = tuple(sorted(item["expected_rights"], key=RIGHT_ORDER.index))
+        if item["category"] in {"clara", "combinada"}:
+            assert keyword_rights(item["body"]) == expected, item["body"]
+        else:
+            assert keyword_rights(item["body"]) == (), item["body"]
+            assert keyword_is_dsar(item["body"]) is (item["category"] == "ambigua"), item["body"]

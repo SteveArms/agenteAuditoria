@@ -2,7 +2,7 @@
 import type { CaseRow, InboundRow, OutboxItem } from "./api";
 import { daysBetween } from "./time";
 
-export type TabId = "todos" | "triaje" | "identidad" | "decision" | "enviar" | "analisis" | "cerradas";
+export type TabId = "todos" | "triaje" | "identidad" | "decision" | "enviar" | "analisis" | "descartados" | "cerradas";
 
 export const TABS: { id: TabId; label: string; empty: string }[] = [
   { id: "todos", label: "Todos", empty: "Todavía no hay correos ni expedientes. Revisa el buzón o registra una solicitud." },
@@ -11,6 +11,7 @@ export const TABS: { id: TabId; label: string; empty: string }[] = [
   { id: "decision", label: "Decisión", empty: "Ningún expediente espera una decisión." },
   { id: "enviar", label: "Por enviar", empty: "No hay correos listos para enviar." },
   { id: "analisis", label: "En cola", empty: "No hay correos esperando al agente." },
+  { id: "descartados", label: "Descartados", empty: "No hay correos descartados." },
   { id: "cerradas", label: "Cerradas", empty: "Todavía no hay expedientes cerrados." },
 ];
 
@@ -29,6 +30,7 @@ export interface Inbox {
   decision: CaseRow[];
   enviar: OutboxItem[];
   analisis: InboundRow[];
+  descartados: InboundRow[];
   cerradas: CaseRow[];
 }
 
@@ -45,6 +47,7 @@ export function groupInbox(cases: CaseRow[], inbound: InboundRow[], outbox: Outb
     decision: cases.filter((row) => row.open && DECISION_STATES.has(row.status)),
     enviar: outbox.filter((item) => item.status === "borrador"),
     analisis: inbound.filter((item) => item.status === "recibido" || item.status === "en_analisis"),
+    descartados: inbound.filter((item) => item.status === "descartado"),
     cerradas: cases.filter((row) => !row.open),
   };
 }

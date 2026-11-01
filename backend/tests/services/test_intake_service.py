@@ -214,3 +214,23 @@ def test_demo_mails_are_queued_only_in_development(service_ctx):
     service_ctx.settings = dataclasses.replace(service_ctx.settings, environment="production")
     with pytest.raises(NotFoundError):
         intake.load_demo(service_ctx, 5)
+
+
+def test_a_person_reopens_content_discards_in_bulk(service_ctx):
+    model_says(service_ctx, is_dsar=False, rights=[])
+    receive(service_ctx, "Gracias por la atención del viernes.", subject="Gracias")
+    receive(service_ctx, "Otro saludo sin derechos.", subject="Hola", sent_at=SENT_AT + timedelta(minutes=1))
+    receive(service_ctx, sender="ajeno@otro-dominio.test")
+    intake.process_pending(service_ctx, 5)
+    content = [row["id"] for row in intake.list_inbound(service_ctx, "descartado") if row["sender"] == "persona@example.test"]
+    foreign = [row["id"] for row in intake.list_inbound(service_ctx, "descartado") if row["sender"] != "persona@example.test"]
+    assert len(content) == 2 and len(foreign) == 1
+
+    with pytest.raises(TransitionError):
+        intake.reopen(service_ctx, content + foreign, "Revisora")
+    assert all(intake.get(service_ctx, item)["status"] == "descartado" for item in content)
+    reopened = intake.reopen(service_ctx, content, "Revisora")
+    assert {item["status"] for item in reopened} == {"triaje"}
+    assert all(item["decided_by"] == "Revisora" for item in reopened)
+    with pytest.raises(CaseInputError):
+        intake.reopen(service_ctx, content, " ")

@@ -4,6 +4,23 @@
  */
 
 export interface paths {
+    "/api/indicadores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Indicators */
+        get: operations["indicators_api_indicadores_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/sistema/salud": {
         parameters: {
             query?: never;
@@ -391,6 +408,23 @@ export interface paths {
         put?: never;
         /** Load Demo */
         post: operations["load_demo_api_correos_demo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/correos/reabrir": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reopen */
+        post: operations["reopen_api_correos_reabrir_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -817,6 +851,13 @@ export interface components {
             /** Draft */
             draft: string | null;
         };
+        /** CountItem */
+        CountItem: {
+            /** Key */
+            key: string;
+            /** Count */
+            count: number;
+        };
         /** Deadline */
         Deadline: {
             /** Days */
@@ -846,6 +887,29 @@ export interface components {
             suspended_days?: number | null;
         } & {
             [key: string]: unknown;
+        };
+        /** DeadlineIndicators */
+        DeadlineIndicators: {
+            /** Open */
+            open: number;
+            /** On Time */
+            on_time: number;
+            /** Due Soon */
+            due_soon: number;
+            /** Overdue */
+            overdue: number;
+            /** Decided */
+            decided: number;
+            /** Decided Within */
+            decided_within: number;
+            /** Within Pct */
+            within_pct: number | null;
+            /** Avg Resolution Days */
+            avg_resolution_days: number | null;
+            /** Extensions */
+            extensions: number;
+            /** Suspensions */
+            suspensions: number;
         };
         /** DeadlinesResponse */
         DeadlinesResponse: {
@@ -1097,6 +1161,19 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** HitlIndicators */
+        HitlIndicators: {
+            /** Verified */
+            verified: number;
+            /** Required */
+            required: number;
+            /** Required Pct */
+            required_pct: number | null;
+            /** Top Reasons */
+            top_reasons: components["schemas"]["CountItem"][];
+            /** Decisions */
+            decisions: components["schemas"]["CountItem"][];
+        };
         /** HumanDecision */
         HumanDecision: {
             /** Reviewer */
@@ -1132,6 +1209,13 @@ export interface components {
              * @default sin-referencia
              */
             reference: string;
+        };
+        /** IdentityIndicators */
+        IdentityIndicators: {
+            /** Pending */
+            pending: number;
+            /** Avg Age Days */
+            avg_age_days: number | null;
         };
         /** IdentityVerificationRequest */
         IdentityVerificationRequest: {
@@ -1217,6 +1301,27 @@ export interface components {
             /** Updated At */
             updated_at: string;
         };
+        /** Indicators */
+        Indicators: {
+            /** As Of */
+            as_of: string;
+            /** Cases Total */
+            cases_total: number;
+            /** By Status */
+            by_status: components["schemas"]["CountItem"][];
+            /** By Right */
+            by_right: components["schemas"]["CountItem"][];
+            /** By Origin */
+            by_origin: components["schemas"]["CountItem"][];
+            /** By Week */
+            by_week: components["schemas"]["CountItem"][];
+            deadlines: components["schemas"]["DeadlineIndicators"];
+            hitl: components["schemas"]["HitlIndicators"];
+            identity: components["schemas"]["IdentityIndicators"];
+            mail: components["schemas"]["MailIndicators"];
+            outbox: components["schemas"]["OutboxIndicators"];
+            llm: components["schemas"]["LlmIndicators"];
+        };
         /** LlmCall */
         LlmCall: {
             /** Provider */
@@ -1240,6 +1345,17 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** LlmIndicators */
+        LlmIndicators: {
+            /** Calls */
+            calls: number;
+            /** Errors */
+            errors: number;
+            /** Avg Latency S */
+            avg_latency_s: number | null;
+            /** By Task */
+            by_task: components["schemas"]["CountItem"][];
+        };
         /** MailDemo */
         MailDemo: {
             /**
@@ -1260,6 +1376,30 @@ export interface components {
             };
             /** Pending */
             pending: number;
+        };
+        /** MailIndicators */
+        MailIndicators: {
+            /** By Status */
+            by_status: components["schemas"]["CountItem"][];
+            /** Auto Registered */
+            auto_registered: number;
+            /** Triage Registered */
+            triage_registered: number;
+            /** Model Confirmed */
+            model_confirmed: number;
+            /** Model Corrected */
+            model_corrected: number;
+            /** Discard Reasons */
+            discard_reasons: components["schemas"]["CountItem"][];
+            /** Avg Analysis S */
+            avg_analysis_s: number | null;
+        };
+        /** MailReopen */
+        MailReopen: {
+            /** Reviewer */
+            reviewer: string;
+            /** Ids */
+            ids: number[];
         };
         /** MailSimulation */
         MailSimulation: {
@@ -1388,6 +1528,15 @@ export interface components {
             subject: string;
             /** Body */
             body: string;
+        };
+        /** OutboxIndicators */
+        OutboxIndicators: {
+            /** Drafts */
+            drafts: number;
+            /** Sent */
+            sent: number;
+            /** Discarded */
+            discarded: number;
         };
         /** OutboxItem */
         OutboxItem: {
@@ -1665,6 +1814,35 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    indicators_api_indicadores_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Indicators"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     health_api_sistema_salud_get: {
         parameters: {
             query?: never;
@@ -2899,6 +3077,66 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MailDemoResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    reopen_api_correos_reabrir_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MailReopen"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InboundMessage"][];
                 };
             };
             /** @description Not Found */

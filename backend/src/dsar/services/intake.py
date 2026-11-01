@@ -248,6 +248,19 @@ def discard(ctx: ServiceContext, inbound_id: int, reviewer: str, reason: str) ->
     return get(ctx, inbound_id)
 
 
+def reopen(ctx: ServiceContext, inbound_ids: list[int], reviewer: str) -> list[dict[str, Any]]:
+    """Una persona pasa a triaje correos descartados por su contenido (no los de remitentes ajenos: no hay cuerpo)."""
+    reviewer = _reviewer(reviewer)
+    items = [get(ctx, inbound_id) for inbound_id in dict.fromkeys(inbound_ids)]
+    for item in items:
+        if item["status"] != DISCARD or not item["body"]:
+            raise TransitionError(f"El correo {item['id']} no es un descarte por contenido; no se puede reabrir.")
+    for item in items:
+        ctx.repository.update_inbound(item["id"], status=TRIAGE, decided_by=reviewer,
+                                      reason=f"Reabierto por {reviewer} para revisión.")
+    return [get(ctx, item["id"]) for item in items]
+
+
 def build_message(sender: str, subject: str, body: str, sent_at: datetime, to: str = "dsar@example.test") -> bytes:
     message = EmailMessage()
     message["From"], message["To"], message["Subject"] = sender, to, subject

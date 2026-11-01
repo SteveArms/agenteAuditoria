@@ -7,7 +7,7 @@ import { EstadoCaso } from "@/components/EstadoCaso";
 import { EstadoCorreo } from "@/components/EstadoCorreo";
 import { Icon } from "@/components/Icon";
 import { Loading, Notice } from "@/components/Notice";
-import { useCatalog } from "@/components/Providers";
+import { useCatalog, useSettings } from "@/components/Providers";
 import { api, errorMessage, type CaseRow, type InboundRow, type OutboxItem } from "@/lib/api";
 import { useApi } from "@/lib/hooks";
 import { deadlineCounts, DUE_SOON_DAYS, groupInbox, TAB_BY_ID, TABS, type AnyRow, type TabId } from "@/lib/inbox";
@@ -69,6 +69,69 @@ function InboundTable({ rows }: { rows: InboundRow[] }) {
         ))}
       </tbody>
     </table>
+  );
+}
+
+/** Descartes por contenido que una persona puede pasar a triaje en lote; los de remitentes ajenos no tienen cuerpo. */
+function DiscardedTable({ rows, onReopened }: { rows: InboundRow[]; onReopened: (message: string) => void }) {
+  const id = useId();
+  const { reviewer: storedReviewer, setReviewer: storeReviewer } = useSettings();
+  const [reviewer, setReviewer] = useState(storedReviewer);
+  const [selected, setSelected] = useState<number[]>([]);
+  const [error, setError] = useState<string>();
+  const reopenable = rows.filter((row) => !row.reason?.includes("lista blanca"));
+
+  async function reopen() {
+    if (!reviewer.trim() || selected.length === 0) {
+      setError("Indica quién revisa y marca al menos un correo.");
+      return;
+    }
+    setError(undefined);
+    try {
+      storeReviewer(reviewer.trim());
+      const result = await api.reopenInbound(selected, reviewer.trim());
+      setSelected([]);
+      onReopened(`${result.length} ${result.length === 1 ? "correo pasó" : "correos pasaron"} a triaje.`);
+    } catch (reason) {
+      setError(errorMessage(reason));
+    }
+  }
+
+  return (
+    <div className="stack">
+      <div className="row discard-actions">
+        <div className="field inline-field">
+          <label htmlFor={`${id}-revisor`}>Persona que revisa</label>
+          <input id={`${id}-revisor`} value={reviewer} onChange={(event) => setReviewer(event.target.value)} maxLength={200} autoComplete="name" />
+        </div>
+        <button type="button" onClick={() => void reopen()}>Pasar a triaje ({selected.length})</button>
+      </div>
+      {error && <Notice kind="error">{error}</Notice>}
+      <div className="table-wrap" role="region" aria-label="Descartados" tabIndex={0} data-testid="bandeja-solicitudes">
+        <table>
+          <thead>
+            <tr><th scope="col"><span className="sr-only">Seleccionar</span></th><th scope="col">Recibido</th><th scope="col">Asunto</th><th scope="col">Motivo</th></tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => {
+              const allowed = reopenable.includes(row);
+              return (
+                <tr key={row.id}>
+                  <td>
+                    <input type="checkbox" aria-label={`Seleccionar «${row.subject || "Sin asunto"}»`} disabled={!allowed}
+                           checked={selected.includes(row.id)}
+                           onChange={(event) => setSelected(event.target.checked ? [...selected, row.id] : selected.filter((item) => item !== row.id))} />
+                  </td>
+                  <td className="cell-secondary num">{formatInstant(row.received_at)}</td>
+                  <td className="cell-strong"><Link href={`/correos/${row.id}`}>{row.subject || "Sin asunto"}</Link><div className="small muted">{row.sender}</div></td>
+                  <td className="cell-secondary">{row.reason}{!allowed && <div className="small">Sin cuerpo guardado: no se puede reabrir.</div>}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
   );
 }
 
@@ -255,7 +318,10 @@ export default function InboxPage() {
             {tab === "triaje" && <p className="small muted">Los correos dudosos llegan aquí para que una persona confirme los derechos.</p>}
           </div>
         )}
-        {inbox && inbox[tab].length > 0 && (
+        {inbox && tab === "descartados" && inbox.descartados.length > 0 && (
+          <DiscardedTable rows={inbox.descartados} onReopened={(message) => { setStatus(message); reloadAll(); }} />
+        )}
+        {inbox && tab !== "descartados" && inbox[tab].length > 0 && (
           <div className="table-wrap" role="region" aria-label={current.label} tabIndex={0} data-testid="bandeja-solicitudes">
             {tab === "todos" && <AllTable rows={inbox.todos} todayLocal={todayLocal} />}
             {(tab === "triaje" || tab === "analisis") && <InboundTable rows={inbox[tab]} />}

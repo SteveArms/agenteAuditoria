@@ -23,6 +23,7 @@ python -m uvicorn dsar.api.main:app --host 127.0.0.1 --port 8000
 | `GET /api/sistema/modelos` | `system.models`: proveedores y modelos de Ollama | 200 (lista vacía + `reason` si Ollama no responde) |
 | `GET /api/catalogo` | `catalog.catalog`: 7 casos de demostración, derechos, perfiles (con `legal_days` por derecho), estados, preguntas rápidas | 200 |
 | `POST /api/casos` | `cases.register` | 201 · 422 |
+| `GET /api/indicadores` | `metrics.indicators`: plazos (dentro del plazo, tiempo medio, vencidos), volumen por estado, derecho, canal y semana, revisión humana, correo (registrados solos o tras triaje, correcciones al modelo, descartes) y modelos; sin datos personales | 200 |
 | `GET /api/casos?estado=` | `cases.list_cases`; cada fila lleva `open` (el expediente aún espera una resolución: no es un estado terminal de `core.states.TERMINAL_STATES`) | 200 · 422 |
 | `GET /api/casos/{id}` | `cases.get` | 200 · 404 · 422 |
 | `GET /api/casos/{id}/controles` | `controls.for_case`: controles ISO/IEC 27701 que cubre el expediente (descriptivo; añadido en la fase 4 para la interfaz) | 200 · 404 · 422 |
@@ -47,6 +48,7 @@ python -m uvicorn dsar.api.main:app --host 127.0.0.1 --port 8000
 | `POST /api/correos/sincronizar` | `intake.synchronize`: descarga un lote del buzón y analiza hasta `limit` correos | 200 · 422 · 502 (buzón) |
 | `POST /api/correos/simular` | `intake.simulate`: deja un correo sintético en la cola; solo con `DSAR_ENV=development` | 200 · 404 · 422 |
 | `POST /api/correos/demo` | `intake.load_demo`: encola `count` (1–500) correos del generador de la demo; sin `seed`, una nueva cada vez; solo con `DSAR_ENV=development` | 200 · 404 · 422 |
+| `POST /api/correos/reabrir` | `intake.reopen`: una persona pasa a triaje, en lote (1–200), correos descartados por su contenido; los de remitentes ajenos no tienen cuerpo y no se reabren (409) | 200 · 404 · 409 · 422 |
 | `GET /api/correos/{id}` | `intake.get`: correo con cuerpo, adjuntos (huellas) y propuesta | 200 · 404 |
 | `POST /api/correos/{id}/confirmar` · `/descartar` | `intake.confirm` / `intake.discard`: triaje humano | 200 · 404 · 409 · 422 |
 | `GET /api/salida?estado=&caso=` · `POST /api/salida` | `outbox.list_outbox` / `outbox.prepare` (identidad, subsanación, respuesta) | 200 · 201 · 404 · 409 · 422 |

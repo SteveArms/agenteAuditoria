@@ -20,23 +20,34 @@ CONFIDENCE = ("alta", "media", "baja")
 EMAIL = re.compile(r"^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$")
 MAX_MISSING = 5
 
+# Texto normalizado (minúsculas, sin tildes). Ampliado con tests/fixtures/intake-train.json; los conjuntos
+# intake-eval-holdout*.json solo miden y nunca se usan para ajustar estos patrones.
+DATA = r"(datos?|informacion)( personal(es)?)?"
+MINE = r"(mia|mio|mias|mios|de mi|sobre mi|de mi persona)"
+FIELD = r"(datos|direccion|domicilio|telefono|celular|numero|correo|nombre|apellido|fecha de nacimiento|documento)"
 RIGHT_PATTERNS = {
-    "information": r"\b(para que (usan|utilizan|tratan)|finalidad(es)? (del|de) tratamiento|con quien(es)? (comparten|"
-                   r"transfieren)|que hacen con mis datos|derecho de informacion|como tratan mis datos)\b",
-    "access": r"\b(acceso a (mis|los|todos mis) datos|derecho de acceso|copia de (mis|los|todos mis) datos|"
-              r"que datos (personales )?(tienen|guardan|conservan|almacenan)|ver mis datos|conocer (mis|los) datos|"
-              r"consultar mis datos)\b",
-    "portability": r"\b(portabilidad|formato (csv|json|estructurado|legible)|(llevar|transferir|pasar)(los)? (mis datos )?"
-                   r"a otra (empresa|entidad)|exportar mis datos)\b",
-    "rectification": r"\b(rectific\w*|corregir|correccion de|actualizar mis datos|actualicen mis datos|"
-                     r"(dato|datos|direccion|telefono|nombre|correo) (esta|estan) (mal|equivocad\w*|incorrect\w*)|"
-                     r"cambiar mi (direccion|telefono|correo|nombre))\b",
-    "erasure": r"\b(supresion|suprim\w*|cancelacion de (mis )?datos|elimin(en|ar|acion)|borr(en|ar)|"
-               r"dar(me)? de baja (de )?(mis datos|su base))\b",
-    "objection": r"\b(me opongo|oposicion|dejen de (usar|utilizar|tratar|enviarme)|no (quiero|deseo) (recibir|que usen)|"
-                 r"fines (comerciales|publicitarios)|publicidad|marketing)\b",
+    "information": (r"\b(para (que|q) (usan|utilizan|tratan|recopilan)|con (que|q) (fin|finalidad)|finalidad(es)? (del|de) "
+                    r"tratamiento|con quien(es)? (comparten|transfieren)|a quien(es)? (le |les )?(ceden|transfieren|envian|"
+                    r"comparten)|que hacen con mis datos|que uso le dan|derecho de informacion|como tratan mis datos|"
+                    r"cuanto tiempo (la |lo |los |las )?(guardan|conservan))\b"),
+    "access": (rf"\b(acceso a (mis|los|todos mis|mi) {DATA}|derecho (arco )?de acceso|acceder a (mis|mi) {DATA}|"
+               rf"copia de (mis|los|todos mis|toda mi|mi|la) {DATA}|(que|q) {DATA}( {MINE})? (tienen|guardan|conservan|"
+               rf"almacenan|manejan)|(conocer|ver|revisar|consultar) (los |mis )?{DATA}( que (tienen|guardan))?|"
+               rf"{DATA} que (tienen|guardan|mantienen|almacenan) (de|sobre) mi|un reporte con (toda )?mi informacion)\b"),
+    "portability": (r"\b(portabilidad|formato (csv|json|excel|estructurado|legible)|archivo (json|csv|excel)|formato que pueda|"
+                    r"(llevar|transferir|pasar)(la|lo|los|las)? (mis datos |mi informacion )?a otr[oa] (empresa|entidad|"
+                    r"proveedor|operador|compania|banco)|exportar (mis datos|mi informacion))\b"),
+    "rectification": (rf"\b(rectific\w*|corregir|corrijan\w*|correccion de|modifiqu\w*|actualic\w* (mi|mis)|"
+                      rf"actualizar (mi|mis) {FIELD}|{FIELD}( \w+){{0,3}} (esta|estan|es|figura|aparece) (mal|equivocad\w*|"
+                      rf"incorrect\w*|desactualizad\w*)|error en (mis|mi) {FIELD}|cambi(ar|en) mi {FIELD})\b"),
+    "erasure": (r"\b(supresion|suprim\w*|cancelacion de (mis )?datos|cancelar mis datos|elimin(en|ar|acion)|borr(en|ar)|"
+                r"dar(me)? de baja (de )?(mis datos|su base)|no quede ningun dato)\b"),
+    "objection": (r"\b(me opongo|oposicion|dejen de (usar|utilizar|tratar|enviar\w*|mandar\w*|llamar\w*)|no (quiero|deseo) "
+                  r"(recibir|que (usen|utilicen|compartan|traten))|no (lo )?autorizo|retiro (mi )?consentimiento|"
+                  r"fines (comerciales|publicitarios|de marketing)|publicidad|marketing|promociones|llamadas comerciales)\b"),
 }
-DSAR_HINTS = r"\b(datos personales|mis datos|ley 29733|derechos? arco|proteccion de datos)\b"
+DSAR_HINTS = (r"\b(datos personales|mis datos|mi informacion|informacion personal|ley 29733|derechos? arco|"
+              r"proteccion de datos|privacidad|informacion de (sus )?clientes)\b")
 _RIGHTS = {right: re.compile(pattern) for right, pattern in RIGHT_PATTERNS.items()}
 _HINTS = re.compile(DSAR_HINTS)
 

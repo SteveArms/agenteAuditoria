@@ -187,6 +187,11 @@ class SqliteRepository:
             rows = conn.execute(query + " ORDER BY deadline_at, case_id", params).fetchall()
         return [dict(row) | {"request_types": row["request_types"].split(",")} for row in rows]
 
+    def all_cases(self) -> list[dict[str, Any]]:
+        with self.connect() as conn:
+            rows = conn.execute("SELECT package_json FROM cases ORDER BY created_at, case_id").fetchall()
+        return [json.loads(row["package_json"]) for row in rows]
+
     def record_decision(self, case_id: str, reviewer: str, decision: str, note: str, at: str) -> None:
         with self.connect() as conn:
             _insert_decision(conn, case_id, reviewer, decision, note, at)

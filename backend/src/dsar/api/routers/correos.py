@@ -13,6 +13,7 @@ from dsar.api.schemas import (
     InboundRow,
     MailDemo,
     MailDemoResponse,
+    MailReopen,
     MailSimulation,
     MailSimulationResponse,
     MailSummary,
@@ -52,6 +53,11 @@ def simulate(body: MailSimulation, ctx: Ctx) -> dict[str, Any]:
 @router.post("/demo", response_model=MailDemoResponse)
 def load_demo(body: MailDemo, ctx: Ctx) -> dict[str, Any]:
     return intake.load_demo(ctx, body.count, body.seed)
+
+
+@router.post("/reabrir", response_model=list[InboundMessage])
+def reopen(body: MailReopen, ctx: Ctx) -> list[dict[str, Any]]:
+    return intake.reopen(ctx, body.ids, body.reviewer)
 
 
 @router.get("/{inbound_id}", response_model=InboundMessage)

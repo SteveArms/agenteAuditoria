@@ -459,3 +459,10 @@ Rama `fase-6`; se adelanta a la fase 5 por decisión del responsable. Ver [corre
 - **Bandeja:** pestaña «Todos» ordenada por actividad, revisión del buzón por lotes con «Detener», carga de 25 o 50 correos de demostración que empieza el análisis, estado de cada correo (`EstadoCorreo`) y `Message-ID` deterministas en el generador.
 - Pruebas: `pytest -q` 565 passed; `pnpm run test` 72 passed; Playwright 28 passed.
 
+## v5 — fase 6: panel de indicadores y mejora de la entrada (2026-11-01)
+
+- **Panel de indicadores** (`/indicadores`, `GET /api/indicadores`, `services/metrics.py`): resueltos dentro del plazo (evidencia de A.1.3.10), tiempo medio de resolución, vencidos y por vencer, prórrogas y suspensiones; volumen por semana, estado, derecho y canal; revisión humana (porcentaje, motivos, decisiones); correo (registrados solos o tras triaje, correcciones de la persona al modelo, descartes) y modelos. Sin datos personales. Gráficos de una serie con tabla equivalente, según la skill `dataviz`; revisado en el navegador.
+- **Palabras clave:** conjunto reservado 2 escrito antes de tocarlas y conjunto de entrenamiento nuevo; reservados 12→15/24 y 14→16/20, sin solicitudes claras descartadas, con 0 registros erróneos y 0 inyecciones registradas (ver `docs/correo.md`).
+- **Descartados en lote:** pestaña «Descartados» y `POST /api/correos/reabrir`. `intake_eval --modelo` para comparar modelos.
+- Pruebas: `pytest -q` 571 passed; `pnpm run test` 74 passed; Playwright 28 passed.
+

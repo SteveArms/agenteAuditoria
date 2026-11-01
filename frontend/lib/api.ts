@@ -37,6 +37,8 @@ export type MailSyncResponse = Schemas["MailSyncResponse"];
 export type MailState = InboundRow["status"];
 export type OutboxItem = Schemas["OutboxItem"];
 export type OutboxKind = OutboxItem["kind"];
+export type Indicators = Schemas["Indicators"];
+export type CountItem = Schemas["CountItem"];
 
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8000").replace(/\/$/, "");
 
@@ -139,6 +141,8 @@ export const api = {
   inbound: (id: number) => request<InboundMessage>(`/api/correos/${id}`),
   inboundSummary: () => request<MailSummary>("/api/correos/resumen"),
   syncMail: (limit = 20) => post<MailSyncResponse>("/api/correos/sincronizar", { limit }),
+  indicators: () => request<Indicators>("/api/indicadores"),
+  reopenInbound: (ids: number[], reviewer: string) => post<InboundMessage[]>("/api/correos/reabrir", { ids, reviewer }),
   loadDemoMail: (count = 50) => post<{ seed: number; queued: Record<string, number>; pending: number }>("/api/correos/demo", { count }),
   simulateMail: (body: { sender: string; subject: string; body: string }) =>
     post<{ status: string; pending: number }>("/api/correos/simular", body),

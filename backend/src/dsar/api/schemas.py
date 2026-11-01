@@ -100,6 +100,11 @@ class MailSimulation(Input):
     body: str = Field(min_length=1, max_length=4000)
 
 
+class MailReopen(Input):
+    reviewer: ShortText
+    ids: list[int] = Field(min_length=1, max_length=200)
+
+
 class MailDemo(Input):
     count: int = Field(default=50, ge=1, le=500)
     seed: int | None = Field(default=None, ge=0)
@@ -562,3 +567,72 @@ class MailDemoResponse(BaseModel):
     seed: int
     queued: dict[str, int]
     pending: int
+
+
+class CountItem(BaseModel):
+    key: str
+    count: int
+
+
+class DeadlineIndicators(BaseModel):
+    open: int
+    on_time: int
+    due_soon: int
+    overdue: int
+    decided: int
+    decided_within: int
+    within_pct: float | None
+    avg_resolution_days: float | None
+    extensions: int
+    suspensions: int
+
+
+class HitlIndicators(BaseModel):
+    verified: int
+    required: int
+    required_pct: float | None
+    top_reasons: list[CountItem]
+    decisions: list[CountItem]
+
+
+class IdentityIndicators(BaseModel):
+    pending: int
+    avg_age_days: float | None
+
+
+class MailIndicators(BaseModel):
+    by_status: list[CountItem]
+    auto_registered: int
+    triage_registered: int
+    model_confirmed: int
+    model_corrected: int
+    discard_reasons: list[CountItem]
+    avg_analysis_s: float | None
+
+
+class OutboxIndicators(BaseModel):
+    drafts: int
+    sent: int
+    discarded: int
+
+
+class LlmIndicators(BaseModel):
+    calls: int
+    errors: int
+    avg_latency_s: float | None
+    by_task: list[CountItem]
+
+
+class Indicators(BaseModel):
+    as_of: str
+    cases_total: int
+    by_status: list[CountItem]
+    by_right: list[CountItem]
+    by_origin: list[CountItem]
+    by_week: list[CountItem]
+    deadlines: DeadlineIndicators
+    hitl: HitlIndicators
+    identity: IdentityIndicators
+    mail: MailIndicators
+    outbox: OutboxIndicators
+    llm: LlmIndicators

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import tempfile
 from collections import Counter, defaultdict
 from dataclasses import fields
@@ -105,7 +106,10 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Evaluación de la entrada de correo")
     parser.add_argument("--dataset", type=Path, required=True)
     parser.add_argument("--sin-modelo", action="store_true", help="sin Ollama: todo lo dudoso va a triaje")
+    parser.add_argument("--modelo", help="modelo de Ollama para leer los correos (p. ej. qwen2.5:7b)")
     args = parser.parse_args(argv)
+    if args.modelo:
+        os.environ["DSAR_MAIL_MODEL"] = args.modelo
     with tempfile.TemporaryDirectory() as folder:
         report = evaluate(isolated_context(Path(folder), not args.sin_modelo), load_dataset(args.dataset))
     print(json.dumps(report, indent=2, ensure_ascii=False))
