@@ -6,9 +6,10 @@ import { useId, useState, type FormEvent } from "react";
 
 import { api, errorMessage } from "@/lib/api";
 import { useApi } from "@/lib/hooks";
-import { mailStateLabel, outboxKindLabel, outboxStateLabel } from "@/lib/labels";
+import { outboxKindLabel, outboxStateLabel } from "@/lib/labels";
 import { formatInstant } from "@/lib/time";
 
+import { EstadoCorreo } from "./EstadoCorreo";
 import { Notice } from "./Notice";
 
 /** Correos recibidos y preparados de un expediente que llegó por correo. */
@@ -42,7 +43,7 @@ export function CorreosDelCaso({ caseId, open }: { caseId: string; open: boolean
         {inbound.data?.map((item) => (
           <li key={`in-${item.id}`}>
             <Link href={`/correos/${item.id}`}>Recibido: {item.subject || "Sin asunto"}</Link>
-            <div className="small muted">{formatInstant(item.received_at)} · {mailStateLabel(item.status)}</div>
+            <div className="small muted">{formatInstant(item.received_at)} · <EstadoCorreo status={item.status} /></div>
           </li>
         ))}
         {outbox.data?.map((item) => (

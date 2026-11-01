@@ -157,13 +157,25 @@ describe("pantallas de correo", () => {
 });
 
 
-it("en desarrollo, un botón deja correos de demostración en la cola", async () => {
+it("en desarrollo, cargar correos de demostración empieza el análisis sin otro clic", async () => {
   mocks.listCases.mockResolvedValue([]);
   mocks.listInbound.mockResolvedValue([]);
   mocks.listOutbox.mockResolvedValue([]);
   mocks.loadDemoMail.mockResolvedValue({ seed: 1, queued: { recibido: 47, descartado: 3 }, pending: 47 });
+  mocks.syncMail.mockResolvedValue({ fetched: {}, processed: { registrado: 40, triaje: 7 }, pending: 0 });
   render(<InboxPage />);
   await userEvent.click(await screen.findByRole("button", { name: "Cargar 50 correos de demostración" }));
-  await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("47 correos de demostración en la cola"));
+  await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Buzón revisado: 0 nuevos, 47 analizados, 0 en cola."));
   expect(mocks.loadDemoMail).toHaveBeenCalledWith(50);
+  expect(mocks.syncMail).toHaveBeenCalledOnce();
+});
+
+it("cada correo muestra su estado al lado: en cola, analizando o en triaje", async () => {
+  mocks.listCases.mockResolvedValue([]);
+  mocks.listInbound.mockResolvedValue([inboundRow(1, "recibido"), inboundRow(2, "en_analisis"), inboundRow(3, "triaje")]);
+  mocks.listOutbox.mockResolvedValue([]);
+  render(<InboxPage />);
+  const table = await screen.findByTestId("bandeja-solicitudes");
+  expect(within(table).getAllByTestId("estado-correo").map((badge) => badge.textContent)).toEqual(["En cola", "Analizando", "En triaje"]);
+  expect(screen.getByTestId("pestana-analisis")).toHaveTextContent("En cola");
 });

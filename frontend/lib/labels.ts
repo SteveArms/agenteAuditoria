@@ -7,7 +7,7 @@ export function identityLabel(status: string): string {
 
 const MAIL_STATES: Record<string, string> = {
   recibido: "En cola",
-  en_analisis: "En análisis",
+  en_analisis: "Analizando",
   registrado: "Registrado",
   triaje: "En triaje",
   descartado: "Descartado",

@@ -4,11 +4,11 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useId, useState, type FormEvent } from "react";
 
+import { EstadoCorreo } from "@/components/EstadoCorreo";
 import { Loading, Notice } from "@/components/Notice";
 import { useCatalog, useSettings } from "@/components/Providers";
 import { api, errorMessage, type InboundMessage } from "@/lib/api";
 import { useApi } from "@/lib/hooks";
-import { mailStateLabel } from "@/lib/labels";
 import { formatInstant } from "@/lib/time";
 
 interface Proposal {
@@ -128,7 +128,7 @@ export default function InboundPage() {
         <div>
           <p className="eyebrow">Correo recibido</p>
           <h1>{data.subject || "Sin asunto"}</h1>
-          <div className="row meta"><span className="badge neutral" data-testid="estado-correo">{mailStateLabel(data.status)}</span></div>
+          <div className="row meta"><EstadoCorreo status={data.status} /></div>
         </div>
         {data.case_id && <Link className="button" href={`/casos/${data.case_id}`}>Ver expediente</Link>}
       </header>

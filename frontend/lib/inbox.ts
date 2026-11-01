@@ -10,7 +10,7 @@ export const TABS: { id: TabId; label: string; empty: string }[] = [
   { id: "identidad", label: "Identidad", empty: "Ninguna solicitud espera la verificación de identidad." },
   { id: "decision", label: "Decisión", empty: "Ningún expediente espera una decisión." },
   { id: "enviar", label: "Por enviar", empty: "No hay correos listos para enviar." },
-  { id: "analisis", label: "En análisis", empty: "No hay correos en la cola del agente." },
+  { id: "analisis", label: "En cola", empty: "No hay correos esperando al agente." },
   { id: "cerradas", label: "Cerradas", empty: "Todavía no hay expedientes cerrados." },
 ];
 

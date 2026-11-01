@@ -4,13 +4,14 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { EstadoCaso } from "@/components/EstadoCaso";
+import { EstadoCorreo } from "@/components/EstadoCorreo";
 import { Icon } from "@/components/Icon";
 import { Loading, Notice } from "@/components/Notice";
 import { useCatalog } from "@/components/Providers";
 import { api, errorMessage, type CaseRow, type InboundRow, type OutboxItem } from "@/lib/api";
 import { useApi } from "@/lib/hooks";
 import { deadlineCounts, DUE_SOON_DAYS, groupInbox, TAB_BY_ID, TABS, type AnyRow, type TabId } from "@/lib/inbox";
-import { mailStateLabel, originLabel, outboxKindLabel } from "@/lib/labels";
+import { originLabel, outboxKindLabel } from "@/lib/labels";
 import { today as localToday } from "@/lib/requests";
 import { deadlineHint, formatInstant } from "@/lib/time";
 
@@ -63,7 +64,7 @@ function InboundTable({ rows }: { rows: InboundRow[] }) {
               <Link href={`/correos/${row.id}`}>{row.subject || "Sin asunto"}</Link>
               {row.reason && <div className="small muted">{row.reason}</div>}
             </td>
-            <td><span className="badge neutral">{mailStateLabel(row.status)}</span></td>
+            <td><EstadoCorreo status={row.status} /></td>
           </tr>
         ))}
       </tbody>
@@ -114,7 +115,7 @@ function AllTable({ rows, todayLocal }: { rows: AnyRow[]; todayLocal: string }) 
           <tr key={`correo-${item.row.id}`}>
             <td className="cell-secondary">Correo</td>
             <td className="cell-strong"><Link href={`/correos/${item.row.id}`}>{item.row.subject || "Sin asunto"}</Link></td>
-            <td><span className="badge neutral">{mailStateLabel(item.row.status)}</span></td>
+            <td><EstadoCorreo status={item.row.status} /></td>
             <td className="cell-secondary">{item.row.sender}{item.row.reason && <div className="small muted">{item.row.reason}</div>}</td>
             <td className="cell-secondary num">{formatInstant(item.row.received_at)}</td>
           </tr>
@@ -156,6 +157,7 @@ export default function InboxPage() {
     setSyncing(true);
     setSyncError(undefined);
     stopRequested.current = false;
+    setStatus("El agente está revisando el buzón y analizando la cola con el modelo local…");
     let fetched = 0;
     let processed = 0;
     try {
@@ -178,10 +180,10 @@ export default function InboxPage() {
   async function loadDemo() {
     setSyncError(undefined);
     try {
-      const result = await api.loadDemoMail(DEMO_COUNT);
-      setStatus(`${result.queued.recibido ?? 0} correos de demostración en la cola. Pulsa «Revisar buzón» para que el agente los analice.`);
+      await api.loadDemoMail(DEMO_COUNT);
       setSelected("todos");
       reloadAll();
+      await sync();
     } catch (reason) {
       setSyncError(errorMessage(reason));
     }
@@ -221,7 +223,7 @@ export default function InboxPage() {
       <dl className="stat-row" aria-label="Resumen de plazos y cola">
         <div className="stat"><dt>Vencidos</dt><dd className={counts.overdue ? "overdue" : undefined}>{counts.overdue}</dd></div>
         <div className="stat"><dt>Vencen en {DUE_SOON_DAYS} días o menos</dt><dd>{counts.dueSoon}</dd></div>
-        <div className="stat"><dt>Correos en análisis</dt><dd>{inbox?.analisis.length ?? "—"}</dd></div>
+        <div className="stat"><dt>Correos en cola</dt><dd>{inbox?.analisis.length ?? "—"}</dd></div>
         <div className="stat"><dt>Esperan a una persona</dt>
           <dd>{inbox ? inbox.triaje.length + inbox.identidad.length + inbox.decision.length + inbox.enviar.length : "—"}</dd></div>
       </dl>
