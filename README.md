@@ -36,6 +36,16 @@ hace que `pnpm run gen:api` y `pnpm run test:e2e` usen ese Python.
 Las referencias de comportamiento del proyecto anterior están en
 [backend/tests/golden/](backend/tests/golden/README.md).
 
+## Correo (fase 6)
+
+El agente lee las solicitudes de un buzón (carpeta de `.eml` o IMAP), las registra con la identidad pendiente y prepara los borradores; una persona verifica la identidad, decide y envía. Detalle, configuración y mediciones: [docs/correo.md](docs/correo.md).
+
+```bash
+# desde backend/
+python -m dsar.mail.demo --count 200 --mode folder   # correos sintéticos en backend/mail/entrada
+python -m dsar.worker --interval 60                  # revisa el buzón y analiza la cola
+```
+
 ## Frontend
 
 Requiere Node ≥ 20.9, pnpm ≥ 11.1.3 y la API en `127.0.0.1:8000`

@@ -437,3 +437,17 @@ Revisión del diff completo de la rama contra `main` (99 archivos). Hallazgos co
 - **No se cambió:** el middleware `contain_unexpected`. El manejador de `Exception` de Starlette responde fuera de `CORSMiddleware`, de modo que sin el
   middleware un 500 no lleva cabeceras CORS y el navegador lo muestra como fallo de CORS (lo comprueba `test_generic_500_is_readable_by_the_browser`).
 - Pruebas: `pytest -q` 470 passed; Playwright 26 passed; mediciones (alcance, evasión, RAG, fuentes) sin cambios.
+
+## v5 — fase 6: correo autónomo y bandeja de solicitudes (2026-10-31)
+
+Rama `fase-6`; se adelanta a la fase 5 por decisión del responsable. Ver [correo.md](correo.md) y [fases/fase-6-correo-autonomo.md](fases/fase-6-correo-autonomo.md).
+
+- **6a, núcleo:** `core.engine.verify_identity` (una persona verifica la identidad; el motor busca registros y continúa la auditoría; exige la misma política del registro); transición `IDENTITY_PENDING → VERIFIED`; origen `EMAIL` en los identificadores (`DSAR-EMAIL-…`); `POST /api/casos/{id}/identidad`. Las 11 referencias golden siguen idénticas.
+- **6b, entrada:** `dsar.mail` (solo biblioteca estándar), cola `inbound_messages`, clasificador por palabras clave + Ollama con esquema JSON, lista blanca, cuarentena, filtro de evasión antes del modelo, triaje humano, `/api/correos` y `python -m dsar.worker`.
+- **6c, salida:** tabla `outbox` y `/api/salida`; borradores con la carta del motor (identidad al registrar, respuesta tras decidir, subsanación a pedido); envío SMTP solo por una persona, desactivado por defecto, a la lista blanca y sin afirmaciones de acciones ejecutadas; las respuestas en el hilo se asocian al expediente.
+- **6d, interfaz:** la portada es la bandeja de solicitudes; `/correos/[id]`, `/salida/[id]`, «Verificar identidad» y correos del expediente; los casos de demostración pasan a `/demostracion` con el simulador de correos (en el menú solo en desarrollo). Se corrige la etiqueta «UTC±0» cuando Node formatea la zona como «GMT+0» (fallaba `tests/time.test.ts`).
+- **6e, demo y medición:** `python -m dsar.mail.demo` (200 correos reproducibles, modo carpeta o SMTP) y `python -m dsar.services.intake_eval`; conjunto reservado nuevo `tests/fixtures/intake-eval-holdout.json` (24 correos).
+- **Reglas que cambian** (`AGENTS.md` §7.3 y `contexto-agente-derechos.md` invariante 2): la lectura de correos es el segundo camino al modelo (solo local, sin herramientas, con esquema cerrado); existe una única ruta de envío, humana y desactivada por defecto.
+- **Mediciones** (`qwen2.5:3b`, CPU): reservado 12/24 destinos correctos con 0 registros erróneos y 3/3 inyecciones a triaje; 1 solicitud clara descartada (pendiente). Demo 188/200 con 0 perdidos, 0 duplicados, 0 registros erróneos y 0 inyecciones registradas; 1,6 s por correo.
+- Pruebas: `pytest -q` 558 passed; `pnpm run test` 69 passed; Playwright 28 passed; lint, typecheck y build sin errores.
+

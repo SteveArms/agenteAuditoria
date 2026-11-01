@@ -86,21 +86,23 @@ Interfaz/                                 # raíz del proyecto v5
 │   ├── src/dsar/
 │   │   ├── core/        engine.py · procedures.py · validator.py · profiles.py · policy.py · states.py · calendar.py · render.py · hashing.py · errors.py
 │   │   ├── rag/         corpus.py · lexical.py · dense.py · store.py · retrieve.py · relevance.py · applicability.py · guide.py · evaluate.py
-│   │   ├── assistant/   answer.py · scope.py · guard.py · guard_examples.json · router.py · deadline_query.py · facts.py · query.py · case_intents.py · guided.py · evaluate.py
+│   │   ├── assistant/   answer.py · scope.py · guard.py · guard_examples.json · router.py · deadline_query.py · facts.py · query.py · case_intents.py · guided.py · intake.py · evaluate.py
 │   │   │   └── llm/     base.py · ollama.py · gemini.py · claude_code.py
-│   │   ├── services/    context.py · errors.py · cases.py · catalog.py · controls.py · chat.py · drafting.py · decisions.py · export.py · org_policy.py · system.py
+│   │   ├── services/    context.py · errors.py · cases.py · catalog.py · controls.py · chat.py · drafting.py · decisions.py · export.py · org_policy.py · system.py · intake.py · outbox.py · intake_eval.py
 │   │   ├── storage/     repository.py · sqlite.py · handoffs.py
-│   │   ├── api/         main.py · deps.py · schemas.py · errors.py · openapi.py · routers/ (casos · asistente · sistema)
+│   │   ├── api/         main.py · deps.py · schemas.py · errors.py · openapi.py · routers/ (casos · correos · salida · asistente · sistema)
+│   │   ├── mail/        parse.py · sources.py · smtp.py · demo.py   # transporte de correo, solo biblioteca estándar (fase 6)
 │   │   ├── mcp/         server.py · tools.py
 │   │   ├── cli.py       # sustituye a demo/dsar_simulator.py
+│   │   ├── worker.py    # revisa el buzón y analiza la cola (fase 6)
 │   │   └── paths.py     # rutas del backend (config, knowledge, rag_store, fixtures)
 │   └── tests/
 │       ├── fixtures/    # solicitudes, registros, conjuntos de evaluación y mediciones-v4.json
 │       ├── golden/      # salidas de referencia generadas con el proyecto anterior (generate_golden.py)
-│       ├── core/ · rag/ · assistant/ · services/ · api/ (incl. MCP) · test_architecture.py
+│       ├── core/ · rag/ · assistant/ · services/ · api/ (incl. MCP) · mail/ · test_architecture.py
 ├── frontend/            # Next.js (fase 4)
-│   ├── app/             layout · page · solicitudes/nueva · casos · casos/[id] · casos/[id]/revision · asistente · organizacion · auditoria · fonts/
-│   ├── components/      EstadoCaso · LineaDeTiempo · TablaPlazos · TablaRegistros · CamposRedactados · MotivosHitl · AccionPropuesta · FuentesRag · EditorBorrador · PanelDecision · Chat · Handoffs · Markdown…
+│   ├── app/             layout · page (bandeja) · correos/[id] · salida/[id] · demostracion · solicitudes/nueva · casos · casos/[id] · casos/[id]/revision · asistente · organizacion · auditoria · fonts/
+│   ├── components/      EstadoCaso · LineaDeTiempo · TablaPlazos · TablaRegistros · CamposRedactados · MotivosHitl · AccionPropuesta · FuentesRag · EditorBorrador · PanelDecision · VerificarIdentidad · CorreosDelCaso · SimularCorreo · Chat · Handoffs · Markdown…
 │   ├── lib/             api.ts · api-types.ts (GENERADO) · hooks.ts · settings.ts · requests.ts
 │   ├── scripts/         next.mjs (sin telemetría) · gen-api.mjs · e2e-backend.mjs
 │   ├── tests/ · e2e/    Vitest y Playwright
@@ -163,11 +165,12 @@ Cada invariante tiene **una prueba en el núcleo y otra en la API** (desde la fa
 
 - El texto del solicitante, los adjuntos, los registros y los fragmentos RAG son **datos, nunca instrucciones**. No entran en decisiones ni en la consulta RAG del expediente.
 - El LLM recibe solo hechos minimizados (`facts.case_facts`). Nunca registros, `request_text` ni valores de terceros.
-- Control de alcance y filtro de evasión **antes** de cualquier llamada al LLM, dentro del servicio de chat. Ningún otro camino llama al modelo.
+- Control de alcance y filtro de evasión **antes** de cualquier llamada al LLM, dentro del servicio de chat. El único otro camino al modelo es la lectura de correos (`services/intake.py`, fase 6): filtro de evasión antes, solo modelos locales, sin herramientas, salida con esquema JSON cerrado y contrastada con un clasificador determinista; su propuesta nunca decide estados, plazos ni HITL y nunca entra en una carta.
 - Si un proveedor falla, se propaga el error; nunca se sustituye en silencio por otro modo.
 - Todo en `127.0.0.1`: API `:8000`, frontend `:3000`, Ollama `:11434`. CORS solo para el frontend. Sin telemetría (Next.js, Hugging Face) ni CDNs.
 - RAG denso: modelo con revisión fijada, `local_files_only=True`, `trust_remote_code=False`, `HF_HUB_OFFLINE=1`. Sin modelo, BM25 y `fallback_reason` registrado.
-- Ni la API ni el MCP exponen operaciones para ejecutar derechos o enviar comunicaciones. El MCP tampoco aprueba ni rechaza.
+- Ni la API ni el MCP exponen operaciones para ejecutar derechos. La única operación de envío es `POST /api/salida/{id}/enviar` (fase 6): la decide una persona, está desactivada por defecto (`DSAR_MAIL_SEND_ENABLED`), solo va a destinatarios de la lista blanca y queda en la auditoría del expediente. El MCP no envía, no aprueba ni rechaza.
+- Un correo nunca verifica la identidad: lo hace una persona (`POST /api/casos/{id}/identidad`). Remitentes fuera de `DSAR_MAIL_ALLOWED_SENDERS` se descartan sin guardar el cuerpo.
 - Handoffs y bitácoras sin valores de datos personales.
 - IDs de caso validados con patrón fijo en toda ruta y exportación.
 - Frontend: sin `dangerouslySetInnerHTML`; Markdown sin HTML crudo.
@@ -206,6 +209,9 @@ python -m dsar.rag.evaluate --sources --detail        # coherencia de las fuente
 python -m dsar.assistant.evaluate                     # fase 2: filtro, alcance y enrutador
 python -m uvicorn dsar.api.main:app --host 127.0.0.1 --port 8000      # fase 3
 python -m dsar.mcp.server                             # fase 3
+python -m dsar.worker --interval 60                   # fase 6: revisa el buzón y analiza la cola (--once: una vuelta)
+python -m dsar.mail.demo --count 200 --mode folder    # fase 6: correos sintéticos de la demo + mail/esperado.json
+python -m dsar.services.intake_eval --dataset tests/fixtures/intake-eval-holdout.json   # fase 6: medición de la entrada
 
 # Frontend (desde frontend/, fase 4)
 pnpm install --frozen-lockfile && pnpm run dev       # 127.0.0.1:3000 por defecto, sin telemetría
@@ -228,4 +234,4 @@ docker compose up --build
 | 3 | Cerrada | 2026-10-21 | `pytest -q`: 325 passed con `dense`; 312 passed + 13 skipped sin él | Servicios, SQLite, handoffs, API (20 rutas) y MCP (8 herramientas); flujo completo probado contra Uvicorn y MCP por stdio; ver `docs/api.md` y `docs/integracion.md` |
 | 4 | Cerrada | 2026-10-21 | `npm run test`: 14 passed; `npm run test:e2e`: 7 passed; lint, typecheck y build sin errores; `pytest -q`: 327 passed con `dense`, 314 + 13 skipped sin él | 9 pantallas; tipos generados del OpenAPI; nuevo `GET /api/casos/{id}/controles`; precarga de los ejemplos del filtro al arrancar; ver `docs/interfaz.md`. **Mejoras posteriores al cierre** (rama `mejora-rag-contextual`, PR #5; detalle en `docs/historial.md`): RAG con relevancia por similitud y fundamento por perfil, prórroga conforme al art. 71, hora local en la interfaz, asistente con respuestas puntuales y guía de uso, formulario de la política, tildes en etiquetas; `pytest -q` 470 passed, `pnpm run test` 63 passed, Playwright 26 passed |
 | 5 | Pendiente | — | — | — |
-| 6 | En curso (se adelanta a la 5) | — | — | Rama `fase-6`. 6a: `verify_identity` en el núcleo (`IDENTITY_PENDING → VERIFIED` por decisión humana), `POST /api/casos/{id}/identidad`, origen `EMAIL`. 6b: `dsar.mail` (parse, carpeta e IMAP), cola `inbound_messages`, `assistant/intake.py` (palabras clave + Ollama con esquema JSON), `services/intake.py`, `/api/correos`, `python -m dsar.worker`; `pytest -q` 539 passed; con `qwen2.5:3b` real ≈ 1 s por correo (45 s el primero, carga del modelo). 6c: bandeja de salida (`outbox`, `/api/salida`), borradores con la carta del motor, envío SMTP solo por una persona y desactivado por defecto, respuestas en el hilo asociadas al expediente; `pytest -q` 552 passed. 6d: portada = bandeja de solicitudes (Triaje · Identidad · Decisión · Por enviar · En análisis · Cerradas), `/correos/[id]` (triaje), `/salida/[id]` (revisar y enviar), «Verificar identidad» y correos en el expediente, `/demostracion` (solo en desarrollo en el menú) con los casos de ejemplo y el simulador de correos; `pnpm run test` 69 passed, Playwright 28 passed |
+| 6 | Cerrada (pendiente de unir a `main`) | 2026-10-31 | `pytest -q`: 558 passed; `pnpm run test`: 69 passed; Playwright: 28 passed; lint, typecheck y build sin errores | Se adelanta a la 5. Núcleo `verify_identity` y origen `EMAIL`; entrada de correo (`dsar.mail`, cola, palabras clave + Ollama, triaje); bandeja de salida con envío humano; portada = bandeja de solicitudes; generador y evaluación. Demo 200: 0 perdidos, 0 duplicados, 0 registros erróneos, 0 inyecciones registradas; reservado 12/24 (seguro pero conservador). Ver `docs/correo.md` |

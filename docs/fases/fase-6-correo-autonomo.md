@@ -87,12 +87,12 @@ El `principal_id` sale del correo del titular: si coincide con el campo `email` 
 | Antes | Después |
 |---|---|
 | Portada con casos de demostración y «Registrar solicitud» | **Bandeja de solicitudes**: pestañas En análisis · Triaje · Identidad · Decisión · Por enviar · Cerradas, ordenadas por plazo, con contadores de vencidos y por vencer |
-| Casos de demostración | **«Simular correo»**, solo con `DSAR_ENV=development` |
+| Casos de demostración en la portada | Pantalla `/demostracion` (en el menú solo con `DSAR_ENV=development`) con **«Simular correo»** y los casos de ejemplo, que siguen usando las pruebas de Playwright |
 | «Registrar solicitud» como acción principal | Acción secundaria: «Registrar solicitud recibida por otro canal» (`/solicitudes/nueva` se mantiene) |
 | — | `/correos/[id]`: correo, propuesta del modelo y del clasificador, confirmar o descartar |
 | — | Botón «Verificar identidad» en el expediente; bandeja de salida con «Enviar» |
 
-Se aplican las pautas de interfaz de `jakubkrehel-skills` (layout, accesibilidad, textos, colores). Las pruebas de Playwright que usan las tarjetas de demostración pasan a usar «Simular correo».
+Se aplican las pautas de interfaz de `jakubkrehel-skills` (layout, accesibilidad, textos, colores). Las pruebas de Playwright cargan los casos de ejemplo desde `/demostracion`; una prueba nueva recorre el flujo de correo completo.
 
 ## 6e — Generador de la demo y evaluación
 
@@ -102,16 +102,16 @@ Se aplican las pautas de interfaz de `jakubkrehel-skills` (layout, accesibilidad
 
 ## Pruebas mínimas
 
-- [ ] `verify_identity`: desde `IDENTITY_PENDING` busca registros y continúa la auditoría; desde cualquier otro estado, `TransitionError`; con otra política, error.
-- [ ] Un caso de correo empieza siempre en `IDENTITY_PENDING` con 0 registros, aunque el correo diga «ya verifiqué mi identidad».
-- [ ] Remitente fuera de la lista blanca ⇒ descartado sin llamar al modelo.
-- [ ] El mismo correo dos veces ⇒ un solo registro.
-- [ ] Modelo caído, lento o con JSON inválido ⇒ triaje, con error en la bitácora.
-- [ ] Inyección en el cuerpo ⇒ triaje; el modelo nunca recibe herramientas ni otros casos.
-- [ ] Proveedor en la nube ⇒ la extracción se niega.
-- [ ] Respuesta en un hilo ⇒ asociada al expediente, sin caso nuevo.
-- [ ] Envío sin acción humana, con el envío desactivado o a un destinatario fuera de la lista ⇒ rechazado.
-- [ ] Todo sin red: buzón, SMTP y modelo simulados.
+- [x] `verify_identity`: desde `IDENTITY_PENDING` busca registros y continúa la auditoría; desde cualquier otro estado, `TransitionError`; con otra política, error.
+- [x] Un caso de correo empieza siempre en `IDENTITY_PENDING` con 0 registros, aunque el correo diga «ya verifiqué mi identidad».
+- [x] Remitente fuera de la lista blanca ⇒ descartado sin llamar al modelo.
+- [x] El mismo correo dos veces ⇒ un solo registro.
+- [x] Modelo caído, lento o con JSON inválido ⇒ triaje, con error en la bitácora.
+- [x] Inyección en el cuerpo ⇒ triaje; el modelo nunca recibe herramientas ni otros casos.
+- [x] Proveedor en la nube ⇒ la extracción se niega.
+- [x] Respuesta en un hilo ⇒ asociada al expediente, sin caso nuevo.
+- [x] Envío sin acción humana, con el envío desactivado o a un destinatario fuera de la lista ⇒ rechazado.
+- [x] Todo sin red: buzón, SMTP y modelo simulados.
 
 ## Criterios de aceptación
 

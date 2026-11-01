@@ -19,7 +19,7 @@ python -m uvicorn dsar.api.main:app --host 127.0.0.1 --port 8000
 
 | Método y ruta | Servicio | Códigos |
 |---|---|---|
-| `GET /api/sistema/salud` | `system.health`: versión, instante actual de la API en UTC (`now`) y estado del RAG (`fallback_reason`) | 200 |
+| `GET /api/sistema/salud` | `system.health`: versión, instante actual de la API en UTC (`now`), estado del correo (`mail.source`, `mail.send_enabled`) y del RAG (`fallback_reason`) | 200 |
 | `GET /api/sistema/modelos` | `system.models`: proveedores y modelos de Ollama | 200 (lista vacía + `reason` si Ollama no responde) |
 | `GET /api/catalogo` | `catalog.catalog`: 7 casos de demostración, derechos, perfiles (con `legal_days` por derecho), estados, preguntas rápidas | 200 |
 | `POST /api/casos` | `cases.register` | 201 · 422 |
@@ -40,9 +40,20 @@ python -m uvicorn dsar.api.main:app --host 127.0.0.1 --port 8000
 | `PUT /api/organizacion/politica` | `org_policy.save`: valida y archiva la versión anterior en `config/historial/` | 200 · 422 |
 | `GET /api/auditoria/llm?limite=` | `system.llm_log`: bitácora de llamadas a modelos, sin texto de prompt ni respuesta | 200 · 422 |
 | `GET /api/auditoria/skill` | `system.skill_fingerprint`: SHA-256 de `SKILL.md` | 200 |
+| `POST /api/casos/{id}/identidad` | `cases.verify_identity` (fase 6): una persona verifica la identidad de un caso en `IDENTITY_PENDING`; el motor busca los registros y lo deja en `REVIEW` o `APPROVAL_REQUIRED` | 200 · 404 · 409 · 422 |
+| `GET /api/correos?estado=&caso=` | `intake.list_inbound`: cola de correos entrantes, sin el cuerpo | 200 · 422 |
+| `GET /api/correos/resumen` | `intake.summary`: correos por estado | 200 |
+| `POST /api/correos/sincronizar` | `intake.synchronize`: descarga un lote del buzón y analiza hasta `limit` correos | 200 · 422 · 502 (buzón) |
+| `POST /api/correos/simular` | `intake.simulate`: deja un correo sintético en la cola; solo con `DSAR_ENV=development` | 200 · 404 · 422 |
+| `GET /api/correos/{id}` | `intake.get`: correo con cuerpo, adjuntos (huellas) y propuesta | 200 · 404 |
+| `POST /api/correos/{id}/confirmar` · `/descartar` | `intake.confirm` / `intake.discard`: triaje humano | 200 · 404 · 409 · 422 |
+| `GET /api/salida?estado=&caso=` · `POST /api/salida` | `outbox.list_outbox` / `outbox.prepare` (identidad, subsanación, respuesta) | 200 · 201 · 404 · 409 · 422 |
+| `GET /api/salida/{id}` · `PUT /api/salida/{id}` | `outbox.get` / `outbox.edit` (solo borradores) | 200 · 404 · 409 · 422 |
+| `POST /api/salida/{id}/enviar` | `outbox.send`: **única ruta de envío**; exige persona, `DSAR_MAIL_SEND_ENABLED`, destinatario en la lista blanca y texto sin acciones ejecutadas | 200 · 404 · 409 · 422 · 502 |
+| `POST /api/salida/{id}/descartar` | `outbox.discard` | 200 · 404 · 409 · 422 |
 | `GET /api/handoffs?caso=` (los parámetros no declarados se rechazan con 422, igual que en `/casos`, `/plazos` y `/rag/buscar`) | `system.handoffs`: handoffs sin datos personales | 200 · 422 |
 
-`{id}` sigue el patrón fijo `^DSAR-(API|MCP)-[0-9A-F]{12}$` en toda ruta y en la exportación. Un
+`{id}` sigue el patrón fijo `^DSAR-(API|MCP|EMAIL)-[0-9A-F]{12}$` en toda ruta y en la exportación. Un
 identificador que no lo cumple da 422; un `..%2F` ni siquiera coincide con una ruta (404). En ningún
 caso se escribe fuera de `DSAR_EXPORT_DIR`.
 

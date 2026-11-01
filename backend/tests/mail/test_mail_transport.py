@@ -81,7 +81,8 @@ def test_mail_package_only_uses_the_standard_library():
                 [node.module] if isinstance(node, ast.ImportFrom) and node.level == 0 and node.module else [])
             for name in names:
                 root = name.split(".")[0]
-                assert root == "__future__" or root in sys.stdlib_module_names, f"{path.name} importa {name}"
+                internal = name.startswith("dsar.mail")
+                assert internal or root == "__future__" or root in sys.stdlib_module_names, f"{path.name} importa {name}"
 
 
 def test_folder_source_reads_in_order_and_moves_on_ack(tmp_path):

@@ -112,7 +112,7 @@ Al aprobar, se generan **handoffs** a Evidencia, Terceros e Inventario. Ninguna 
 ## 6. Invariantes que hacen confiable al agente
 
 1. Identidad distinta de `verified` ⇒ **cero** registros y estado `IDENTITY_PENDING`.
-2. `executed` es **siempre `false`**; nada afirma que una acción se ejecutó o que se envió una comunicación.
+2. `executed` es **siempre `false`**; nada afirma que una acción se ejecutó. Desde la fase 6, un correo al titular solo se envía por decisión de una persona (desactivado por defecto) y el envío queda registrado aparte, en la auditoría del expediente; ningún texto afirma un envío que no ocurrió.
 3. Rectificación, supresión u oposición ⇒ `hitl.required = true`.
 4. Los plazos salen **solo** del perfil, desde el día siguiente a la recepción.
 5. Todo registro entregable conserva `source_system` y `record_id`.
@@ -132,4 +132,4 @@ Al aprobar, se generan **handoffs** a Evidencia, Terceros e Inventario. Ninguna 
 
 ## 8. Qué no hace
 
-No autentica personas reales, no consulta sistemas reales, no envía comunicaciones, no ejecuta cambios y no da asesoramiento legal. Trabaja **solo con datos sintéticos**.
+No autentica personas reales, no consulta sistemas reales, no envía comunicaciones por su cuenta (en la fase 6 las envía una persona), no ejecuta cambios y no da asesoramiento legal. Trabaja **solo con datos sintéticos**.
