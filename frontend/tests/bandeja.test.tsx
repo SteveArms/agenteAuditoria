@@ -77,8 +77,10 @@ describe("agrupación de la bandeja", () => {
     expect(inbox.decision).toHaveLength(1);
     expect(inbox.cerradas).toHaveLength(1);
     expect(inbox.enviar.map((item) => item.id)).toEqual([7]);
-    // «Todos»: los correos sin expediente y todos los expedientes, sin filtrar por estado.
+    // «Todos»: los correos sin expediente y todos los expedientes, sin filtrar, del más reciente al más antiguo.
     expect(inbox.todos.map((item) => item.kind)).toEqual(["mail", "mail", "mail", "mail", "case", "case", "case"]);
+    const newer = { ...caseRow("DSAR-EMAIL-00000000000A", "IDENTITY_PENDING", "2030-02-01"), updated_at: "2030-01-02T00:00:00+00:00" };
+    expect(groupInbox([newer], inbound, []).todos[0]).toEqual({ kind: "case", row: newer });
     expect(groupInbox(cases, [{ ...inboundRow(5, "registrado"), case_id: "DSAR-EMAIL-000000000001" }], []).todos).toHaveLength(3);
   });
 

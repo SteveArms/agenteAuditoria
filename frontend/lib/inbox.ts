@@ -32,10 +32,14 @@ export interface Inbox {
   cerradas: CaseRow[];
 }
 
+/** Instante de la última actividad: recepción del correo o último cambio del expediente (ISO en UTC). */
+const activity = (item: AnyRow) => (item.kind === "mail" ? item.row.received_at : item.row.updated_at);
+
 export function groupInbox(cases: CaseRow[], inbound: InboundRow[], outbox: OutboxItem[]): Inbox {
   const loose = inbound.filter((item) => !item.case_id);
+  const all: AnyRow[] = [...loose.map((row) => ({ kind: "mail" as const, row })), ...cases.map((row) => ({ kind: "case" as const, row }))];
   return {
-    todos: [...loose.map((row) => ({ kind: "mail" as const, row })), ...cases.map((row) => ({ kind: "case" as const, row }))],
+    todos: all.sort((a, b) => activity(b).localeCompare(activity(a))),
     triaje: inbound.filter((item) => item.status === "triaje"),
     identidad: cases.filter((row) => row.open && row.status === "IDENTITY_PENDING"),
     decision: cases.filter((row) => row.open && DECISION_STATES.has(row.status)),
