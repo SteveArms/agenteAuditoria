@@ -363,6 +363,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/correos/demo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Load Demo */
+        post: operations["load_demo_api_correos_demo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/correos/{inbound_id}": {
         parameters: {
             query?: never;
@@ -1205,6 +1222,27 @@ export interface components {
             error?: string | null;
         } & {
             [key: string]: unknown;
+        };
+        /** MailDemo */
+        MailDemo: {
+            /**
+             * Count
+             * @default 50
+             */
+            count: number;
+            /** Seed */
+            seed?: number | null;
+        };
+        /** MailDemoResponse */
+        MailDemoResponse: {
+            /** Seed */
+            seed: number;
+            /** Queued */
+            queued: {
+                [key: string]: number;
+            };
+            /** Pending */
+            pending: number;
         };
         /** MailSimulation */
         MailSimulation: {
@@ -2714,6 +2752,66 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MailSimulationResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    load_demo_api_correos_demo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MailDemo"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MailDemoResponse"];
                 };
             };
             /** @description Not Found */

@@ -138,6 +138,7 @@ export const api = {
   inbound: (id: number) => request<InboundMessage>(`/api/correos/${id}`),
   inboundSummary: () => request<MailSummary>("/api/correos/resumen"),
   syncMail: (limit = 20) => post<MailSyncResponse>("/api/correos/sincronizar", { limit }),
+  loadDemoMail: (count = 50) => post<{ seed: number; queued: Record<string, number>; pending: number }>("/api/correos/demo", { count }),
   simulateMail: (body: { sender: string; subject: string; body: string }) =>
     post<{ status: string; pending: number }>("/api/correos/simular", body),
   confirmInbound: (id: number, body: { reviewer: string; request_types: string[]; subject_email: string }) =>

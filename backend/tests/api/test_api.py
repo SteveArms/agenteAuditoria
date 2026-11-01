@@ -29,7 +29,7 @@ EXPECTED_ROUTES = {
     ("POST", "/api/chat"), ("GET", "/api/plazos"), ("GET", "/api/rag/buscar"),
     ("GET", "/api/organizacion/politica"), ("PUT", "/api/organizacion/politica"),
     ("GET", "/api/correos"), ("GET", "/api/correos/resumen"), ("POST", "/api/correos/sincronizar"),
-    ("POST", "/api/correos/simular"), ("GET", "/api/correos/{inbound_id}"), ("POST", "/api/correos/{inbound_id}/confirmar"),
+    ("POST", "/api/correos/simular"), ("POST", "/api/correos/demo"), ("GET", "/api/correos/{inbound_id}"), ("POST", "/api/correos/{inbound_id}/confirmar"),
     ("POST", "/api/correos/{inbound_id}/descartar"),
     ("GET", "/api/salida"), ("POST", "/api/salida"), ("GET", "/api/salida/{outbox_id}"), ("PUT", "/api/salida/{outbox_id}"),
     ("POST", "/api/salida/{outbox_id}/enviar"), ("POST", "/api/salida/{outbox_id}/descartar"),
@@ -522,3 +522,9 @@ def test_outbox_by_http(client, service_ctx):
     assert client.post("/api/salida", json={"case_id": "x", "kind": "identidad"}).status_code == 422
     assert client.get("/api/salida/999").status_code == 404
     assert client.get("/api/salida", params={"estado": "otro"}).status_code == 422
+
+
+def test_demo_mails_by_http(client):
+    response = client.post("/api/correos/demo", json={"count": 10, "seed": 1})
+    assert response.status_code == 200 and sum(response.json()["queued"].values()) == 10
+    assert client.post("/api/correos/demo", json={"count": 501}).status_code == 422

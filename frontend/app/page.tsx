@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { EstadoCaso } from "@/components/EstadoCaso";
 import { Icon } from "@/components/Icon";
@@ -9,12 +9,16 @@ import { Loading, Notice } from "@/components/Notice";
 import { useCatalog } from "@/components/Providers";
 import { api, errorMessage, type CaseRow, type InboundRow, type OutboxItem } from "@/lib/api";
 import { useApi } from "@/lib/hooks";
-import { deadlineCounts, DUE_SOON_DAYS, firstTab, groupInbox, TAB_BY_ID, TABS, type TabId } from "@/lib/inbox";
+import { deadlineCounts, DUE_SOON_DAYS, groupInbox, TAB_BY_ID, TABS, type AnyRow, type TabId } from "@/lib/inbox";
 import { mailStateLabel, originLabel, outboxKindLabel } from "@/lib/labels";
 import { today as localToday } from "@/lib/requests";
 import { deadlineHint, formatInstant } from "@/lib/time";
 
 const REFRESH_MS = 10_000;
+const SYNC_BATCH = 10;
+const DEMO_COUNT = 50;
+
+const total = (counts: Record<string, number>) => Object.values(counts).reduce((sum, value) => sum + value, 0);
 
 function CaseTable({ rows, todayLocal }: { rows: CaseRow[]; todayLocal: string }) {
   const { rightLabel } = useCatalog();
@@ -87,11 +91,46 @@ function OutboxTable({ rows }: { rows: OutboxItem[] }) {
   );
 }
 
+function AllTable({ rows, todayLocal }: { rows: AnyRow[]; todayLocal: string }) {
+  const { rightLabel } = useCatalog();
+  return (
+    <table>
+      <thead>
+        <tr><th scope="col">Tipo</th><th scope="col">Referencia</th><th scope="col">Estado</th><th scope="col">Detalle</th><th scope="col">Fecha</th></tr>
+      </thead>
+      <tbody>
+        {rows.map((item) => item.kind === "case" ? (
+          <tr key={item.row.case_id}>
+            <td className="cell-secondary">Expediente · {originLabel(item.row.origin ?? "API")}</td>
+            <td className="cell-id"><Link href={`/casos/${item.row.case_id}`}><code>{item.row.case_id}</code></Link></td>
+            <td><EstadoCaso status={item.row.status} /></td>
+            <td className="cell-strong">{item.row.request_types.map(rightLabel).join(", ")}</td>
+            <td className="cell-strong num">
+              vence {item.row.deadline_at}
+              {item.row.open && <div className="small muted">{deadlineHint(item.row.deadline_at, todayLocal).text}</div>}
+            </td>
+          </tr>
+        ) : (
+          <tr key={`correo-${item.row.id}`}>
+            <td className="cell-secondary">Correo</td>
+            <td className="cell-strong"><Link href={`/correos/${item.row.id}`}>{item.row.subject || "Sin asunto"}</Link></td>
+            <td><span className="badge neutral">{mailStateLabel(item.row.status)}</span></td>
+            <td className="cell-secondary">{item.row.sender}{item.row.reason && <div className="small muted">{item.row.reason}</div>}</td>
+            <td className="cell-secondary num">{formatInstant(item.row.received_at)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
 export default function InboxPage() {
   const id = useId();
   const cases = useApi(() => api.listCases());
   const inbound = useApi(() => api.listInbound());
   const outbox = useApi(() => api.listOutbox("borrador"));
+  const health = useApi(api.health);
+  const stopRequested = useRef(false);
   const [selected, setSelected] = useState<TabId>();
   const [live, setLive] = useState(true);
   const [status, setStatus] = useState("");
@@ -108,15 +147,27 @@ export default function InboxPage() {
     return () => window.clearInterval(timer);
   }, [live, reloadCases, reloadInbound, reloadOutbox]);
 
+  function reloadAll() {
+    reloadCases(); reloadInbound(); reloadOutbox();
+  }
+
+  /** Revisa el buzón y analiza la cola por lotes hasta vaciarla o hasta que la persona lo detenga. */
   async function sync() {
     setSyncing(true);
     setSyncError(undefined);
+    stopRequested.current = false;
+    let fetched = 0;
+    let processed = 0;
     try {
-      const result = await api.syncMail();
-      const fetched = Object.values(result.fetched).reduce((total, value) => total + value, 0);
-      const processed = Object.values(result.processed).reduce((total, value) => total + value, 0);
-      setStatus(`Buzón revisado: ${fetched} nuevos, ${processed} analizados, ${result.pending} en cola.`);
-      reloadCases(); reloadInbound(); reloadOutbox();
+      for (;;) {
+        const result = await api.syncMail(SYNC_BATCH);
+        const batch = total(result.processed);
+        fetched += total(result.fetched);
+        processed += batch;
+        setStatus(`Buzón revisado: ${fetched} nuevos, ${processed} analizados, ${result.pending} en cola.`);
+        reloadAll();
+        if (result.pending === 0 || batch === 0 || stopRequested.current) break;
+      }
     } catch (reason) {
       setSyncError(errorMessage(reason));
     } finally {
@@ -124,10 +175,23 @@ export default function InboxPage() {
     }
   }
 
+  async function loadDemo() {
+    setSyncError(undefined);
+    try {
+      const result = await api.loadDemoMail(DEMO_COUNT);
+      setStatus(`${result.queued.recibido ?? 0} correos de demostración en la cola. Pulsa «Revisar buzón» para que el agente los analice.`);
+      setSelected("todos");
+      reloadAll();
+    } catch (reason) {
+      setSyncError(errorMessage(reason));
+    }
+  }
+
   const error = cases.error ?? inbound.error ?? outbox.error;
   const ready = cases.data && inbound.data && outbox.data;
   const inbox = ready ? groupInbox(cases.data ?? [], inbound.data ?? [], outbox.data ?? []) : undefined;
-  const tab = selected ?? (inbox ? firstTab(inbox) : "triaje");
+  const tab = selected ?? "todos";
+  const development = health.data?.environment === "development";
   const counts = deadlineCounts(cases.data ?? [], todayLocal);
   const current = TAB_BY_ID[tab];
 
@@ -140,11 +204,17 @@ export default function InboxPage() {
             El agente lee el buzón, registra las solicitudes y prepara los borradores. Aquí queda lo que necesita a una persona.
           </p>
         </div>
-        <div className="row">
-          <Link href="/solicitudes/nueva">Registrar solicitud recibida por otro canal</Link>
-          <button type="button" className="primary" onClick={() => void sync()} disabled={syncing}>
-            <Icon name="archive" /> {syncing ? "Revisando…" : "Revisar buzón"}
-          </button>
+        <div className="stack header-actions">
+          <div className="row">
+            <Link href="/solicitudes/nueva">Registrar solicitud recibida por otro canal</Link>
+            {development && (
+              <button type="button" onClick={() => void loadDemo()} disabled={syncing}>Cargar {DEMO_COUNT} correos de demostración</button>
+            )}
+            {syncing
+              ? <button type="button" onClick={() => { stopRequested.current = true; }}>Detener</button>
+              : <button type="button" className="primary" onClick={() => void sync()}><Icon name="archive" /> Revisar buzón</button>}
+          </div>
+          <p className="small muted" role="status">{status}</p>
         </div>
       </header>
 
@@ -156,7 +226,6 @@ export default function InboxPage() {
           <dd>{inbox ? inbox.triaje.length + inbox.identidad.length + inbox.decision.length + inbox.enviar.length : "—"}</dd></div>
       </dl>
 
-      <p className="small" role="status">{status}</p>
       {syncError && <Notice kind="error">{syncError}</Notice>}
       {error && <Notice kind="error">{error}</Notice>}
 
@@ -184,6 +253,7 @@ export default function InboxPage() {
         )}
         {inbox && inbox[tab].length > 0 && (
           <div className="table-wrap" role="region" aria-label={current.label} tabIndex={0} data-testid="bandeja-solicitudes">
+            {tab === "todos" && <AllTable rows={inbox.todos} todayLocal={todayLocal} />}
             {(tab === "triaje" || tab === "analisis") && <InboundTable rows={inbox[tab]} />}
             {(tab === "identidad" || tab === "decision" || tab === "cerradas") && <CaseTable rows={inbox[tab]} todayLocal={todayLocal} />}
             {tab === "enviar" && <OutboxTable rows={inbox.enviar} />}

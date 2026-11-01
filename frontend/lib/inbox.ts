@@ -2,9 +2,10 @@
 import type { CaseRow, InboundRow, OutboxItem } from "./api";
 import { daysBetween } from "./time";
 
-export type TabId = "triaje" | "identidad" | "decision" | "enviar" | "analisis" | "cerradas";
+export type TabId = "todos" | "triaje" | "identidad" | "decision" | "enviar" | "analisis" | "cerradas";
 
 export const TABS: { id: TabId; label: string; empty: string }[] = [
+  { id: "todos", label: "Todos", empty: "Todavía no hay correos ni expedientes. Revisa el buzón o registra una solicitud." },
   { id: "triaje", label: "Triaje", empty: "Ningún correo espera una revisión manual." },
   { id: "identidad", label: "Identidad", empty: "Ninguna solicitud espera la verificación de identidad." },
   { id: "decision", label: "Decisión", empty: "Ningún expediente espera una decisión." },
@@ -18,7 +19,11 @@ export const TAB_BY_ID = Object.fromEntries(TABS.map((tab) => [tab.id, tab])) as
 const DECISION_STATES = new Set(["REVIEW", "APPROVAL_REQUIRED", "ON_HOLD"]);
 export const DUE_SOON_DAYS = 3;
 
+/** Una fila de «Todos»: un expediente o un correo que todavía no tiene expediente. */
+export type AnyRow = { kind: "case"; row: CaseRow } | { kind: "mail"; row: InboundRow };
+
 export interface Inbox {
+  todos: AnyRow[];
   triaje: InboundRow[];
   identidad: CaseRow[];
   decision: CaseRow[];
@@ -28,7 +33,9 @@ export interface Inbox {
 }
 
 export function groupInbox(cases: CaseRow[], inbound: InboundRow[], outbox: OutboxItem[]): Inbox {
+  const loose = inbound.filter((item) => !item.case_id);
   return {
+    todos: [...loose.map((row) => ({ kind: "mail" as const, row })), ...cases.map((row) => ({ kind: "case" as const, row }))],
     triaje: inbound.filter((item) => item.status === "triaje"),
     identidad: cases.filter((row) => row.open && row.status === "IDENTITY_PENDING"),
     decision: cases.filter((row) => row.open && DECISION_STATES.has(row.status)),
@@ -36,11 +43,6 @@ export function groupInbox(cases: CaseRow[], inbound: InboundRow[], outbox: Outb
     analisis: inbound.filter((item) => item.status === "recibido" || item.status === "en_analisis"),
     cerradas: cases.filter((row) => !row.open),
   };
-}
-
-/** Pestaña inicial: la primera con trabajo para una persona, en orden de urgencia. */
-export function firstTab(inbox: Inbox): TabId {
-  return TABS.find((tab) => inbox[tab.id].length > 0)?.id ?? "decision";
 }
 
 export function deadlineCounts(cases: CaseRow[], todayLocal: string): { overdue: number; dueSoon: number } {

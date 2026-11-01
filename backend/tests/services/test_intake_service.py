@@ -203,3 +203,14 @@ def test_inbound_can_be_listed_by_case(service_ctx):
     case_id = intake.process_next(service_ctx)["case_id"]
     receive(service_ctx, "Otro mensaje sin derechos", subject="Hola")
     assert [row["case_id"] for row in intake.list_inbound(service_ctx, case_id=case_id)] == [case_id]
+
+
+def test_demo_mails_are_queued_only_in_development(service_ctx):
+    first = intake.load_demo(service_ctx, 20, seed=3)
+    assert sum(first["queued"].values()) == 20 and first["pending"] == first["queued"]["recibido"]
+    again = intake.load_demo(service_ctx, 20, seed=3)
+    assert set(again["queued"]) == {"duplicado"}
+    assert intake.load_demo(service_ctx, 5, seed=4)["queued"].get("duplicado", 0) == 0
+    service_ctx.settings = dataclasses.replace(service_ctx.settings, environment="production")
+    with pytest.raises(NotFoundError):
+        intake.load_demo(service_ctx, 5)

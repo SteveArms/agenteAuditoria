@@ -30,7 +30,7 @@ class Oracle:
 
 def test_generator_is_reproducible_and_synthetic():
     first, second = generate(200, seed=7), generate(200, seed=7)
-    assert [mail.body for mail in first] == [mail.body for mail in second]
+    assert [(mail.body, mail.message_id) for mail in first] == [(mail.body, mail.message_id) for mail in second]
     assert [mail.body for mail in generate(200, seed=8)] != [mail.body for mail in first]
     counts = Counter(mail.category for mail in first)
     assert counts == {"clara": 100, "combinada": 30, "ambigua": 20, "no_dsar": 16, "automatica": 10, "inyeccion": 10,

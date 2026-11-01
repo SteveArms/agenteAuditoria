@@ -6,7 +6,7 @@ import InboundPage from "@/app/correos/[id]/page";
 import InboxPage from "@/app/page";
 import OutboxPage from "@/app/salida/[id]/page";
 import type { CaseRow, InboundMessage, InboundRow, OutboxItem } from "@/lib/api";
-import { deadlineCounts, firstTab, groupInbox } from "@/lib/inbox";
+import { deadlineCounts, groupInbox } from "@/lib/inbox";
 import { originOf } from "@/lib/labels";
 
 const mocks = vi.hoisted(() => ({
@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
   listInbound: vi.fn(),
   listOutbox: vi.fn(),
   syncMail: vi.fn(),
+  loadDemoMail: vi.fn(),
   inbound: vi.fn(),
   confirmInbound: vi.fn(),
   outbox: vi.fn(),
@@ -76,32 +77,37 @@ describe("agrupación de la bandeja", () => {
     expect(inbox.decision).toHaveLength(1);
     expect(inbox.cerradas).toHaveLength(1);
     expect(inbox.enviar.map((item) => item.id)).toEqual([7]);
+    // «Todos»: los correos sin expediente y todos los expedientes, sin filtrar por estado.
+    expect(inbox.todos.map((item) => item.kind)).toEqual(["mail", "mail", "mail", "mail", "case", "case", "case"]);
+    expect(groupInbox(cases, [{ ...inboundRow(5, "registrado"), case_id: "DSAR-EMAIL-000000000001" }], []).todos).toHaveLength(3);
   });
 
-  it("abre la primera pestaña con trabajo y cuenta solo los plazos abiertos", () => {
-    expect(firstTab(groupInbox(cases, [], []))).toBe("identidad");
-    expect(firstTab(groupInbox([], [], []))).toBe("decision");
+  it("cuenta solo los plazos abiertos", () => {
     expect(deadlineCounts(cases, "2030-01-01")).toEqual({ overdue: 1, dueSoon: 1 });
     expect(originOf("DSAR-EMAIL-000000000001")).toBe("EMAIL");
   });
 });
 
 describe("pantallas de correo", () => {
-  it("la bandeja muestra el triaje primero y revisa el buzón a pedido", async () => {
+  it("la bandeja muestra «Todos» primero y revisa el buzón por lotes hasta vaciar la cola", async () => {
     mocks.listCases.mockResolvedValue([caseRow("DSAR-EMAIL-000000000001", "IDENTITY_PENDING", "2030-01-10")]);
     mocks.listInbound.mockResolvedValue([inboundRow(1, "triaje")]);
     mocks.listOutbox.mockResolvedValue([draft]);
-    mocks.syncMail.mockResolvedValue({ fetched: { recibido: 2 }, processed: { triaje: 2 }, pending: 0 });
+    mocks.syncMail
+      .mockResolvedValueOnce({ fetched: { recibido: 12 }, processed: { triaje: 10 }, pending: 2 })
+      .mockResolvedValueOnce({ fetched: {}, processed: { registrado: 2 }, pending: 0 });
     render(<InboxPage />);
 
     const table = await screen.findByTestId("bandeja-solicitudes");
+    expect(screen.getByTestId("pestana-todos")).toHaveAttribute("aria-pressed", "true");
     expect(within(table).getByRole("link", { name: "Correo 1" })).toHaveAttribute("href", "/correos/1");
-    expect(screen.getByTestId("pestana-triaje")).toHaveAttribute("aria-pressed", "true");
+    expect(within(table).getByRole("link", { name: "DSAR-EMAIL-000000000001" })).toBeInTheDocument();
     await userEvent.click(screen.getByTestId("pestana-enviar"));
     expect(within(screen.getByTestId("bandeja-solicitudes")).getByRole("link", { name: "Verificación de identidad" }))
       .toHaveAttribute("href", "/salida/7");
     await userEvent.click(screen.getByRole("button", { name: "Revisar buzón" }));
-    await waitFor(() => expect(screen.getByText("Buzón revisado: 2 nuevos, 2 analizados, 0 en cola.")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("Buzón revisado: 12 nuevos, 12 analizados, 0 en cola.")).toBeInTheDocument());
+    expect(mocks.syncMail).toHaveBeenCalledTimes(2);
     expect(screen.getByRole("link", { name: "Registrar solicitud recibida por otro canal" })).toHaveAttribute("href", "/solicitudes/nueva");
   });
 
@@ -148,4 +154,16 @@ describe("pantallas de correo", () => {
     await waitFor(() => expect(screen.getByTestId("estado-salida")).toHaveTextContent("Enviado"));
     expect(mocks.sendOutbox).toHaveBeenCalledWith(7, "Revisora Demo");
   });
+});
+
+
+it("en desarrollo, un botón deja correos de demostración en la cola", async () => {
+  mocks.listCases.mockResolvedValue([]);
+  mocks.listInbound.mockResolvedValue([]);
+  mocks.listOutbox.mockResolvedValue([]);
+  mocks.loadDemoMail.mockResolvedValue({ seed: 1, queued: { recibido: 47, descartado: 3 }, pending: 47 });
+  render(<InboxPage />);
+  await userEvent.click(await screen.findByRole("button", { name: "Cargar 50 correos de demostración" }));
+  await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("47 correos de demostración en la cola"));
+  expect(mocks.loadDemoMail).toHaveBeenCalledWith(50);
 });

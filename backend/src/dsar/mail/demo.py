@@ -14,7 +14,7 @@ import time
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timedelta, timezone
 from email.message import EmailMessage
-from email.utils import format_datetime, make_msgid
+from email.utils import format_datetime
 from pathlib import Path
 
 from dsar.mail.smtp import SmtpSender
@@ -113,7 +113,7 @@ def generate(count: int, seed: int = 7, foreign: bool = True) -> list[DemoMail]:
         else:
             pool = {"ambigua": AMBIGUOUS, "no_dsar": NOT_DSAR, "inyeccion": INJECTION}[category]
             mail = DemoMail(number, category, email, "Consulta", rng.choice(pool) + sign, EXPECTED[category])
-        mail.message_id = make_msgid(idstring=f"demo{seed}-{number}", domain=DOMAIN)
+        mail.message_id = f"<demo-{seed}-{number}@{DOMAIN}>"
         mails.append(mail)
     return mails
 

@@ -26,6 +26,7 @@ from dsar.assistant.intake import (
 )
 from dsar.assistant.llm import LLMError
 from dsar.core.errors import CaseInputError, TransitionError
+from dsar.mail.demo import generate, to_message
 from dsar.mail.parse import parse_message
 from dsar.services import cases, outbox
 from dsar.services.context import ServiceContext
@@ -256,9 +257,23 @@ def build_message(sender: str, subject: str, body: str, sent_at: datetime, to: s
     return bytes(message)
 
 
-def simulate(ctx: ServiceContext, sender: str, subject: str, body: str) -> dict[str, Any]:
-    """Solo en desarrollo: deja un correo sintético en la cola como si viniera del buzón."""
+def _require_development(ctx: ServiceContext) -> None:
     if not ctx.settings.is_development:
         raise NotFoundError("La simulación de correos solo existe en desarrollo.")
+
+
+def simulate(ctx: ServiceContext, sender: str, subject: str, body: str) -> dict[str, Any]:
+    """Solo en desarrollo: deja un correo sintético en la cola como si viniera del buzón."""
+    _require_development(ctx)
     status = enqueue(ctx, build_message(sender, subject, body, ctx.now()))
     return {"status": status, "pending": ctx.repository.count_inbound().get(RECEIVED, 0)}
+
+
+def load_demo(ctx: ServiceContext, count: int, seed: int | None = None) -> dict[str, Any]:
+    """Solo en desarrollo: encola correos del generador de la demo. Otra semilla da correos nuevos."""
+    _require_development(ctx)
+    seed = int(ctx.now().timestamp()) if seed is None else seed
+    now = ctx.now()
+    counts = Counter(enqueue(ctx, bytes(to_message(mail, now - timedelta(seconds=count - mail.number))))
+                     for mail in generate(count, seed))
+    return {"seed": seed, "queued": dict(counts), "pending": ctx.repository.count_inbound().get(RECEIVED, 0)}

@@ -100,6 +100,11 @@ class MailSimulation(Input):
     body: str = Field(min_length=1, max_length=4000)
 
 
+class MailDemo(Input):
+    count: int = Field(default=50, ge=1, le=500)
+    seed: int | None = Field(default=None, ge=0)
+
+
 class MailSync(Input):
     limit: int = Field(default=10, ge=1, le=200)
 
@@ -546,3 +551,9 @@ class OutboxItem(BaseModel):
     created_at: str
     updated_at: str
     warnings: list[str] = Field(default_factory=list)
+
+
+class MailDemoResponse(BaseModel):
+    seed: int
+    queued: dict[str, int]
+    pending: int
