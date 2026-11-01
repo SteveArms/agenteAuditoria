@@ -10,7 +10,7 @@ import { Loading, Notice } from "@/components/Notice";
 import { useCatalog, useSettings } from "@/components/Providers";
 import { api, errorMessage, type CaseRow, type InboundRow, type OutboxItem } from "@/lib/api";
 import { useApi } from "@/lib/hooks";
-import { deadlineCounts, DUE_SOON_DAYS, groupInbox, TAB_BY_ID, TABS, type AnyRow, type TabId } from "@/lib/inbox";
+import { deadlineCounts, DUE_SOON_DAYS, groupInbox, TAB_BY_ID, TAB_GROUPS, type AnyRow, type TabId } from "@/lib/inbox";
 import { originLabel, outboxKindLabel } from "@/lib/labels";
 import { today as localToday } from "@/lib/requests";
 import { deadlineHint, formatInstant } from "@/lib/time";
@@ -281,7 +281,13 @@ export default function InboxPage() {
               ? <button type="button" onClick={() => { stopRequested.current = true; }}>Detener</button>
               : <button type="button" className="primary" onClick={() => void sync()}><Icon name="archive" /> Revisar buzón</button>}
           </div>
-          <p className="small muted" role="status">{status}</p>
+          <div className="row header-status">
+            <p className="small muted" role="status">{status}</p>
+            <label className="inline small live-toggle">
+              <input type="checkbox" checked={live} onChange={(event) => setLive(event.target.checked)} />
+              Actualizar cada 10 s
+            </label>
+          </div>
         </div>
       </header>
 
@@ -298,19 +304,26 @@ export default function InboxPage() {
 
       <section className="stack" aria-labelledby={`${id}-bandeja`}>
         <h2 id={`${id}-bandeja`} className="sr-only">Pendientes</h2>
-        <div className="toolbar">
-          <div className="row" role="group" aria-label="Mostrar">
-            {TABS.map((item) => (
-              <button key={item.id} type="button" aria-pressed={item.id === tab} onClick={() => setSelected(item.id)}
-                      data-testid={`pestana-${item.id}`}>
-                {item.label} <span className="count">{inbox ? inbox[item.id].length : "…"}</span>
-              </button>
+        <div className="toolbar inbox-filters">
+          <div className="filter-groups">
+            {TAB_GROUPS.map((group) => (
+              <div key={group.id} className="filter-group" role="group" aria-labelledby={`${id}-grupo-${group.id}`}>
+                <span id={`${id}-grupo-${group.id}`} className="filter-group-label">{group.label}</span>
+                <div className="segmented">
+                  {group.tabs.map((tabId) => {
+                    const amount = inbox ? inbox[tabId].length : undefined;
+                    const pending = group.attention && Boolean(amount);
+                    return (
+                      <button key={tabId} type="button" aria-pressed={tabId === tab} onClick={() => setSelected(tabId)}
+                              data-testid={`pestana-${tabId}`} className={pending ? "pending" : undefined}>
+                        {TAB_BY_ID[tabId].label} <span className="count">{amount ?? "…"}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             ))}
           </div>
-          <label className="inline small">
-            <input type="checkbox" checked={live} onChange={(event) => setLive(event.target.checked)} />
-            Actualizar cada 10 segundos
-          </label>
         </div>
         {!ready && !error && <Loading what="la bandeja" />}
         {inbox && inbox[tab].length === 0 && (

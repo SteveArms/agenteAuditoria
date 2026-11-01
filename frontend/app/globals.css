@@ -195,7 +195,8 @@ th { font-size: 0.8125rem; color: var(--muted); font-weight: 600; }
 /* Bandeja de solicitudes: resumen de plazos y filtros por lo que espera a una persona. */
 .discard-actions { justify-content: space-between; }
 .header-actions { align-items: flex-end; gap: 0.5rem; }
-.header-actions > p { margin: 0; min-height: 1.5em; text-align: end; }
+.header-status { justify-content: flex-end; gap: 0.5rem 1rem; }
+.header-status p { margin: 0; min-height: 1.5em; text-align: end; }
 .stat-row { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); margin: 0; }
 .stat { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem 1.25rem; box-shadow: var(--shadow-sm); }
 .stat dt { font-size: 0.8125rem; font-weight: 600; color: var(--muted); }
@@ -275,6 +276,20 @@ th { font-size: 0.8125rem; color: var(--muted); font-weight: 600; }
 .chart-table summary { cursor: pointer; font-size: 0.875rem; color: var(--accent-strong); }
 .chart-table table { margin-block-start: 0.5rem; }
 button[aria-pressed="true"] { background: var(--ok-bg); border-color: var(--accent); color: var(--accent-strong); }
+
+/* Filtros de la bandeja: grupos según quién debe actuar, cada uno un control segmentado compacto. */
+.inbox-filters { align-items: flex-end; padding: 0.875rem 1.25rem; }
+.filter-groups { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem 1.5rem; }
+.filter-group { display: flex; flex-direction: column; gap: 0.35rem; }
+.filter-group-label { font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+.segmented { display: flex; flex-wrap: wrap; gap: 2px; padding: 2px; border-radius: calc(var(--radius-field) + 2px); background: var(--surface-sunken); border: 1px solid var(--line); }
+.segmented button { min-height: 2.25rem; padding: 0.3rem 0.7rem; border: 0; border-radius: var(--radius-field); background: transparent; font-size: 0.875rem; color: var(--ink); }
+@media (hover: hover) { .segmented button:not([aria-pressed="true"]):hover { background: var(--surface); } }
+.segmented button[aria-pressed="true"] { background: var(--accent); color: #fff; box-shadow: var(--shadow-sm); }
+.segmented .count { margin-inline-start: 0.35rem; padding: 0 0.45rem; border: 0; background: var(--surface); color: var(--muted); }
+.segmented button.pending .count { background: var(--warn-bg); color: var(--warn-ink); }
+.segmented button[aria-pressed="true"] .count { background: rgb(0 0 0 / 0.22); color: #fff; }
+.live-toggle { color: var(--muted); white-space: nowrap; }
 .mail-body { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; max-width: 70ch; padding: 1rem; border-radius: var(--radius-field); background: var(--surface-sunken); border: 1px solid var(--line); }
 .tabs { display: flex; gap: 0.3rem; border-bottom: 1px solid var(--line); margin-bottom: 0.6rem; }
 .tabs button { border-radius: var(--radius) var(--radius) 0 0; border-bottom: none; }

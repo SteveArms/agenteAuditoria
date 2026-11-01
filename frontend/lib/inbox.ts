@@ -15,6 +15,14 @@ export const TABS: { id: TabId; label: string; empty: string }[] = [
   { id: "cerradas", label: "Cerradas", empty: "Todavía no hay expedientes cerrados." },
 ];
 
+/** Grupos de filtros según quién debe actuar; «persona» marca el trabajo pendiente. */
+export const TAB_GROUPS: { id: string; label: string; tabs: TabId[]; attention: boolean }[] = [
+  { id: "todo", label: "Vista", tabs: ["todos"], attention: false },
+  { id: "persona", label: "Esperan a una persona", tabs: ["triaje", "identidad", "decision", "enviar"], attention: true },
+  { id: "agente", label: "Del agente", tabs: ["analisis"], attention: false },
+  { id: "archivo", label: "Archivo", tabs: ["descartados", "cerradas"], attention: false },
+];
+
 export const TAB_BY_ID = Object.fromEntries(TABS.map((tab) => [tab.id, tab])) as Record<TabId, (typeof TABS)[number]>;
 
 const DECISION_STATES = new Set(["REVIEW", "APPROVAL_REQUIRED", "ON_HOLD"]);
