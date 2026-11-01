@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import json
+import os
 import re
 import socket
 from datetime import date
@@ -15,6 +16,7 @@ from dsar.core.errors import CaseInputError, TransitionError
 from dsar.core.validator import validate
 from dsar.services import cases, chat, decisions, drafting, export, org_policy, system
 from dsar.services.catalog import DEMO_CASES, catalog
+from dsar.services.context import load_env_file
 from dsar.services.errors import CASE_ID_PATTERN, NotFoundError
 from support import FakeProvider
 
@@ -336,3 +338,18 @@ def test_a_case_extended_with_the_old_rule_is_shown_with_the_legal_ceiling(servi
     shown = cases.get(service_ctx, package["case_id"])["deadlines"]["access"]
     assert shown["extension"]["legal_ceiling_at"] == modern["extension"]["legal_ceiling_at"]
     assert shown["legal_deadline_at"] == modern["legal_deadline_at"] != "2000-01-01"
+
+
+def test_env_file_fills_missing_variables_without_overriding(tmp_path, monkeypatch):
+    env = tmp_path / ".env"
+    env.write_text("# comentario\nDSAR_ENV_A=uno\nexport DSAR_ENV_B=\"dos = 2\"\nDSAR_ENV_C=\nDSAR_ENV_D=nuevo\nsin-igual\n",
+                   encoding="utf-8")
+    for key in ("DSAR_ENV_A", "DSAR_ENV_B", "DSAR_ENV_C"):
+        monkeypatch.delenv(key, raising=False)
+    monkeypatch.setenv("DSAR_ENV_D", "previo")
+    assert load_env_file(env) == ["DSAR_ENV_A", "DSAR_ENV_B"]
+    assert os.environ["DSAR_ENV_A"] == "uno" and os.environ["DSAR_ENV_B"] == "dos = 2"
+    assert "DSAR_ENV_C" not in os.environ and os.environ["DSAR_ENV_D"] == "previo"
+    for key in ("DSAR_ENV_A", "DSAR_ENV_B"):
+        monkeypatch.delenv(key)
+    assert load_env_file(tmp_path / "no-existe.env") == []

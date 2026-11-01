@@ -24,6 +24,9 @@ pip install -e ".[dev]"
 pytest -q
 ```
 
+Configuración: copia `.env.example` como `.env` en la raíz del proyecto. La API y el servidor MCP lo cargan al
+arrancar; una variable ya definida en el entorno tiene prioridad sobre la del archivo.
+
 Si ya tienes un entorno virtual con las dependencias (p. ej. el de otro proyecto), no hace falta reinstalar nada:
 usa su Python con `PYTHONPATH` absoluto, por ejemplo
 `PYTHONPATH="$PWD/src" HF_HUB_OFFLINE=1 <ruta-al-venv>/bin/python -m pytest -q` (requiere `pytest`) o

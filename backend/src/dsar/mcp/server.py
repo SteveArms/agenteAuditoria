@@ -13,7 +13,7 @@ from typing import Any
 from mcp.server.mcpserver import MCPServer
 
 from dsar.mcp import tools
-from dsar.services.context import ServiceContext, build_context
+from dsar.services.context import ServiceContext, build_context, load_env_file
 
 INSTRUCTIONS = (
     "Agente de Derechos DSAR del PIMS (ISO/IEC 27701:2025, Ley 29733). "
@@ -81,6 +81,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--http", action="store_true", help="streamable-http en 127.0.0.1 en lugar de stdio")
     parser.add_argument("--port", type=int, default=HTTP_PORT)
     args = parser.parse_args(argv)
+    load_env_file()
     server = create_server()
     if args.http:
         server.run(transport="streamable-http", host=HTTP_HOST, port=args.port)
