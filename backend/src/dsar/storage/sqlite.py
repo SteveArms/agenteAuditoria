@@ -56,7 +56,32 @@ CREATE TABLE IF NOT EXISTS llm_calls (
     error TEXT,
     at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS inbound_messages (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    message_id TEXT NOT NULL UNIQUE,
+    sha256 TEXT NOT NULL UNIQUE,
+    sender TEXT NOT NULL,
+    subject TEXT NOT NULL,
+    body TEXT NOT NULL,
+    received_at TEXT NOT NULL,
+    in_reply_to TEXT,
+    attachments_json TEXT NOT NULL,
+    status TEXT NOT NULL,
+    reason TEXT,
+    proposal_json TEXT,
+    case_id TEXT,
+    attempts INTEGER NOT NULL DEFAULT 0,
+    claimed_at TEXT,
+    analysis_s REAL,
+    decided_by TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS inbound_status ON inbound_messages (status, received_at, id);
+CREATE INDEX IF NOT EXISTS inbound_sender ON inbound_messages (sender, received_at);
 """
+INBOUND_FIELDS = frozenset({"status", "reason", "proposal", "case_id", "attempts", "claimed_at", "analysis_s",
+                            "decided_by"})
 
 
 def _now() -> str:
@@ -192,3 +217,80 @@ class SqliteRepository:
         with self.connect() as conn:
             rows = conn.execute("SELECT * FROM llm_calls ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
         return [dict(row) | {"ok": bool(row["ok"])} for row in rows]
+
+    def add_inbound(self, item: dict[str, Any]) -> int | None:
+        """Encola un correo; None si ya estaba (mismo Message-ID o mismo contenido)."""
+        stamp = _now()
+        with self.connect() as conn:
+            cursor = conn.execute(
+                """INSERT OR IGNORE INTO inbound_messages (message_id, sha256, sender, subject, body, received_at,
+                       in_reply_to, attachments_json, status, reason, created_at, updated_at)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                (item["message_id"], item["sha256"], item["sender"], item["subject"], item["body"],
+                 item["received_at"], item.get("in_reply_to"), _dumps(item.get("attachments", [])),
+                 item["status"], item.get("reason"), stamp, stamp),
+            )
+            return cursor.lastrowid if cursor.rowcount else None
+
+    def has_inbound(self, message_id: str, sha256: str) -> bool:
+        with self.connect() as conn:
+            row = conn.execute("SELECT 1 FROM inbound_messages WHERE message_id = ? OR sha256 = ?",
+                               (message_id, sha256)).fetchone()
+        return row is not None
+
+    def count_inbound_from(self, sender: str, since: str) -> int:
+        with self.connect() as conn:
+            row = conn.execute("SELECT COUNT(*) FROM inbound_messages WHERE sender = ? AND received_at >= ?",
+                               (sender, since)).fetchone()
+        return int(row[0])
+
+    def get_inbound(self, inbound_id: int) -> dict[str, Any] | None:
+        with self.connect() as conn:
+            row = conn.execute("SELECT * FROM inbound_messages WHERE id = ?", (inbound_id,)).fetchone()
+        return _inbound(row) if row else None
+
+    def list_inbound(self, status: str | None = None, limit: int = 500) -> list[dict[str, Any]]:
+        query, params = "SELECT * FROM inbound_messages", ()
+        if status:
+            query, params = query + " WHERE status = ?", (status,)
+        with self.connect() as conn:
+            rows = conn.execute(query + " ORDER BY received_at DESC, id DESC LIMIT ?", (*params, limit)).fetchall()
+        return [_inbound(row) for row in rows]
+
+    def count_inbound(self) -> dict[str, int]:
+        with self.connect() as conn:
+            rows = conn.execute("SELECT status, COUNT(*) FROM inbound_messages GROUP BY status").fetchall()
+        return {row[0]: int(row[1]) for row in rows}
+
+    def claim_inbound(self, claimed_at: str, stale_before: str) -> dict[str, Any] | None:
+        """Toma el correo pendiente más antiguo; recupera los que quedaron a medias antes de `stale_before`."""
+        with self.connect() as conn:
+            row = conn.execute(
+                """UPDATE inbound_messages SET status = 'en_analisis', claimed_at = ?, attempts = attempts + 1,
+                       updated_at = ?
+                   WHERE id = (SELECT id FROM inbound_messages
+                               WHERE status = 'recibido' OR (status = 'en_analisis' AND claimed_at < ?)
+                               ORDER BY received_at, id LIMIT 1)
+                   RETURNING *""",
+                (claimed_at, claimed_at, stale_before),
+            ).fetchone()
+        return _inbound(row) if row else None
+
+    def update_inbound(self, inbound_id: int, **fields: Any) -> None:
+        unknown = set(fields) - INBOUND_FIELDS
+        if unknown:
+            raise ValueError(f"Campos desconocidos: {sorted(unknown)}")
+        if "proposal" in fields:
+            fields["proposal_json"] = _dumps(fields.pop("proposal"))
+        columns = ", ".join(f"{name} = ?" for name in fields)
+        with self.connect() as conn:
+            conn.execute(f"UPDATE inbound_messages SET {columns}, updated_at = ? WHERE id = ?",
+                         (*fields.values(), _now(), inbound_id))
+
+
+def _inbound(row: sqlite3.Row) -> dict[str, Any]:
+    item = dict(row)
+    item["attachments"] = json.loads(item.pop("attachments_json"))
+    proposal = item.pop("proposal_json")
+    item["proposal"] = json.loads(proposal) if proposal else None
+    return item

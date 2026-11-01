@@ -81,6 +81,27 @@ class IdentityVerificationRequest(Input):
     reference: str = Field(default="", max_length=200)
 
 
+class TriageConfirm(Input):
+    reviewer: ShortText
+    request_types: list[Right] = Field(min_length=1, max_length=6)
+    subject_email: str = Field(min_length=3, max_length=254)
+
+
+class TriageDiscard(Input):
+    reviewer: ShortText
+    reason: LongText
+
+
+class MailSimulation(Input):
+    sender: str = Field(default="titular.demo@example.test", min_length=3, max_length=254)
+    subject: str = Field(default="Solicitud de derechos", max_length=300)
+    body: str = Field(min_length=1, max_length=4000)
+
+
+class MailSync(Input):
+    limit: int = Field(default=10, ge=1, le=200)
+
+
 class ExtensionRequest(Input):
     right: Right
     reason: LongText
@@ -436,3 +457,48 @@ class LlmCall(Output):
     model: str | None = None
     latency_s: float | None = None
     error: str | None = None
+
+
+MailState = Literal["recibido", "en_analisis", "registrado", "triaje", "descartado", "asociado"]
+
+
+class InboundRow(BaseModel):
+    id: int
+    message_id: str
+    sender: str
+    subject: str
+    received_at: str
+    status: MailState
+    reason: str | None = None
+    case_id: str | None = None
+    attempts: int
+    analysis_s: float | None = None
+    decided_by: str | None = None
+    updated_at: str
+
+
+class InboundMessage(InboundRow):
+    body: str
+    in_reply_to: str | None = None
+    attachments: list[dict[str, Any]]
+    proposal: dict[str, Any] | None = None
+
+
+class MailSummary(BaseModel):
+    recibido: int
+    en_analisis: int
+    registrado: int
+    triaje: int
+    descartado: int
+    asociado: int
+
+
+class MailSyncResponse(BaseModel):
+    fetched: dict[str, int]
+    processed: dict[str, int]
+    pending: int
+
+
+class MailSimulationResponse(BaseModel):
+    status: str
+    pending: int

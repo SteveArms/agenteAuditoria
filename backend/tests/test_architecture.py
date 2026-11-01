@@ -16,7 +16,8 @@ ALLOWED = {
     "rag": {"rag", "paths"},
     "assistant": {"assistant", "rag", "core", "paths"},
     "storage": {"storage"},
-    "services": {"services", "core", "rag", "assistant", "storage", "paths", ""},
+    "mail": {"mail"},
+    "services": {"services", "core", "rag", "assistant", "storage", "mail", "paths", ""},
     "api": {"api", "services", ""},
     "mcp": {"mcp", "services"},
 }

@@ -14,6 +14,7 @@ from typing import Any
 from dsar.assistant.llm import Provider, default_providers
 from dsar.core.policy import load_org_policy
 from dsar.core.profiles import load_profiles
+from dsar.mail.sources import FolderSource, ImapSource, MailSource
 from dsar.paths import BACKEND_ROOT, FIXTURES_DIR, ORGANIZATION_PATH, PROFILES_PATH, REFERENCES_DIR
 from dsar.rag.retrieve import retrieve
 from dsar.storage.repository import CaseRepository
@@ -61,6 +62,49 @@ def _env_offset(name: str, default: int) -> int:
     return offset
 
 
+def _env_int(name: str, default: int) -> int:
+    value = os.environ.get(name, "").strip()
+    if not value:
+        return default
+    if not value.isdigit() or int(value) <= 0:
+        raise ValueError(f"{name} debe ser un entero positivo.")
+    return int(value)
+
+
+@dataclass(frozen=True)
+class MailSettings:
+    source: str = "folder"
+    inbox_dir: Path = BACKEND_ROOT / "mail" / "entrada"
+    imap_host: str = ""
+    imap_port: int = 993
+    user: str = ""
+    password: str = field(default="", repr=False)
+    folder: str = "INBOX"
+    allowed_senders: tuple[str, ...] = ("*@example.test",)
+    max_per_sender_hour: int = 20
+    batch: int = 50
+
+    @classmethod
+    def from_env(cls) -> MailSettings:
+        source = os.environ.get("DSAR_MAIL_SOURCE", "folder").strip().lower() or "folder"
+        if source not in {"folder", "imap"}:
+            raise ValueError("DSAR_MAIL_SOURCE debe ser folder o imap.")
+        senders = os.environ.get("DSAR_MAIL_ALLOWED_SENDERS", "").strip()
+        return cls(
+            source=source,
+            inbox_dir=_env_path("DSAR_MAIL_INBOX_DIR", cls.inbox_dir),
+            imap_host=os.environ.get("DSAR_MAIL_IMAP_HOST", "").strip(),
+            imap_port=_env_int("DSAR_MAIL_IMAP_PORT", 993),
+            user=os.environ.get("DSAR_MAIL_USER", "").strip(),
+            password=os.environ.get("DSAR_MAIL_PASSWORD", ""),
+            folder=os.environ.get("DSAR_MAIL_FOLDER", "INBOX").strip() or "INBOX",
+            allowed_senders=tuple(item.strip().lower() for item in senders.split(",") if item.strip())
+            if senders else cls.allowed_senders,
+            max_per_sender_hour=_env_int("DSAR_MAIL_MAX_PER_SENDER_HOUR", 20),
+            batch=_env_int("DSAR_MAIL_BATCH", 50),
+        )
+
+
 @dataclass(frozen=True)
 class Settings:
     db_path: Path
@@ -75,6 +119,7 @@ class Settings:
     warmup: bool = True
     # Desfase respecto de UTC del día de trabajo (Lima: −5, sin horario de verano). Los plazos se cuentan por día civil.
     utc_offset_hours: int = -5
+    mail: MailSettings = field(default_factory=MailSettings)
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -85,6 +130,7 @@ class Settings:
             export_dir=_env_path("DSAR_EXPORT_DIR", BACKEND_ROOT / "exports"),
             environment=os.environ.get("DSAR_ENV", "development").strip() or "development",
             utc_offset_hours=_env_offset("DSAR_UTC_OFFSET_HOURS", -5),
+            mail=MailSettings.from_env(),
         )
 
     @property
@@ -106,6 +152,7 @@ class ServiceContext:
     clock: Callable[[], datetime] = utc_now
     rag_method: str = "auto"
     semantic: bool = True
+    mail_source_factory: Callable[[], MailSource] | None = None
 
     def now(self) -> datetime:
         return self.clock()
@@ -128,6 +175,14 @@ class ServiceContext:
 
     def retrieve(self, query: str, top_k: int = 3) -> dict[str, Any]:
         return retrieve(query, top_k=top_k, method=self.rag_method)
+
+    def mail_source(self) -> MailSource:
+        if self.mail_source_factory is not None:
+            return self.mail_source_factory()
+        mail = self.settings.mail
+        if mail.source == "imap":
+            return ImapSource(mail.imap_host, mail.user, mail.password, mail.folder, mail.imap_port)
+        return FolderSource(mail.inbox_dir)
 
 
 def build_context(settings: Settings | None = None) -> ServiceContext:

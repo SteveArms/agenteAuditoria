@@ -1,7 +1,7 @@
 """Traducción de errores a respuestas HTTP con un formato único y mensajes en español.
 
 `{"error": {"codigo": "...", "mensaje": "..."}}`: ValueError → 422, transición no permitida → 409,
-caso inexistente → 404, fallo del proveedor LLM → 502, cualquier otro → 500 genérico sin traza.
+caso inexistente → 404, fallo del proveedor LLM o del buzón → 502, cualquier otro → 500 genérico sin traza.
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from dsar.services.errors import LLMError, NotFoundError, TransitionError
+from dsar.services.errors import LLMError, MailboxError, NotFoundError, TransitionError
 
 logger = logging.getLogger("dsar.api")
 GENERIC_ERROR = "Error interno del servidor. El detalle quedó en el registro del servidor."
@@ -68,6 +68,10 @@ def register_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(LLMError)
     async def llm_failed(request: Request, exc: LLMError) -> JSONResponse:
         return error_response(502, "proveedor_llm", str(exc))
+
+    @app.exception_handler(MailboxError)
+    async def mailbox_failed(request: Request, exc: MailboxError) -> JSONResponse:
+        return error_response(502, "buzon", str(exc))
 
     @app.exception_handler(ValueError)
     async def invalid_value(request: Request, exc: ValueError) -> JSONResponse:

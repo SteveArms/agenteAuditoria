@@ -29,6 +29,9 @@ class FakeProvider:
         self.default_model = "modelo-simulado"
         self.calls: list[dict[str, Any]] = []
 
+    def complete_json(self, system, user, schema, model=None):
+        return self.complete(system, user, model)
+
     def complete(self, system, user, model=None, history=None):
         self.calls.append({"system": system, "user": user, "model": model, "history": history})
         if self.error:

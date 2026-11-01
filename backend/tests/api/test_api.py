@@ -11,7 +11,7 @@ from fastapi.testclient import TestClient
 
 from dsar.api import errors as api_errors
 from dsar.api.main import create_app
-from dsar.api.routers import asistente, casos, sistema
+from dsar.api.routers import asistente, casos, correos, sistema
 from dsar.assistant.llm.ollama import OllamaProvider
 from dsar.core.validator import validate
 from dsar.services import cases as cases_service
@@ -25,6 +25,9 @@ EXPECTED_ROUTES = {
     ("POST", "/api/casos/{case_id}/prorroga"), ("GET", "/api/casos/{case_id}/prorroga/opciones"), ("POST", "/api/casos/{case_id}/exportar"),
     ("POST", "/api/chat"), ("GET", "/api/plazos"), ("GET", "/api/rag/buscar"),
     ("GET", "/api/organizacion/politica"), ("PUT", "/api/organizacion/politica"),
+    ("GET", "/api/correos"), ("GET", "/api/correos/resumen"), ("POST", "/api/correos/sincronizar"),
+    ("POST", "/api/correos/simular"), ("GET", "/api/correos/{inbound_id}"), ("POST", "/api/correos/{inbound_id}/confirmar"),
+    ("POST", "/api/correos/{inbound_id}/descartar"),
     ("GET", "/api/auditoria/llm"), ("GET", "/api/auditoria/skill"), ("GET", "/api/handoffs"),
 }
 UNKNOWN_ID = "DSAR-API-000000000000"
@@ -55,7 +58,7 @@ def assert_error(response, status: int, code: str | None = None) -> dict:
 
 def test_routes_match_the_documented_table_and_none_executes():
     routes = set()
-    for module in (sistema, casos, asistente):
+    for module in (sistema, casos, correos, asistente):
         for route in module.router.routes:
             routes.update((method, route.path) for method in route.methods)
     assert routes == EXPECTED_ROUTES
@@ -431,3 +434,48 @@ def test_identity_verification_by_http(client):
     assert validate(case) == []
     assert client.post(url, json={"reviewer": "Revisora Demo", "method": "documento cotejado"}).status_code == 409
     assert client.post(f"/api/casos/{UNKNOWN_ID}/identidad", json={"reviewer": "R", "method": "m"}).status_code == 404
+
+
+def test_mail_flow_by_http(client, service_ctx, tmp_path):
+    from dsar.mail.sources import FolderSource
+
+    service_ctx.mail_source_factory = lambda: FolderSource(tmp_path / "entrada")
+    service_ctx.providers["ollama"].reply = json.dumps({"is_dsar": True, "rights": ["access", "erasure"],
+                                                        "subject_email": None, "missing_info": [], "confidence": "alta"})
+    simulated = client.post("/api/correos/simular", json={"sender": "persona@example.test",
+                                                           "body": "Solicito acceso a mis datos personales."})
+    assert simulated.status_code == 200 and simulated.json() == {"status": "recibido", "pending": 1}
+    synced = client.post("/api/correos/sincronizar", json={"limit": 5}).json()
+    assert synced["processed"] == {"triaje": 1} and synced["pending"] == 0
+    assert client.get("/api/correos/resumen").json()["triaje"] == 1
+
+    [row] = client.get("/api/correos", params={"estado": "triaje"}).json()
+    assert "body" not in row
+    detail = client.get(f"/api/correos/{row['id']}").json()
+    assert detail["proposal"]["model"]["rights"] == ["access", "erasure"]
+    url = f"/api/correos/{row['id']}/confirmar"
+    assert client.post(url, json={"reviewer": "R", "request_types": ["borrar"], "subject_email": "a@b.test"}).status_code == 422
+    confirmed = client.post(url, json={"reviewer": "Revisora", "request_types": ["access"],
+                                       "subject_email": "persona@example.test"})
+    assert confirmed.status_code == 200 and confirmed.json()["case_id"].startswith("DSAR-EMAIL-")
+    case = client.get(f"/api/casos/{confirmed.json()['case_id']}").json()
+    assert case["status"] == "IDENTITY_PENDING" and case["discovered_records"] == []
+    assert any(item["origin"] == "EMAIL" for item in client.get("/api/casos").json())
+    assert client.post(url, json={"reviewer": "Revisora", "request_types": ["access"],
+                                  "subject_email": "persona@example.test"}).status_code == 409
+    assert client.post(f"/api/correos/{row['id']}/descartar", json={"reviewer": "R", "reason": "x"}).status_code == 409
+    assert client.get("/api/correos/9999").status_code == 404
+    assert client.get("/api/correos", params={"estado": "otro"}).status_code == 422
+
+
+def test_mailbox_down_is_a_502(client, service_ctx):
+    class Broken:
+        def __enter__(self):
+            raise OSError("sin conexión")
+
+        def __exit__(self, *exc):
+            return None
+
+    service_ctx.mail_source_factory = Broken
+    response = client.post("/api/correos/sincronizar", json={})
+    assert response.status_code == 502 and response.json()["error"]["codigo"] == "buzon"

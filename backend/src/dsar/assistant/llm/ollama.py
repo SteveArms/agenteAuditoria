@@ -14,6 +14,8 @@ DEFAULT_MODEL = "qwen2.5:3b"
 LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 HISTORY_TURNS = 4
 OPTIONS = {"temperature": 0.1, "num_predict": 600, "num_ctx": 8192}
+JSON_OPTIONS = {"temperature": 0, "num_predict": 300, "num_ctx": 4096}
+DEFAULT_JSON_TIMEOUT = 90
 
 
 def base_url() -> str:
@@ -70,3 +72,24 @@ class OllamaProvider:
             raise failure(self.name, model, system, user, timer, exc) from exc
         return LlmResult(text=text, provider=self.name, model=model, prompt_sha256=prompt_hash(system, user),
                          at=timer.at, latency_s=timer.elapsed())
+
+    def complete_json(self, system: str, user: str, schema: dict[str, Any], model: str | None = None) -> LlmResult:
+        """Salida estructurada (`format` con esquema JSON), determinista y corta."""
+        model = model or os.environ.get("DSAR_MAIL_MODEL") or self.default_model
+        timer = Timer()
+        try:
+            response = call("/api/chat", {"model": model, "messages": build_messages(system, user, None),
+                                          "stream": False, "format": schema, "options": JSON_OPTIONS,
+                                          "keep_alive": "30m"}, timeout=json_timeout())
+            text = response.get("message", {}).get("content", "").strip()
+            if not text:
+                raise LLMError("El modelo devolvió una respuesta vacía.")
+        except LLMError as exc:
+            raise failure(self.name, model, system, user, timer, exc) from exc
+        return LlmResult(text=text, provider=self.name, model=model, prompt_sha256=prompt_hash(system, user),
+                         at=timer.at, latency_s=timer.elapsed())
+
+
+def json_timeout() -> int:
+    value = os.environ.get("DSAR_MAIL_MODEL_TIMEOUT", "").strip()
+    return int(value) if value.isdigit() and int(value) > 0 else DEFAULT_JSON_TIMEOUT
