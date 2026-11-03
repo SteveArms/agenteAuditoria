@@ -47,9 +47,11 @@ test("identidad pendiente: tabla de registros vacía y motivo visible", async ({
 test("flujo completo: registrar, redactar, revisar, aprobar, handoffs y exportar", async ({ page }) => {
   const caseId = await loadDemo(page, "supresion-y-conservacion");
   // Los controles viven en la sección plegada de detalles técnicos.
-  await expect(page.getByRole("heading", { name: "Controles ISO/IEC 27701 aplicados" })).toBeHidden();
+  const controls = page.getByRole("heading", { name: "Controles y cláusulas ISO/IEC 27701 aplicados" });
+  await expect(controls).toBeHidden();
   await page.getByText("Detalles técnicos y auditoría").click();
-  await expect(page.getByRole("heading", { name: "Controles ISO/IEC 27701 aplicados" })).toBeVisible();
+  await expect(controls).toBeVisible();
+  await expect(page.getByText("Cláusula 5.3", { exact: true })).toBeVisible();
   await page.getByRole("link", { name: "Revisión y decisión" }).click();
   await page.waitForURL(`**/casos/${caseId}/revision`);
 

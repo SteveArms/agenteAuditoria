@@ -143,6 +143,29 @@ def test_applied_controls(client):
     assert_error(client.get(f"/api/casos/{UNKNOWN_ID}/controles"), 404)
 
 
+def test_case_controls_include_the_clauses_the_case_evidences(client):
+    def clauses(package: dict) -> list[str]:
+        items = client.get(f"/api/casos/{package['case_id']}/controles").json()
+        assert all(item["title"] and item["reason"] for item in items)
+        return [item["control"] for item in items if item["control"].startswith("Cláusula")]
+
+    peru = create(client)
+    assert peru["status"] == "APPROVAL_REQUIRED"
+    assert clauses(peru) == ["Cláusula 8.1", "Cláusula 5.3", "Cláusula 7.4", "Cláusula 9.1", "Cláusula 9.2"]
+    pending = create(client, identity_verification={"status": "pending", "method": "x", "reference": "y"})
+    assert clauses(pending)[0] == "Cláusula 8.3"
+    # Las de la dirección o de la organización (4.x, 5.1, 6.x, 9.3, 10.x) no dependen de un expediente.
+    assert not {"Cláusula 4.1", "Cláusula 5.1", "Cláusula 9.3", "Cláusula 10.1"} & set(clauses(peru) + clauses(pending))
+
+
+def test_rectification_cites_accuracy_and_quality(client):
+    def ids(package: dict) -> list[str]:
+        return [item["control"] for item in client.get(f"/api/casos/{package['case_id']}/controles").json()]
+
+    assert "A.1.4.4" in ids(create(client, request_types=["rectification"], policy_id="PE-LEY29733"))
+    assert "A.1.4.4" not in ids(create(client, "acceso-con-terceros"))
+
+
 def test_draft_guided_with_model_and_errors(client, service_ctx):
     package = create(client)
     guided = client.post(f"/api/casos/{package['case_id']}/borrador", json={"mode": "guided"}).json()

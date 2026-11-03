@@ -127,7 +127,7 @@ export default function CasePage() {
             </dl>
           </section>
           <section className="stack" aria-labelledby="controles">
-            <h2 id="controles">Controles ISO/IEC 27701 aplicados</h2>
+            <h2 id="controles">Controles y cláusulas ISO/IEC 27701 aplicados</h2>
             {controls.error && <Notice kind="error">{controls.error}</Notice>}
             <ul className="reasons">{controls.data?.map((item) => (
               <li key={item.control}><strong>{item.control}</strong> {item.title}<div className="small muted">{item.reason}</div></li>

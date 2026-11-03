@@ -478,3 +478,10 @@ Rama `fase-6`; se adelanta a la fase 5 por decisión del responsable. Ver [corre
 - **Se mantienen** «Cargar 25/50 correos de demostración» en la bandeja (solo en desarrollo, `POST /api/correos/demo`), el generador `python -m dsar.mail.demo` y los casos de ejemplo del catálogo de la API.
 - Playwright: `e2e/helpers.ts` crea los casos de ejemplo por la API (`loadDemo`) y deja los correos en la carpeta del buzón temporal (`deliverMail`), como llegaría un correo real. `pytest -q` 570 passed; `pnpm run test` 66 passed; Playwright 19 passed.
 
+
+## v5 — fase 6: cláusulas ISO en el panel del expediente (2026-11-02)
+
+- El panel «Controles ISO/IEC 27701 aplicados» del expediente añade, al final, las cláusulas del sistema de gestión que ese expediente evidencia (`applied_clauses` en `services/controls.py`): 8.3 con la identidad pendiente; 8.1, 5.3, 7.4, 9.1 y 9.2 en todo expediente. Tabla fija según el estado: el modelo no elige cláusulas.
+- Nuevo control A.1.4.4 (exactitud y calidad) en los casos de rectificación.
+- Nueva matriz de trazabilidad `docs/iso-27701-trazabilidad.md` (fuera del corpus del RAG), traída de la rama `controles-en-chat` y actualizada al envío humano y a la verificación de identidad de la fase 6.
+- Pruebas nuevas: `test_case_controls_include_the_clauses_the_case_evidences` y `test_rectification_cites_accuracy_and_quality` en `tests/api/test_api.py`.
